@@ -4,8 +4,8 @@ BEGIN;
 CREATE SCHEMA IF NOT EXISTS agora_delivery;
 REVOKE ALL ON SCHEMA agora_delivery FROM PUBLIC;
 CREATE TABLE IF NOT EXISTS agora_delivery.reservations (
- event_id text PRIMARY KEY CHECK (event_id LIKE 'evt_%'),
- session_id text UNIQUE NOT NULL CHECK (session_id LIKE 'cs_test_%'),
+ event_id text PRIMARY KEY CHECK (left(event_id,4) = 'evt_' AND length(event_id) > 4),
+ session_id text UNIQUE NOT NULL CHECK (left(session_id,8) = 'cs_test_' AND length(session_id) > 8),
  created_at timestamptz NOT NULL DEFAULT now(),
  delivered_at timestamptz,
  receipt_id uuid UNIQUE,
@@ -18,7 +18,9 @@ CREATE OR REPLACE FUNCTION agora_delivery.reserve(p_event text,p_session text)
 RETURNS boolean LANGUAGE sql SECURITY INVOKER SET search_path = pg_catalog AS $$
  WITH inserted AS (
  INSERT INTO agora_delivery.reservations(event_id,session_id)
- VALUES(p_event,p_session) ON CONFLICT DO NOTHING RETURNING 1
+ SELECT p_event,p_session WHERE left(p_event,4) = 'evt_' AND length(p_event) > 4
+ AND left(p_session,8) = 'cs_test_' AND length(p_session) > 8
+ ON CONFLICT DO NOTHING RETURNING 1
  ) SELECT EXISTS(SELECT 1 FROM inserted);
 $$;
 -- Atomic synthetic receipt issuance; retries return the same receipt.
@@ -43,6 +45,11 @@ BEGIN;
 DO $$
 DECLARE a uuid; b uuid;
 BEGIN
+ IF agora_delivery.reserve('evtXfake','cs_test_valid') THEN RAISE EXCEPTION 'invalid event prefix accepted'; END IF;
+ IF agora_delivery.reserve('evt_valid','csXtestXfake') THEN RAISE EXCEPTION 'invalid session prefix accepted'; END IF;
+ IF agora_delivery.reserve('evt_valid','cs_live_fake') THEN RAISE EXCEPTION 'live session accepted'; END IF;
+ IF agora_delivery.reserve('evt_','cs_test_valid') THEN RAISE EXCEPTION 'empty event suffix accepted'; END IF;
+ IF agora_delivery.reserve('evt_valid','cs_test_') THEN RAISE EXCEPTION 'empty session suffix accepted'; END IF;
  IF NOT agora_delivery.reserve('evt_agora_fixture','cs_test_agora_fixture') THEN RAISE EXCEPTION 'reserve failed'; END IF;
  IF agora_delivery.reserve('evt_agora_fixture2','cs_test_agora_fixture') THEN RAISE EXCEPTION 'duplicate session accepted'; END IF;
  IF agora_delivery.reserve('evt_agora_fixture','cs_test_agora_fixture2') THEN RAISE EXCEPTION 'duplicate event accepted'; END IF;
