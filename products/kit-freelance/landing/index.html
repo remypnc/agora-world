@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Un modèle Notion pour suivre clients, devis et paiements, avec les relances à faire. 12 USD, paiement unique.">
+<meta name="theme-color" content="#f4f0e6">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kit freelance : devis, factures et relances dans Notion">
+<meta property="og:description" content="Tes clients, tes devis et tes paiements au même endroit. Modèle Notion, 12 USD, paiement unique.">
+<link rel="canonical" href="https://kit-freelance-okeysho.vercel.app/">
+<title>Kit freelance : devis, factures et relances dans Notion</title>
+<style>
+:root{color-scheme:light;--paper:#f4f0e6;--ink:#25231f;--muted:#5e574e;--line:#b8ae9d;--red:#ad321c;--red-dark:#8a2110;--white:#fffdf7;--serif:Georgia,'Times New Roman',serif;--sans:Arial,Helvetica,sans-serif;--mono:ui-monospace,'Courier New',monospace}
+*,*:before,*:after{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55}a{color:inherit;text-underline-offset:.2em}a:hover{text-decoration-thickness:.13em}a:focus-visible{outline:2px solid var(--red);outline-offset:5px}button,summary{font:inherit}::selection{background:#e5b2a4;color:var(--ink)}.wrap{width:min(1320px,calc(100% - 96px));margin-inline:auto}.skip{position:absolute;top:8px;left:8px;transform:translateY(-160%);z-index:8;background:var(--white);padding:12px}.skip:focus{transform:none}
+.header{border-bottom:1px solid var(--line)}.bar{min-height:71px;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand,.tag,.nav,.folio,.label,.smallprint{font-family:var(--mono);letter-spacing:.075em;text-transform:uppercase}.brand{display:inline-flex;align-items:center;gap:11px;font-size:.79rem;font-weight:bold;text-decoration:none;white-space:nowrap}.mark{display:grid;place-items:center;width:28px;height:28px;background:var(--red);color:var(--white);transform:rotate(-7deg)}.mark svg{width:16px;height:16px}.nav{display:flex;align-items:center;gap:clamp(16px,3vw,42px);font-size:.72rem;font-weight:bold}.nav a{text-decoration:none}.nav a:hover{text-decoration:underline}.nav .nav-buy{color:var(--red);text-decoration:underline}.nav a:last-child{white-space:nowrap}
+.hero{display:grid;grid-template-columns:1fr .95fr;gap:clamp(34px,5vw,90px);padding-block:clamp(55px,8.5vw,132px) clamp(48px,7.4vw,110px);align-items:center}.tag{margin:0 0 27px;color:var(--red);font-weight:bold;font-size:.72rem;display:flex;align-items:center;gap:11px}.tag:before{content:'';display:block;width:24px;border-top:1px solid currentColor}h1,h2,h3,p,figure{margin:0}h1,h2,h3{font-weight:normal}h1{font-family:var(--serif);font-size:clamp(4.2rem,8.9vw,8.7rem);letter-spacing:-.067em;line-height:.83;margin:0 0 28px}h1 span{display:block}h1 em{font-weight:normal;color:var(--red);letter-spacing:-.071em}.subhead{font-size:clamp(1.12rem,1.8vw,1.42rem);font-weight:bold;letter-spacing:-.025em;margin-bottom:9px}.lede{max-width:33ch;color:var(--muted);font-size:clamp(1rem,1.5vw,1.17rem)}.buyrow{display:flex;align-items:center;flex-wrap:wrap;gap:13px 19px;margin-top:30px}.btn{display:inline-flex;align-items:center;justify-content:space-between;gap:24px;padding:14px 17px;background:var(--red);color:var(--white);font-weight:bold;text-decoration:none;min-height:50px;transition:background .18s ease}.btn:hover{background:var(--red-dark)}.btn svg{width:18px;height:18px;flex:none}.price{font-family:var(--mono);font-size:.76rem;font-weight:bold}.delivery{color:var(--muted);font-size:.82rem;margin-top:12px}.delivery a{white-space:nowrap}
+.art{min-width:0}.object{position:relative;isolation:isolate;min-height:clamp(370px,43vw,552px);display:grid;place-items:center;overflow:hidden;background:#e8dec9;background-image:radial-gradient(ellipse at 35% 5%,#faf3dfb8,transparent 65%),repeating-linear-gradient(0deg,#43351805 0,#43351805 1px,transparent 1px,transparent 3px);border:1px solid #cbbfac}.object:before,.object:after{content:'';z-index:-1;position:absolute;width:62%;height:70%;border:1px solid #ab9a7c;transform:rotate(9deg) translate(14%,-4%);background:#ded0af;box-shadow:10px 13px 16px #392c1520}.object:after{transform:rotate(-11deg) translate(-10%,6%);background:#f7edd7;height:69%;box-shadow:2px 15px 28px #392c1536}.art-meta{position:absolute;left:13px;top:13px;font:700 .62rem var(--mono);text-transform:uppercase;color:#5b4c3b;letter-spacing:.09em}.art-meta:last-child{top:auto;left:auto;right:13px;bottom:13px}.sheet{width:72%;position:relative;transform:rotate(-6deg);background:#fffdf5;padding:clamp(18px,3.1vw,43px);border:1px solid #cfbca1;box-shadow:10px 18px 28px #3a211d30;line-height:1.2}.sheet-top{display:flex;justify-content:space-between;gap:5px;padding-bottom:10px;border-bottom:1px solid #b9ac97;font:700 clamp(.5rem,1vw,.72rem) var(--mono);letter-spacing:.05em;text-transform:uppercase}.sheet-title{margin:16px 0 12px;font:normal clamp(1.48rem,3.25vw,3.35rem)/.92 var(--serif);letter-spacing:-.085em}.sheet-ob{color:var(--red);font:700 clamp(.48rem,.92vw,.67rem) var(--mono);text-transform:uppercase}.sheet-table{margin-top:17px;width:100%;border-collapse:collapse;font:normal clamp(.51rem,1vw,.76rem)/1.3 var(--sans);text-align:left}.sheet-table th,.sheet-table td{border-bottom:1px solid #d3c6b0;padding:clamp(5px,1vw,12px) 3px}.sheet-table th{font:700 clamp(.48rem,.78vw,.66rem) var(--mono);text-transform:uppercase}.sheet-table td:last-child{color:#8a291d}.stamp{position:absolute;right:-18px;bottom:13px;transform:rotate(-10deg);border:2px solid #a73122;color:#a73122;background:#fff8eeeb;padding:5px 8px;font:700 clamp(.51rem,1.15vw,.83rem) var(--mono);text-transform:uppercase;letter-spacing:.04em}.sheet-note{margin-top:16px;font:700 clamp(.46rem,.8vw,.66rem) var(--mono);text-transform:uppercase;color:#6a5e4e}.art figcaption{display:flex;justify-content:space-between;gap:8px;font:700 .66rem/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;margin-top:11px;color:var(--muted)}.art figcaption b{color:var(--red)}
+.section{padding-block:clamp(48px,7vw,100px);border-top:1px solid var(--line)}.section-grid{display:grid;grid-template-columns:minmax(0,.66fr) minmax(0,1fr);gap:clamp(22px,7vw,114px)}.folio{display:block;margin-bottom:17px;color:var(--red);font-size:.73rem;font-weight:bold}h2{font-family:var(--serif);font-size:clamp(2.4rem,5vw,5rem);letter-spacing:-.075em;line-height:.95}.intro{margin-top:18px;max-width:35ch;color:var(--muted)}.inventory{list-style:none;padding:0;margin:0}.inventory li{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;padding:16px 0;border-top:1px solid var(--line)}.inventory li:last-child{border-bottom:1px solid var(--line)}.label{color:var(--red);font-size:.72rem;font-weight:bold;padding-top:4px}.inventory h3{font-size:1.06rem;font-weight:bold;margin-bottom:3px}.inventory p{color:var(--muted);font-size:.93rem}.tools{color:var(--white);background:#27241f}.tools .section{border:0}.tools .folio,.tools .label{color:#ef9b89}.tools .intro,.tools .inventory p{color:#e0d6c4}.tools .inventory li{border-color:#736858}.tools .inventory a{font-weight:bold;text-decoration-thickness:.07em}.tools a:focus-visible{outline-color:#ef9b89}.faq details{border-top:1px solid var(--line);padding:13px 0}.faq details:last-child{border-bottom:1px solid var(--line)}.faq summary{cursor:pointer;font-weight:bold;min-height:30px}.faq summary:focus-visible{outline:2px solid var(--red);outline-offset:3px}.faq details p{padding:6px 0 2px 18px;color:var(--muted);font-size:.95rem}.limit{padding:0 0 clamp(40px,5vw,75px);max-width:64ch;color:var(--muted);font-size:.92rem}.limit strong{color:var(--ink)}.close{background:#e9ddc8;border-top:1px solid var(--line);padding-block:clamp(38px,5vw,67px)}.close-content{display:flex;align-items:center;justify-content:space-between;gap:22px}.close .buyrow{margin:0}footer{border-top:1px solid var(--line);padding-block:26px 36px;color:var(--muted);font-size:.79rem}footer p{max-width:84ch}footer p+p{margin-top:10px}
+@media(max-width:900px){.wrap{width:calc(100% - 58px)}.hero{gap:30px}.object{min-height:365px}.sheet{width:74%}}
+@media(max-width:700px){.wrap{width:calc(100% - 36px)}.bar{min-height:57px}.nav{gap:16px;font-size:.68rem}.nav .optional{display:none}.hero{grid-template-columns:minmax(0,1fr);padding-block:37px 36px;gap:25px}h1{font-size:clamp(4.25rem,14vw,6.8rem);margin-bottom:23px}.tag{margin-bottom:21px}.buyrow{margin-top:22px}.delivery{line-height:1.5}.object{min-height:clamp(300px,86vw,430px)}.sheet{max-width:355px;padding:23px}.sheet-title{font-size:clamp(1.74rem,6.15vw,2.45rem)}.sheet-top{font-size:.61rem}.sheet-table{font-size:.69rem}.sheet-table th{font-size:.57rem}.sheet-table th,.sheet-table td{padding:7px 3px}.sheet-note{font-size:.56rem}.stamp{font-size:.65rem}.section-grid{grid-template-columns:minmax(0,1fr)}.inventory li{grid-template-columns:30px minmax(0,1fr)}.close-content{align-items:flex-start;flex-direction:column}}
+@media(max-width:355px){.nav .optional-sm{display:none}h1{font-size:3.82rem}.stamp{right:-10px}.sheet{padding:17px}.sheet-table{font-size:.62rem}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="header">
+  <div class="bar wrap">
+    <a class="brand" href="#main" aria-label="Kit freelance, accueil"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9h18M5 5h6l2 2h6l2 2-2 10H4L3 9V5zM8 13h8m-8 3h5"/></svg></span> Kit Freelance</a>
+    <nav class="nav" aria-label="Navigation principale">
+      <a class="optional-sm" href="#contenu">Dans le kit</a><a class="optional" href="#outils">Outils gratuits</a><a class="nav-buy" href="https://buy.stripe.com/dRm4gr89T9ataxM0iL9fW00">Acheter</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <section class="hero wrap" aria-labelledby="titre">
+    <div>
+      <p class="tag">Édition 01 / Modèle Notion</p>
+      <h1 id="titre"><span>Kit</span> <em>freelance.</em></h1>
+      <p class="subhead">Devis, factures et relances.</p>
+      <p class="lede">Tes clients, tes devis et tes paiements au même endroit. Chaque semaine, tu sais qui relancer et ce qu’il reste à encaisser.</p>
+      <div class="buyrow">
+        <a class="btn" href="https://buy.stripe.com/dRm4gr89T9ataxM0iL9fW00">Acheter le kit <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+        <span class="price">12 USD · Paiement unique</span>
+      </div>
+      <p class="delivery">Paiement via Stripe. Livré par e-mail sous 2 jours ouvrés. <a href="#conditions">Conditions</a></p>
+    </div>
+    <figure class="art">
+      <div class="object" aria-hidden="true">
+        <span class="art-meta">AGORA / DOSSIER 01</span>
+        <div class="sheet">
+          <div class="sheet-top"><span>Suivi freelance</span><span>Fiche 01</span></div>
+          <div class="sheet-title">Le registre<br>de la semaine</div>
+          <div class="sheet-ob">Vue « À relancer »</div>
+          <table class="sheet-table"><thead><tr><th>Dossier</th><th>Étape</th></tr></thead><tbody>
+            <tr><td>Devis sans réponse</td><td>Relancer</td></tr><tr><td>Devis à échéance</td><td>Vérifier</td></tr><tr><td>Facture échue</td><td>Relancer</td></tr>
+          </tbody></table>
+          <div class="sheet-note">Clients / devis / encaissements</div>
+          <div class="stamp">À relancer</div>
+        </div>
+        <span class="art-meta">NOTION / MODÈLE</span>
+      </div>
+      <figcaption><span><b>Fig. 01</b> · Le registre</span><span>Aperçu illustré</span></figcaption>
+    </figure>
+  </section>
+  <section class="wrap section section-grid" id="contenu" aria-labelledby="titre-contenu">
+    <div><span class="folio">01 / Inventaire</span><h2 id="titre-contenu">Dans le kit.</h2><p class="intro">Pour les freelances et micro-entrepreneurs qui suivent encore leurs devis de tête ou dans un tableur. Le plan gratuit de Notion suffit.</p></div>
+    <ol class="inventory">
+      <li><span class="label" aria-hidden="true">01</span><div><h3>Trois bases Notion reliées</h3><p>Clients, devis, factures et encaissements. Le reste à encaisser est calculé.</p></div></li>
+      <li><span class="label" aria-hidden="true">02</span><div><h3>Deux vues prêtes à l’emploi</h3><p>« À relancer » pour les devis à reprendre ; « Pipeline » pour retrouver tes devis par statut.</p></div></li>
+      <li><span class="label" aria-hidden="true">03</span><div><h3>Trois messages à copier</h3><p>Pour un devis sans réponse, un devis qui expire ou une facture échue.</p></div></li>
+      <li><span class="label" aria-hidden="true">04</span><div><h3>Une routine de 15 minutes</h3><p>Un point hebdomadaire pour reprendre les relances et les paiements à suivre.</p></div></li>
+      <li><span class="label" aria-hidden="true">05</span><div><h3>Une fiche « Prêt pour 2027 ? »</h3><p>Des repères sur la facture électronique, sourcés sur impots.gouv.fr.</p></div></li>
+    </ol>
+  </section>
+  <div class="tools">
+    <section class="wrap section section-grid" id="outils" aria-labelledby="titre-outils">
+      <div><span class="folio">02 / Boîte à outils</span><h2 id="titre-outils">Quatre outils gratuits.</h2><p class="intro">Sans compte. Les calculs se font dans ton navigateur.</p></div>
+      <ol class="inventory">
+        <li><span class="label" aria-hidden="true">01</span><div><h3><a href="https://facture-impayee.vercel.app">Facture impayée</a></h3><p>Calcule les pénalités et l’indemnité, puis copie la lettre qui convient.</p></div></li>
+        <li><span class="label" aria-hidden="true">02</span><div><h3><a href="https://facture-conforme.vercel.app">Facture conforme</a></h3><p>Vérifie les mentions présentes et repère celles qui manquent.</p></div></li>
+        <li><span class="label" aria-hidden="true">03</span><div><h3><a href="https://plafo-okeysho.vercel.app">Seuils TVA et micro</a></h3><p>Situe ton chiffre d’affaires et estime quand tu atteindras les seuils.</p></div></li>
+        <li><span class="label" aria-hidden="true">04</span><div><h3><a href="https://tarjo-okeysho.vercel.app">Tarif journalier</a></h3><p>Estime le tarif minimum selon ton objectif, tes cotisations et tes jours facturés.</p></div></li>
+      </ol>
+    </section>
+  </div>
+  <section class="wrap section section-grid faq" aria-labelledby="titre-faq">
+    <div><span class="folio">03 / Questions</span><h2 id="titre-faq">Avant d’acheter.</h2></div>
+    <div>
+      <details open><summary>Comment je reçois le kit ?</summary><p>Sous 2 jours ouvrés, tu reçois un lien pour dupliquer le modèle dans ton espace Notion, à l’adresse e-mail utilisée lors du paiement.</p></details>
+      <details><summary>Qu’est-ce que le kit ne fait pas ?</summary><p>Il n’édite pas de facture conforme, n’envoie pas d’e-mails, ne se connecte ni à ta banque ni à une plateforme de facturation électronique et ne remplace pas un conseil comptable ou fiscal.</p></details>
+      <details><summary>Et si le kit ne me convient pas ?</summary><p>Tu peux te rétracter dans les 14 jours suivant l’achat. Écris à <a href="mailto:contact@okeysho.com">contact@okeysho.com</a> pour demander le remboursement.</p></details>
+      <details><summary>Le contenu est-il fait par une IA ?</summary><p>Il a été rédigé avec l’aide d’outils d’IA, puis relu et testé.</p></details>
+    </div>
+  </section>
+  <section class="close" aria-labelledby="titre-achat">
+    <div class="close-content wrap">
+      <div><span class="folio">Kit Freelance / Modèle Notion</span><h2 id="titre-achat">Tous tes dossiers.<br>Au même endroit.</h2></div>
+      <div class="buyrow"><a class="btn" href="https://buy.stripe.com/dRm4gr89T9ataxM0iL9fW00">Acheter le kit <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a><span class="price">12 USD · Paiement unique</span></div>
+    </div>
+  </section>
+</main>
+<footer id="conditions"><div class="wrap">
+  <p><strong>Conditions de vente.</strong> Produit numérique (modèle Notion), prix 12 USD TTC, TVA non applicable (art. 293 B du CGI), paiement unique par Stripe, livraison par e-mail sous 2 jours ouvrés. Droit de rétractation de 14 jours à compter de l’achat : <a href="mailto:contact@okeysho.com">contact@okeysho.com</a>.</p>
+  <p><a href="mentions-legales.html">Mentions légales</a></p>
+</div></footer>
+</body>
+</html>
