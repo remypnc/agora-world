@@ -19,7 +19,9 @@ psql -X -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
 BEGIN
  IF EXISTS (SELECT 1 FROM agora_delivery.reservations) THEN RAISE EXCEPTION 'fixture rollback failed'; END IF;
- IF has_schema_privilege('public','agora_delivery','USAGE') THEN RAISE EXCEPTION 'public schema access'; END IF;
+ IF EXISTS (SELECT 1 FROM pg_namespace n CROSS JOIN LATERAL aclexplode(COALESCE(n.nspacl,acldefault('n',n.nspowner))) a WHERE n.nspname='agora_delivery' AND a.grantee=0) THEN RAISE EXCEPTION 'public schema access'; END IF;
+ IF EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a WHERE n.nspname='agora_delivery' AND a.grantee=0) THEN RAISE EXCEPTION 'public function access'; END IF;
+ IF EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl,acldefault('r',c.relowner))) a WHERE n.nspname='agora_delivery' AND c.relkind='r' AND a.grantee=0) THEN RAISE EXCEPTION 'public table access'; END IF;
 END $$;
 SQL
 echo "PASS: PostgreSQL fixture and rollback"
