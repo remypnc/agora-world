@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<meta name="theme-color" content="#F6F0E4">
+<title>Marge — Démonstration Room 404</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#F6F0E4;--ink:#1E1B16;--accent:#2F5D50;--muted:#6A6254;--line:#D8CDB6;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+.wrap{max-width:820px;margin:auto;padding-inline:20px}
+a{color:var(--ink);text-underline-offset:.25em}a:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+header{border-bottom:1px solid var(--line)}.bar{min-height:65px;display:flex;gap:8px 24px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding-block:8px}
+.brand,.folio,.return{font:700 .82rem/1.25 var(--mono);letter-spacing:.065em;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:8px}.brand::before{content:"";width:12px;height:12px;background:var(--accent)}.return{display:inline-flex;align-items:center;min-height:44px}
+.hero{padding-block:clamp(38px,8vw,76px) 31px}h1,h2,p{margin:0}h1{font:800 clamp(2.4rem,9vw,4.9rem)/.98 system-ui,sans-serif;letter-spacing:-.07em;margin:9px 0 13px}
+.hero>p:not(.folio),section>p:not(.folio),footer{color:var(--muted);max-width:66ch}
+nav ul{list-style:none;margin:24px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+nav a{display:flex;align-items:center;min-height:44px;padding:6px 12px;border:1px solid var(--line);font-weight:bold}
+section{padding-block:29px 32px;border-top:1px solid var(--line);scroll-margin-top:10px}
+section:target{box-shadow:inset 4px 0 var(--accent);padding-left:14px}
+h2{font:750 clamp(1.4rem,3.7vw,2.15rem)/1.1 system-ui,sans-serif;letter-spacing:-.025em;margin:7px 0 10px}
+.folio{font-size:.72rem}footer{border-top:1px solid var(--line);padding-block:22px 30px}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><span class="brand">Marge / Démo fictive</span><a class="return" href="/?demo=livre#demo">Retour à la démo Room 404</a></div></header>
+<main class="wrap">
+  <div class="hero">
+    <p class="folio">Exemple de redirection après une 404</p>
+    <h1>Carnet de librairie</h1>
+    <p>Librairie fictive. Retrouvez trois destinations possibles pour un lecteur arrivé sur une ancienne fiche.</p>
+    <nav aria-label="Sections de la démo"><ul><li><a href="#nouveautes">Nouveautés</a></li><li><a href="#coups-de-coeur">Coups de cœur</a></li><li><a href="#retrait">Retrait en boutique</a></li></ul></nav>
+  </div>
+  <section id="nouveautes" aria-labelledby="titre-nouveautes">
+    <p class="folio">01 / Nouveautés</p>
+    <h2 id="titre-nouveautes">Parcourir les dernières entrées</h2>
+    <p>Dans une librairie réelle, cette page listerait les parutions récentes par rayon. Commencez par choisir un genre : roman, essai ou bande dessinée.</p>
+  </section>
+  <section id="coups-de-coeur" aria-labelledby="titre-coups-de-coeur">
+    <p class="folio">02 / Coups de cœur</p>
+    <h2 id="titre-coups-de-coeur">Trouver une idée de lecture</h2>
+    <p>Pour offrir un livre, partez d’un sujet ou d’une ambiance que la personne aime. Un roman court ou une BD fonctionne bien si vous ne connaissez pas son rythme de lecture.</p>
+  </section>
+  <section id="retrait" aria-labelledby="titre-retrait">
+    <p class="folio">03 / Retrait en boutique</p>
+    <h2 id="titre-retrait">Préparer un retrait</h2>
+    <p>Une fois la disponibilité confirmée par votre librairie, gardez la référence de la commande et le nom de la personne qui la retire. Aucun article ne peut être réservé dans cette démo.</p>
+  </section>
+  <footer><p>Page de démonstration Room 404. Aucun achat, aucune réservation et aucune donnée envoyée.</p></footer>
+</main>
+</body>
+</html>

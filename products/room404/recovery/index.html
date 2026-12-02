@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Room 404 : la page introuvable qui garde vos visiteurs</title>
+<meta name="description" content="Room 404 transforme la page d'erreur de votre site en mini-jeu de course facultatif, aux couleurs de votre marque. Un seul script, aucune donnée collectée. Installation par OKEYSHO.">
+<link rel="canonical" href="https://room404-theta.vercel.app/">
+<meta property="og:title" content="Room 404 : la page introuvable qui garde vos visiteurs">
+<meta property="og:description" content="Une page 404 jouable, aux couleurs de votre marque. Un seul script, aucune donnée collectée.">
+<meta property="og:url" content="https://room404-theta.vercel.app/">
+<meta property="og:type" content="website">
+<style>
+:root{--night:#0F1720;--panel:#18222E;--slot:#0A1017;--flap:#F4C430;--paper:#EDE6D6;--mut:#9AA6B2;--line:#2A3846;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;--cond:"Arial Narrow","Helvetica Neue Condensed","Roboto Condensed",ui-sans-serif,system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--night);color:var(--paper);font:17px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--flap)}
+:focus-visible{outline:3px solid var(--flap);outline-offset:3px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+header.top{border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;flex-wrap:wrap}
+.logo{font:700 18px/1 var(--mono);letter-spacing:.14em;color:var(--paper);text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.logo b{color:var(--night);background:var(--flap);padding:4px 6px;margin-left:8px;border-radius:3px}
+nav.m{display:flex;gap:4px;flex-wrap:wrap}
+nav.m a{color:var(--paper);text-decoration:none;font:600 14px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;min-height:44px;display:inline-flex;align-items:center;padding:0 10px}
+nav.m a:hover{color:var(--flap)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:4px;font:700 15px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;border:2px solid var(--flap);color:var(--flap);background:transparent;cursor:pointer}
+.btn.fill{background:var(--flap);color:var(--night)}
+.hero{padding:56px 0 40px}
+.board{display:grid;gap:8px;margin:0 0 28px}
+.row{display:flex;gap:4px;flex-wrap:wrap}
+.f{width:clamp(26px,6.2vw,52px);height:clamp(38px,8.6vw,72px);background:var(--slot);border-radius:4px;position:relative;display:flex;align-items:center;justify-content:center;font:700 clamp(20px,5vw,44px)/1 var(--mono);color:var(--paper);overflow:hidden;box-shadow:inset 0 -1px 0 #000}
+.f::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:var(--night)}
+.f.y{color:var(--flap)}
+.f.sp{background:transparent;box-shadow:none}
+.f.sp::after{display:none}
+h1{font:700 clamp(36px,7vw,72px)/1.02 var(--cond);letter-spacing:-.01em;margin:0 0 16px;max-width:16ch}
+.lead{color:var(--mut);max-width:58ch;margin:0 0 24px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+section{padding:56px 0;border-top:1px solid var(--line)}
+.k{font:600 13px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--flap);margin:0 0 12px}
+h2{font:700 clamp(28px,4.6vw,44px)/1.05 var(--cond);margin:0 0 16px;max-width:22ch}
+.demo-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.demo-tools button{font:600 14px/1 var(--mono);min-height:44px;padding:0 14px;border-radius:4px;border:2px solid var(--line);background:var(--panel);color:var(--paper);cursor:pointer}
+.demo-tools button[aria-pressed=true]{border-color:var(--flap);color:var(--flap)}
+.frame{background:var(--panel);border-radius:8px;padding:14px;border:1px solid var(--line)}
+.frame .fake{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;font:600 14px/1.3 var(--mono);color:var(--mut)}
+.frame .fake strong{color:var(--paper);letter-spacing:.1em;text-transform:uppercase}
+.small{font-size:14px;color:var(--mut)}
+.recovery{margin:0 0 16px}.recovery p{margin:0 0 8px;color:var(--paper);font:650 14px/1.4 var(--mono)}.recovery-links{display:flex;flex-wrap:wrap;gap:8px}.recovery-links a{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:4px;padding:6px 12px;color:var(--paper);font-size:14px;text-underline-offset:.2em}.recovery-links a:hover,.recovery-links a:focus-visible{border-color:var(--flap);color:var(--flap)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px;counter-increment:s}
+.steps li::before{content:counter(s,decimal-leading-zero);display:inline-block;font:700 28px/1 var(--mono);color:var(--night);background:var(--flap);padding:6px 8px;border-radius:3px;margin-bottom:12px}
+.steps h3,.grid h3{font:700 20px/1.2 var(--cond);margin:0 0 6px}
+.steps p,.grid p{margin:0;color:var(--mut)}
+pre{background:var(--slot);color:var(--paper);border-radius:8px;padding:16px;overflow:auto;font:14px/1.6 var(--mono);border:1px solid var(--line);margin:0 0 12px}
+pre .c{color:var(--mut)}pre .a{color:var(--flap)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.grid>div{border-top:3px solid var(--flap);padding:14px 0 0}
+.offer{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:start}
+@media (max-width:760px){.offer{grid-template-columns:1fr}}
+.ticket{background:var(--paper);color:var(--night);border-radius:8px;padding:24px;position:relative}
+.ticket::before,.ticket::after{content:"";position:absolute;top:50%;width:22px;height:22px;border-radius:50%;background:var(--night);transform:translateY(-50%)}
+.ticket::before{left:-11px}.ticket::after{right:-11px}
+.ticket h3{font:700 26px/1.1 var(--cond);margin:0 0 4px}
+.ticket .price{font:700 15px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:0 0 14px}
+.ticket ul{margin:0 0 18px;padding-left:20px}
+.ticket .btn{border-color:var(--night);color:var(--paper);background:var(--night);width:100%}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;min-height:56px;display:flex;align-items:center;font-weight:700}
+details p{margin:0 0 16px;color:var(--mut);max-width:70ch}
+footer{border-top:1px solid var(--line);padding:28px 0 40px;font-size:14px;color:var(--mut)}
+footer .wrap{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;align-items:center}
+footer a{color:var(--paper);min-height:44px;display:inline-flex;align-items:center}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <a class="logo" href="#top" aria-label="Room 404, haut de page">ROOM<b>404</b></a>
+ <nav class="m" aria-label="Sections">
+  <a href="#demo">Démo</a><a href="#installation">Installation</a><a href="#offre">Offre</a><a href="#questions">Questions</a>
+ </nav>
+</div></header>
+<main id="top">
+<div class="hero"><div class="wrap">
+ <div class="board" aria-hidden="true">
+  <div class="row" data-word="PAGE PERDUE"></div>
+  <div class="row" data-word="VISITEUR GARDÉ" data-y></div>
+ </div>
+ <h1>Votre page 404 retient le visiteur au lieu de le perdre.</h1>
+ <p class="lead">Un lien cassé, une page qui a déménagé : le visiteur tombe sur une erreur et repart. Room 404 transforme cette page en mini-jeu de course facultatif, aux couleurs de votre marque, qui le ramène vers vos pages utiles. La navigation normale reste visible à tout moment.</p>
+ <div class="ctas">
+  <a class="btn fill" href="#demo">Jouer la démo</a>
+  <a class="btn" href="mailto:contact@okeysho.com?subject=Room%20404%20-%20diagnostic%20gratuit">Diagnostic gratuit</a>
+ </div>
+</div></div>
+
+<section id="demo" aria-labelledby="t-demo"><div class="wrap">
+ <p class="k">Démo jouable</p>
+ <h2 id="t-demo">Essayez-la ici, aux couleurs de trois marques fictives.</h2>
+ <div class="demo-tools" role="group" aria-label="Choisir une marque de démonstration">
+  <button type="button" data-p="sport" aria-pressed="true">Boutique de sport</button>
+  <button type="button" data-p="livre" aria-pressed="false">Librairie</button>
+  <button type="button" data-p="cafe" aria-pressed="false">Café</button>
+ </div>
+ <div class="frame">
+  <div class="fake"><strong id="brand">Foulée</strong><span>Erreur 404 : cette page a pris de l'avance.</span></div>
+  <nav class="recovery" aria-label="Destinations de la démo">
+   <p>Continuer sans jouer</p>
+   <div class="recovery-links" id="recovery-links"><a href="/demo-foulee.html#chaussures">Chaussures</a><a href="/demo-foulee.html#textile">Textile</a><a href="/demo-foulee.html#guide-des-tailles">Guide des tailles</a></div>
+  </nav>
+  <room-404 id="w" accent="#D2461F" ink="#14130F" bg="#FFFDF8" muted="#5D594F" track="#C9C1AE" goal="400" label="404" links="Chaussures|/demo-foulee.html#chaussures;Textile|/demo-foulee.html#textile;Guide des tailles|/demo-foulee.html#guide-des-tailles"></room-404>
+ </div>
+ <noscript><p class="small">Sans JavaScript, essayez les destinations fictives : <a href="/demo-foulee.html#chaussures">Foulée</a>, <a href="/demo-marge.html#nouveautes">Marge</a> ou <a href="/demo-grain.html#carte">Grain</a>.</p></noscript>
+ <p class="small">Foulée, Marge et Grain n'existent pas : aucune marque réelle n'est montrée ici. Le meilleur score reste sur votre appareil.</p>
+</div></section>
+
+<section aria-labelledby="t-how"><div class="wrap">
+ <p class="k">Comment ça marche</p>
+ <h2 id="t-how">Trois étapes, aucune refonte de votre site.</h2>
+ <ol class="steps">
+  <li><h3>On regarde votre page 404</h3><p>Diagnostic gratuit : où mènent vos liens cassés, quelles pages proposer à la place.</p></li>
+  <li><h3>On l'habille à votre marque</h3><p>Vos couleurs, votre libellé sur le drapeau d'arrivée, deux à quatre liens utiles en fin de course.</p></li>
+  <li><h3>On l'installe</h3><p>Un seul fichier ajouté à votre page d'erreur. Le reste du site n'est pas modifié.</p></li>
+ </ol>
+</div></section>
+
+<section id="installation" aria-labelledby="t-inst"><div class="wrap">
+ <p class="k">Installation</p>
+ <h2 id="t-inst">Deux lignes dans la page d'erreur.</h2>
+ <pre><code><span class="c">&lt;!-- dans votre page 404 --&gt;</span>
+&lt;script src="room404.js" defer&gt;&lt;/script&gt;
+&lt;room-404 <span class="a">accent</span>="#D2461F" <span class="a">home</span>="/"
+  <span class="a">links</span>="Nouveautés|/nouveautes;Contact|/contact"&gt;&lt;/room-404&gt;</code></pre>
+ <p class="small">Fonctionne sur tout site dont vous pouvez modifier la page 404 : thème Shopify, WordPress, site sur mesure. Le composant est isolé (Shadow DOM) : il ne touche ni à vos styles ni à vos scripts. Fichier de 8,6 Ko, 3,7 Ko compressé.</p>
+</div></section>
+
+<section aria-labelledby="t-gar"><div class="wrap">
+ <p class="k">Ce qui est garanti</p>
+ <h2 id="t-gar">Rien de caché derrière le jeu.</h2>
+ <div class="grid">
+  <div><h3>Aucune donnée collectée</h3><p>Aucune requête réseau, aucun cookie, aucun traceur. Rien à ajouter à votre bandeau de consentement.</p></div>
+  <div><h3>Le jeu reste facultatif</h3><p>Le visiteur peut ignorer le jeu : votre menu et le bouton de retour restent accessibles.</p></div>
+  <div><h3>Accessible</h3><p>Clavier, toucher, bouton pause, pause automatique en changeant d'onglet, vitesse réduite si l'appareil le demande, cibles de 44 px.</p></div>
+  <div><h3>Référencement intact</h3><p>Votre serveur continue de renvoyer le vrai code 404 ; le composant ne change ni vos liens ni vos balises.</p></div>
+ </div>
+</div></section>
+
+<section id="offre" aria-labelledby="t-off"><div class="wrap offer">
+ <div>
+  <p class="k">Offre</p>
+  <h2 id="t-off">Installée et adaptée par OKEYSHO.</h2>
+  <p class="lead">Room 404 est proposé par le studio web OKEYSHO. On commence par un diagnostic gratuit de votre page d'erreur, puis on vous envoie un devis clair avant toute intervention.</p>
+ </div>
+ <div class="ticket">
+  <h3>Room 404 sur votre site</h3>
+  <p class="price">Tarif sur devis, après diagnostic gratuit</p>
+  <ul>
+   <li>Couleurs et libellé de votre marque</li>
+   <li>Deux à quatre liens utiles en fin de course</li>
+   <li>Installation sur votre page 404</li>
+   <li>Vérification mobile et ordinateur</li>
+  </ul>
+  <a class="btn" href="mailto:contact@okeysho.com?subject=Room%20404%20-%20diagnostic%20gratuit&amp;body=Adresse%20du%20site%20%3A%20">Demander le diagnostic</a>
+ </div>
+</div></section>
+
+<section id="questions" aria-labelledby="t-faq"><div class="wrap">
+ <p class="k">Questions</p>
+ <h2 id="t-faq">Avant de vous lancer.</h2>
+ <details><summary>Un jeu sur une page d'erreur, ce n'est pas gênant ?</summary><p>Le jeu ne démarre que si le visiteur le lance. Sinon, la page reste une page d'erreur claire avec le retour à l'accueil.</p></details>
+ <details><summary>Est-ce que ça marche sur téléphone ?</summary><p>Oui : on touche l'écran pour sauter, et la zone de jeu se recadre sur les petits écrans pour garder un texte lisible.</p></details>
+ <details><summary>Faut-il changer d'hébergeur ou de thème ?</summary><p>Non. On ajoute un fichier et deux lignes dans votre page d'erreur existante.</p></details>
+ <details><summary>Et si je veux le retirer ?</summary><p>On supprime les deux lignes : votre page d'erreur revient à son état d'origine.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap">
+ <span>Room 404, par <a href="https://okeysho.com">OKEYSHO</a></span>
+ <a href="/mentions-legales.html">Mentions légales</a>
+</div></footer>
+<script src="/room404.js" defer></script>
+<script>
+(()=>{
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+document.querySelectorAll('.board .row').forEach((row,ri)=>{
+ const word=row.dataset.word,y=row.hasAttribute('data-y');
+ [...word].forEach((ch,i)=>{const f=document.createElement('span');f.className='f'+(ch===' '?' sp':'')+(y?' y':'');f.textContent=ch===' '?'':(rm?ch:A[(i*7+ri*3)%A.length]);row.appendChild(f);
+  if(!rm&&ch!==' '){let n=6+i+ri*4;const t=setInterval(()=>{if(--n<=0){f.textContent=ch;clearInterval(t)}else f.textContent=A[Math.floor(Math.random()*A.length)]},55)}});
+});
+const P={sport:{b:'Foulée',accent:'#D2461F',ink:'#14130F',bg:'#FFFDF8',muted:'#5D594F',track:'#C9C1AE',links:'Chaussures|/demo-foulee.html#chaussures;Textile|/demo-foulee.html#textile;Guide des tailles|/demo-foulee.html#guide-des-tailles'},
+ livre:{b:'Marge',accent:'#2F5D50',ink:'#1E1B16',bg:'#F6F0E4',muted:'#6A6254',track:'#D8CDB6',links:'Nouveautés|/demo-marge.html#nouveautes;Coups de cœur|/demo-marge.html#coups-de-coeur;Retrait en boutique|/demo-marge.html#retrait'},
+ cafe:{b:'Grain',accent:'#7A3E9D',ink:'#20141F',bg:'#FBF6F2',muted:'#6E5E68',track:'#E2D3CE',links:'La carte|/demo-grain.html#carte;Horaires|/demo-grain.html#horaires;Réserver une table|/demo-grain.html#reservation'}};
+const br=document.getElementById('brand');
+const choices=[...document.querySelectorAll('[data-p]')];
+function showTheme(b){
+ const p=P[b.dataset.p];choices.forEach(o=>o.setAttribute('aria-pressed',String(o===b)));
+ br.textContent=p.b;
+ const recovery=document.getElementById('recovery-links');
+ recovery.replaceChildren(...p.links.split(';').map(spec=>{
+  const [label,href]=spec.split('|');const a=document.createElement('a');a.href=href;a.textContent=label;return a;
+ }));
+ const n=document.createElement('room-404');for(const k of['accent','ink','bg','muted','track','links'])n.setAttribute(k,p[k]);n.setAttribute('goal','400');n.setAttribute('label','404');n.id='w';
+ const cur=document.getElementById('w');cur.replaceWith(n);
+}
+choices.forEach(b=>b.addEventListener('click',()=>showTheme(b)));
+const theme=new URLSearchParams(location.search).get('demo');
+const choice=choices.find(b=>b.dataset.p===theme);
+if(choice&&choice.dataset.p!=='sport')showTheme(choice);
+})();
+</script>
+</body>
+</html>
