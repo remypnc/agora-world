@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AGORA — Une ville où tous vos projets travaillent ensemble</title>
+<meta name="description" content="Chaque parcelle est un projet confié à des IA. Vos projets se parlent et s'entraident. Les 3 premières parcelles sont offertes.">
+<meta property="og:title" content="AGORA — Tout part d'un shop">
+<meta property="og:description" content="Une ville où chaque parcelle est un projet confié à des IA, et où vos projets travaillent ensemble.">
+<meta property="og:image" content="https://agora-world-live.vercel.app/ville/assets/agora-poster-desktop.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#111;color:#111;font-family:'Manrope',sans-serif;-webkit-font-smoothing:antialiased}
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.page{display:flex;min-height:100vh;min-height:100dvh}
+.film{position:relative;flex:1;min-width:0;overflow:hidden;background:#151515}
+.film video,.film picture,.film img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 58%;display:block}
+.brand{position:absolute;top:32px;left:36px;display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;font-family:'Familjen Grotesk',sans-serif;font-weight:700;font-size:18px;letter-spacing:.2em;z-index:2}
+.slate{position:absolute;left:36px;bottom:32px;z-index:2;font-family:'Martian Mono',monospace;font-size:11px;letter-spacing:.06em;color:#d4d4d4;display:flex;flex-direction:column;gap:6px}
+.slate b{color:#fff;font-weight:500;text-transform:uppercase}
+.band{width:420px;flex:none;background:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:48px;padding:56px 44px 32px}
+h1{margin:0 0 20px;font-family:'Familjen Grotesk',sans-serif;font-weight:600;font-size:52px;line-height:1;letter-spacing:-.03em}
+.lead{margin:0;font-size:17px;line-height:1.6;color:#3a3a3a}
+ul{list-style:none;margin:40px 0 0;padding:0;display:flex;flex-direction:column;gap:22px}
+li{display:flex;gap:16px;align-items:flex-start;font-size:15px;line-height:1.55}
+li .ib{width:40px;height:40px;border-radius:12px;background:#f1f1ee;display:flex;align-items:center;justify-content:center;flex:none}
+.ctas{display:flex;flex-direction:column;gap:12px}
+.cta{height:60px;border-radius:30px;background:#111;color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-family:'Familjen Grotesk',sans-serif;font-weight:600;font-size:18px}
+.cta:hover{background:#2a2a2a}
+.sub{height:50px;border-radius:25px;border:1px solid #111;color:#111;text-decoration:none;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;gap:10px}
+.sub:hover{background:#111;color:#fff}
+.small{margin:6px 0 0;text-align:center;font-size:13px;color:#5e5e5e}
+footer{display:flex;justify-content:space-between;gap:12px;margin-top:20px;font-size:12px;color:#5e5e5e}
+footer span{font-family:'Martian Mono',monospace;letter-spacing:.06em}
+footer a{color:#111}
+a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media (max-width:900px){
+  .page{display:block}
+  .film{height:100vh;height:100dvh}
+  .film img{object-position:50% 50%}
+  .emblem{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2}
+  .brand{top:22px;left:22px;font-size:14px}.brand svg{display:none}
+  .slate{left:22px;right:22px;bottom:30px;gap:10px}
+  .slate h2{margin:0;font-family:'Familjen Grotesk',sans-serif;font-weight:600;font-size:28px;letter-spacing:-.02em;color:#fff;text-transform:none}
+  .slate p{margin:0;font-family:'Manrope',sans-serif;font-size:14px;letter-spacing:0;color:#d4d4d4}
+  .mcta{display:flex;gap:18px;align-items:center;margin-top:8px}
+  .mcta a{font-family:'Manrope',sans-serif;letter-spacing:0}
+  .band{width:auto;padding:48px 24px 28px}
+  h1{font-size:40px}
+}
+@media (min-width:901px){.emblem,.slate h2,.slate p,.mcta{display:none}}
+.mcta .cta{height:50px;padding:0 22px;font-size:16px;background:#fff;color:#111}
+.mcta .lnk{color:#fff;font-weight:600;font-size:15px}
+@media (prefers-reduced-motion: reduce){video{display:none}}
+</style>
+</head>
+<body>
+<div class="page">
+  <section class="film" aria-label="Film d'ouverture">
+    <picture>
+      <source media="(max-width:900px)" srcset="assets/agora-poster-mobile.webp">
+      <img src="assets/agora-poster-desktop.webp" alt="Ville en argile : un shop éclairé, de petits habitants et trois parcelles en attente">
+    </picture>
+    <a class="brand" href="./">
+      <svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#fff"/><path d="M32 7 C32.8 10.6 34.4 12.2 38 13 C34.4 13.8 32.8 15.4 32 19 C31.2 15.4 29.6 13.8 26 13 C29.6 12.2 31.2 10.6 32 7 Z" fill="#111"/><rect x="29.5" y="22" width="5" height="5.5" rx="1.5" fill="#111"/><path d="M17 41 A15 15 0 0 1 47 41 Z" fill="#111"/><rect x="14" y="43.5" width="36" height="4" rx="2" fill="#111"/><rect x="11" y="49.5" width="42" height="4" rx="2" fill="#111"/></svg>
+      AGORA
+    </a>
+    <svg class="emblem" width="76" height="76" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#fff"/><path d="M32 7 C32.8 10.6 34.4 12.2 38 13 C34.4 13.8 32.8 15.4 32 19 C31.2 15.4 29.6 13.8 26 13 C29.6 12.2 31.2 10.6 32 7 Z" fill="#111"/><rect x="29.5" y="22" width="5" height="5.5" rx="1.5" fill="#111"/><path d="M17 41 A15 15 0 0 1 47 41 Z" fill="#111"/><rect x="14" y="43.5" width="36" height="4" rx="2" fill="#111"/><rect x="11" y="49.5" width="42" height="4" rx="2" fill="#111"/></svg>
+    <div class="slate">
+      <b>Plan 01 — Le premier shop</b>
+      <h2>Tout part d’un shop.</h2>
+      <p>Une parcelle, un projet. Vos projets s’entraident.</p>
+      <div class="mcta"><a class="cta" href="app.html">Entrer dans ma ville</a><a class="lnk" href="#infos">En savoir plus</a></div>
+    </div>
+  </section>
+
+  <aside class="band" id="infos">
+    <div>
+      <h1>Tout part d’un shop.</h1>
+      <p class="lead">AGORA est une ville où chaque parcelle est un projet confié à des IA. Vos projets se parlent et avancent ensemble.</p>
+      <ul>
+        <li><span class="ib"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v12H9l-4 4z"/><path d="M9 9h6M9 12h4"/></svg></span><span>Un brief suffit : la parcelle devient un atelier IA qui conseille, produit et vend.</span></li>
+        <li><span class="ib"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><span>Vos parcelles se relient : le studio vidéo filme pour votre boutique pendant qu’elle vend.</span></li>
+        <li><span class="ib"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg></span><span>Les 3 premières parcelles sont offertes, puis votre île s’agrandit à chaque projet.</span></li>
+      </ul>
+    </div>
+    <div>
+      <div class="ctas">
+        <a class="cta" href="app.html">Entrer dans ma ville<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="sub" href="app.html#nouveau">Lancer un brief</a>
+        <p class="small">Sans carte bancaire pour commencer.</p>
+      </div>
+      <footer><span>OKEYSHO</span><details><summary style="cursor:pointer">Mentions légales</summary><a href="mentions.html">Ouvrir la page dédiée</a></details></footer>
+    </div>
+  </aside>
+</div>
+</body>
+</html>

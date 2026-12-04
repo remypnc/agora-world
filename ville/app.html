@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AGORA — Ma ville</title>
+<meta name="description" content="Votre ville AGORA : chaque parcelle est un projet confié à des IA, et vos projets travaillent ensemble.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app" class="app">
+  <main id="stage" class="stage" aria-label="Ma ville, vue isométrique">
+    <div id="world" class="world"></div>
+
+    <a class="brand" href="./" aria-label="Accueil AGORA">
+      <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#111"/><path d="M32 7 C32.8 10.6 34.4 12.2 38 13 C34.4 13.8 32.8 15.4 32 19 C31.2 15.4 29.6 13.8 26 13 C29.6 12.2 31.2 10.6 32 7 Z" fill="#fff"/><rect x="29.5" y="22" width="5" height="5.5" rx="1.5" fill="#fff"/><path d="M17 41 A15 15 0 0 1 47 41 Z" fill="#fff"/><rect x="14" y="43.5" width="36" height="4" rx="2" fill="#fff"/><rect x="11" y="49.5" width="42" height="4" rx="2" fill="#fff"/></svg>
+      <span>AGORA</span>
+    </a>
+
+    <div class="topright">
+      <button id="accountBtn" class="chip" type="button"></button>
+      <button id="panelOpen" class="chip chip-dark" type="button" aria-expanded="true" hidden>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Gérer ma ville
+      </button>
+    </div>
+
+    <nav class="dock" aria-label="Outils de la ville">
+      <button id="zoomOut" class="dock-btn" type="button" aria-label="Dézoomer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M8 11h6"/></svg></button>
+      <button id="zoomIn" class="dock-btn" type="button" aria-label="Zoomer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M8 11h6M11 8v6"/></svg></button>
+      <button id="recenter" class="dock-btn" type="button" aria-label="Recentrer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button id="dockNew" class="dock-main" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nouveau projet</span></button>
+      <button id="dockPerson" class="dock-btn dock-wide" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-3.8 3.8-5.5 7-5.5s6 1.7 7 5.5"/></svg><span>Habitant</span></button>
+    </nav>
+    <p class="hint">Glissez pour vous déplacer · molette ou pincement pour zoomer</p>
+  </main>
+
+  <aside id="panel" class="panel" aria-label="Gestion de la ville">
+    <header class="panel-head">
+      <div>
+        <h1>Ma ville</h1>
+        <p id="stats" class="mono muted"></p>
+      </div>
+      <button id="panelClose" class="icon-btn" type="button" aria-label="Fermer le panneau"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    </header>
+    <section id="context" class="panel-sec"></section>
+    <section class="panel-sec">
+      <h2 class="sec-title"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg>Mes parcelles</h2>
+      <div id="rows" class="rows"></div>
+    </section>
+    <section id="peopleSec" class="panel-sec">
+      <h2 class="sec-title"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5M15 15.2c2.6-.3 4.8 1 5.6 4"/></svg>Habitants</h2>
+      <p id="peopleList" class="people-list"></p>
+    </section>
+    <footer class="panel-foot">
+      <span class="mono">OKEYSHO</span>
+      <details><summary>Mentions légales</summary><a href="mentions.html">Ouvrir la page dédiée</a></details>
+    </footer>
+    <p id="live" class="sr" role="status" aria-live="polite"></p>
+  </aside>
+
+  <dialog id="authDlg" class="dlg">
+    <form id="authForm" method="dialog">
+      <h2>Mon compte</h2>
+      <p class="muted">Votre ville est sauvegardée sur votre compte. Les 3 premières parcelles sont offertes.</p>
+      <label>E-mail<input id="authEmail" type="email" required autocomplete="email"></label>
+      <label>Mot de passe<input id="authPass" type="password" required minlength="8" autocomplete="current-password"></label>
+      <p id="authMsg" class="msg" role="alert"></p>
+      <div class="row">
+        <button id="authLogin" class="btn-primary" type="submit" value="login">Se connecter</button>
+        <button id="authSignup" class="btn-ghost" type="submit" value="signup">Créer un compte</button>
+      </div>
+      <button class="link" type="button" id="authCancel">Plus tard</button>
+    </form>
+  </dialog>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
