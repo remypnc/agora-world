@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>AGORA — Le premier shop, iPhone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&amp;family=Manrope:wght@400;500;600&amp;family=Martian+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#fff}a:hover{color:#d4d4d4}
+.agm-cta:focus-visible,.agm-link:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #000; font-family: 'Manrope', sans-serif; color: #fff">
+<video data-hero="mobile" poster="/_blob/3d3926ad61b380162fed88cea4ef4f77" muted loop playsinline preload="none" aria-label="Rendu clay vertical : un shop éclairé, des petits personnages, trois parcelles en attente" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block"></video>
+
+<div style="position: absolute; top: 20px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<span style="font-family: 'Familjen Grotesk', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 0.2em">AGORA</span>
+<span style="font-family: 'Martian Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; background: #fff; color: #000; padding: 5px 8px; border-radius: 5px">Poster · MP4 à venir</span>
+</div>
+
+<svg width="76" height="76" viewBox="0 0 64 64" role="img" aria-label="Emblème AGORA" style="position: absolute; left: 157px; top: 384px">
+<rect width="64" height="64" rx="18" fill="#fff"></rect>
+<path d="M32 7 C32.8 10.6 34.4 12.2 38 13 C34.4 13.8 32.8 15.4 32 19 C31.2 15.4 29.6 13.8 26 13 C29.6 12.2 31.2 10.6 32 7 Z" fill="#000"></path>
+<rect x="29.5" y="22" width="5" height="5.5" rx="1.5" fill="#000"></rect>
+<path d="M17 41 A15 15 0 0 1 47 41 Z" fill="#000"></path>
+<rect x="14" y="43.5" width="36" height="4" rx="2" fill="#000"></rect>
+<rect x="11" y="49.5" width="42" height="4" rx="2" fill="#000"></rect>
+</svg>
+
+<div style="position: absolute; left: 20px; right: 20px; bottom: 28px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
+<span style="font-family: 'Martian Mono', monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #bdbdbd">Plan 01 — Le premier shop</span>
+<h1 style="margin: 0; font-family: 'Familjen Grotesk', sans-serif; font-weight: 600; font-size: 26px; line-height: 1.08; letter-spacing: -0.02em">Tout part d’un shop.</h1>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #d4d4d4; max-width: 290px">Une parcelle, un projet. Vos projets s’entraident.</p>
+<div style="display: flex; align-items: center; gap: 18px; margin-top: 6px; flex-wrap: wrap">
+<a class="agm-cta" href="City.dc.html" style="display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 24px; background: #fff; color: #000; text-decoration: none; font-family: 'Familjen Grotesk', sans-serif; font-weight: 600; font-size: 16px">Lancer un brief</a>
+<a class="agm-link" href="City.dc.html" style="display: inline-flex; align-items: center; height: 48px; color: #fff; font-size: 14px; font-weight: 600; text-underline-offset: 4px">Tester la ville</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"reduceMotion":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    let reduced = !!this.props.reduceMotion;
+    try { reduced = reduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    const v = document.querySelector('video[data-hero="mobile"]');
+    if (v && !reduced && v.currentSrc) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+  }
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

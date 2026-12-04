@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>AGORA — Ma ville</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&amp;family=Manrope:wght@400;500;600&amp;family=Martian+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#000}a:hover{color:#3a3a3a}
+.agc-walk{transition:left 1400ms ease-in-out,top 1400ms ease-in-out}
+.agc-rise{animation:agcRise 600ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes agcRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.agc-hit:focus-visible{outline:none}
+.agc-hit:focus-visible + .agc-focus{display:block}
+.agc-btn:focus-visible,.agc-row:focus-visible,.agc-field:focus-visible,.agc-ctl:focus-visible{outline:2px solid #000;outline-offset:2px}
+.agc-ctl:focus-visible,.agc-open:focus-visible{outline-color:#fff}
+.agc-primary:hover{background:#262626 !important}
+.agc-ghost:hover{background:#000 !important;color:#fff !important}
+.agc-row:hover{background:#f2f2f2 !important}
+.agc-ctl:hover{background:#262626 !important}
+.agc-float{animation:agcFloat 2200ms ease-in-out infinite alternate}
+@keyframes agcFloat{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+.agc-bob{animation:agcBob 380ms ease-in-out infinite alternate}
+@keyframes agcBob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.agc-plus:hover{transform:scale(1.08)}
+.agc-plus:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.agc-still *{transition:none !important;animation:none !important}
+@media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
+@media (max-width: 760px){.agc-aside{position:absolute !important;right:0;top:0;bottom:0;width:min(360px,100%) !important;z-index:5000}}
+</style>
+</helmet>
+<div class="{{ rootClass }}" style="position: relative; display: flex; width: 100%; height: 100vh; min-height: 620px; background: #000; font-family: 'Manrope', sans-serif; color: #000; overflow: hidden">
+
+<section aria-label="Ma ville AGORA, vue isométrique" onPointerDown="{{ down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onPointerLeave="{{ leaveStage }}" onWheel="{{ wheel }}" style="{{ stageStyle }}">
+<div class="agc-world" style="{{ worldStyle }}">
+
+<sc-for list="{{ tiles }}" as="t" hint-placeholder-count="15">
+<img src="{{ t.src }}" alt="" draggable="false" style="{{ t.style }}">
+</sc-for>
+
+<sc-for list="{{ links }}" as="ln" hint-placeholder-count="0">
+<span aria-hidden="true" style="{{ ln.style }}"></span>
+</sc-for>
+
+<sc-for list="{{ hits }}" as="h" hint-placeholder-count="14">
+<button class="agc-hit" type="button" aria-label="{{ h.aria }}" onClick="{{ h.click }}" onMouseEnter="{{ h.enter }}" onFocus="{{ h.enter }}" onMouseLeave="{{ h.leave }}" style="{{ h.style }}"></button>
+</sc-for>
+
+<sc-if value="{{ hoverOn }}" hint-placeholder-val="{{ false }}">
+<svg width="212" height="114" viewBox="0 0 212 114" aria-hidden="true" style="{{ hoverStyle }}"><polygon points="106,3 209,57 106,111 3,57" fill="rgba(255,255,255,0.16)" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 6"></polygon></svg>
+</sc-if>
+<sc-if value="{{ selOn }}" hint-placeholder-val="{{ true }}">
+<svg width="212" height="114" viewBox="0 0 212 114" aria-hidden="true" style="{{ selStyle }}"><polygon points="106,3 209,57 106,111 3,57" fill="rgba(255,255,255,0.22)" stroke="#fff" stroke-width="3.5"></polygon></svg>
+</sc-if>
+
+<sc-for list="{{ buildings }}" as="b" hint-placeholder-count="1">
+<button type="button" aria-label="{{ b.aria }}" onClick="{{ b.click }}" onMouseEnter="{{ b.enter }}" onMouseLeave="{{ b.leave }}" style="{{ b.style }}"><img class="{{ b.cls }}" src="{{ b.src }}" alt="" draggable="false" style="position: absolute; left: -80px; top: -30px; width: 300px; height: 360px; pointer-events: none"></button>
+<span aria-hidden="true" style="{{ b.dot }}"></span>
+</sc-for>
+
+<sc-if value="{{ ghostOn }}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="{{ ghostStyle }}"><img class="agc-float" src="/_blob/e7c61806e841347a9b6746f19eff8b60" alt="" draggable="false" style="width: 240px; height: 190px; opacity: 0.55; display: block"></div>
+<div style="{{ plusWrap }}">
+<button class="agc-plus" type="button" onClick="{{ plusClick }}" onMouseEnter="{{ keepHover }}" aria-label="{{ plusAria }}" style="width: 52px; height: 52px; border-radius: 26px; border: 0; background: #fff; color: #000; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; transition: transform 150ms ease"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+<span style="padding: 4px 9px; border-radius: 6px; background: #000; color: #fff; border: 1px solid #fff; font-family: Martian Mono, monospace; font-size: 11px; white-space: nowrap">{{ plusLabel }}</span>
+</div>
+</sc-if>
+
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="3">
+<div class="agc-walk" style="{{ p.style }}">
+<sc-if value="{{ p.talk }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 30px; top: -18px; display: flex; gap: 3px; padding: 6px 7px; border-radius: 10px; background: #fff; border: 1px solid #000"><span style="width: 4px; height: 4px; border-radius: 2px; background: #000"></span><span style="width: 4px; height: 4px; border-radius: 2px; background: #000"></span><span style="width: 4px; height: 4px; border-radius: 2px; background: #000"></span></span></sc-if>
+<img class="{{ p.cls }}" src="{{ p.src }}" alt="" draggable="false" style="{{ p.imgStyle }}">
+</div>
+</sc-for>
+
+<sc-if value="{{ tagOn }}" hint-placeholder-val="{{ false }}">
+<span style="{{ tagStyle }}">{{ tagText }}</span>
+</sc-if>
+</div>
+
+<div style="position: absolute; left: 20px; bottom: 20px; display: flex; gap: 8px; align-items: center; z-index: 4000">
+<button class="agc-ctl" type="button" onClick="{{ zoomIn }}" aria-label="Zoomer" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #fff; background: #000; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+<button class="agc-ctl" type="button" onClick="{{ zoomOut }}" aria-label="Dézoomer" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #fff; background: #000; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+<button class="agc-ctl" type="button" onClick="{{ recenter }}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #fff; background: #000; color: #fff; cursor: pointer; font-family: 'Martian Mono', monospace; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase">Recentrer</button>
+<span style="font-family: 'Martian Mono', monospace; font-size: 11px; color: #bdbdbd; margin-left: 8px">Glisser pour se déplacer · molette pour zoomer</span>
+</div>
+
+<sc-if value="{{ closed }}" hint-placeholder-val="{{ false }}">
+<button class="agc-open" type="button" onClick="{{ toggle }}" aria-expanded="false" style="position: absolute; top: 20px; right: 20px; z-index: 4000; height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: #fff; color: #000; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; font-family: 'Familjen Grotesk', sans-serif; font-weight: 600; font-size: 15px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Gérer ma ville</button>
+</sc-if>
+</section>
+
+<sc-if value="{{ open }}" hint-placeholder-val="{{ true }}">
+<aside class="agc-aside" aria-label="Gestion de la ville" style="width: 360px; flex: none; height: 100%; background: #fff; box-sizing: border-box; display: flex; flex-direction: column; overflow-y: auto">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 22px 24px 16px; border-bottom: 1px solid #000; position: sticky; top: 0; background: #fff; z-index: 2">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-family: 'Familjen Grotesk', sans-serif; font-weight: 600; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em">Ma ville</h1>
+<span style="font-family: 'Martian Mono', monospace; font-size: 11px; color: #5c5c5c">{{ statsLine }}</span>
+</div>
+<button class="agc-btn" type="button" onClick="{{ toggle }}" aria-label="Fermer le panneau" aria-expanded="true" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #000; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+</div>
+
+<div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; border-bottom: 1px solid #d4d4d4">
+<sc-if value="{{ mNone }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 14px; line-height: 1.55; color: #3d3d3d">Survolez l’île, puis cliquez sur une case libre pour y construire une nouvelle parcelle. Chaque parcelle est un projet.</p>
+</sc-if>
+
+<sc-if value="{{ mBuy }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<h2 style="margin: 0; font-family: 'Familjen Grotesk', sans-serif; font-weight: 600; font-size: 20px">Nouvelle parcelle</h2>
+<span style="font-family: 'Martian Mono', monospace; font-size: 12px; white-space: nowrap">{{ priceLabel }}</span>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600">Nom du projet
+<input class="agc-field" type="text" value="{{ fName }}" onChange="{{ onName }}" placeholder="{{ namePh }}" style="height: 44px; border: 1px solid #000; border-radius: 10px; padding: 0 12px; font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 400; box-sizing: border-box"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600">Brief, ce que la parcelle doit faire
+<textarea class="agc-field" rows="3" value="{{ fBrief }}" onChange="{{ onBrief }}" placeholder="Ex. faire des vidéos courtes pour ma boutique" style="border: 1px solid #000; border-radius: 10px; padding: 10px 12px; font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 400; resize: vertical; box-sizing: border-box"></textarea></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600">Travaille avec
+<select class="agc-field" value="{{ fLink }}" onChange="{{ onLink }}" style="height: 44px; border: 1px solid #000; border-radius: 10px; padding: 0 10px; font-family: 'Manrope', sans-serif; font-size: 14px; background: #fff">
+<option value="">Aucune parcelle pour l’instant</option>
+<sc-for list="{{ linkOptions }}" as="o" hint-placeholder-count="1"><option value="{{ o.id }}">{{ o.name }}</option></sc-for>
+</select></label>
+<button class="agc-primary" type="button" onClick="{{ build }}" style="height: 52px; border: 0; border-radius: 26px; background: #000; color: #fff; cursor: pointer; font-family: 'Familjen Grotesk', sans-serif; font-weight: 600; font-size: 16px">{{ buyLabel }}</button>
+<p style="margin: 0; font-size: 12px; line-height: 1.5; color: #5c5c5c">Les 3 premières parcelles sont offertes, puis chacune coûte 1 $ de plus que la précédente.</p>
+</sc-if>
+
+<sc-if value="{{ mParcel }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<h2 style="margin: 0; font-family: 'Familjen Grotesk', sans-serif; font-weight: 600; font-size: 20px; line-height: 1.2">{{ sel.name }}</h2>
+<span style="font-family: 'Martian Mono', monospace; font-size: 11px; color: #5c5c5c">{{ sel.meta }}</span>
+</div>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-family: 'Martian Mono', monospace; font-size: 10px; text-transform: uppercase; white-space: nowrap; padding-top: 4px"><span style="{{ sel.dot }}"></span>{{ sel.status }}</span>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.55; color: #3d3d3d">{{ sel.brief }}</p>
+<p style="margin: 0; font-size: 13px; line-height: 1.5">{{ sel.linkText }}</p>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button class="agc-ghost" type="button" onClick="{{ addPerson }}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #000; background: #fff; color: #000; cursor: pointer; font-weight: 600; font-size: 13px">Installer un habitant</button>
+<button class="agc-ghost" type="button" onClick="{{ startMove }}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #000; background: #fff; color: #000; cursor: pointer; font-weight: 600; font-size: 13px">Déplacer</button>
+</div>
+<sc-if value="{{ canLink }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 8px; align-items: flex-end">
+<label style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600">Relier à
+<select class="agc-field" value="{{ fAdd }}" onChange="{{ onAdd }}" style="height: 44px; border: 1px solid #000; border-radius: 10px; padding: 0 10px; font-family: 'Manrope', sans-serif; font-size: 14px; background: #fff">
+<option value="">Choisir une parcelle</option>
+<sc-for list="{{ addOptions }}" as="o" hint-placeholder-count="1"><option value="{{ o.id }}">{{ o.name }}</option></sc-for>
+</select></label>
+<button class="agc-primary" type="button" onClick="{{ doLink }}" style="height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: #000; color: #fff; cursor: pointer; font-weight: 600; font-size: 13px">Relier</button>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ mMove }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 14px; line-height: 1.55">Cliquez sur une case libre de l’île pour y déplacer « {{ movingName }} ». Les habitants tracent une nouvelle route.</p>
+<button class="agc-ghost" type="button" onClick="{{ cancelMove }}" style="align-self: flex-start; height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #000; background: #fff; color: #000; cursor: pointer; font-weight: 600; font-size: 13px">Annuler</button>
+</sc-if>
+</div>
+
+<div style="padding: 18px 24px 24px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0 0 4px; font-family: 'Martian Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #5c5c5c">Mes parcelles</h2>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="1">
+<button class="agc-row" type="button" onClick="{{ r.click }}" style="{{ r.style }}"><span style="{{ r.dot }}"></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left"><span style="font-weight: 600; font-size: 14px">{{ r.name }}</span><span style="font-size: 12px; color: #5c5c5c">{{ r.meta }}</span></span><span style="font-family: 'Martian Mono', monospace; font-size: 10px; text-transform: uppercase; color: #5c5c5c; white-space: nowrap">{{ r.status }}</span></button>
+</sc-for>
+</div>
+<p role="status" aria-live="polite" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0">{{ announce }}</p>
+</aside>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"reduceMotion":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const island = {};
+    [[0,0],[1,0],[0,1],[1,1]].forEach((t) => { island[t[0] + ',' + t[1]] = true; });
+    this.state = {
+      parcels: [{ id: 1, i: 0, j: 0, name: 'Ma boutique', brief: 'Vendre en ligne les premiers produits.', kind: 'shop', status: 'ouvert', links: [] }],
+      people: [{ id: 1, x: 0.55, y: 0.15, v: 0, face: 1, dur: 0, talk: false, walking: false }, { id: 2, x: 0.25, y: 0.62, v: 1, face: -1, dur: 0, talk: false, walking: false }, { id: 3, x: 0.72, y: 0.7, v: 3, face: 1, dur: 0, talk: false, walking: false }], nextPerson: 4,
+      island, roads: {}, nextId: 2, selected: '0,0', hover: null, mode: 'idle', movingId: null,
+      panX: 0, panY: 10, zoom: 1, open: true, fName: '', fBrief: '', fLink: '', fAdd: '', tick: 0, announce: ''
+    };
+    this.drag = null; this.moved = false; this.timers = []; this.due = {};
+    this.SRC = {
+      ground: '/_blob/284c675383b7fbc34bed8469f09aa999', road: '/_blob/31ad22482742d284bdee0a5478140f97',
+      shop: '/_blob/42b09f5a8b040b07736582f23408ea7f', chantier: '/_blob/e11bbc7c6e11dba853cf1cc2387190fe',
+      dome: '/_blob/4c71309eb358077604559b5273cddab1', tower: '/_blob/cda0695bc8368d463e808e8b3cdf706d',
+      atelier: '/_blob/fe01cc9fbfbd9ce47b3c75f7a71863f3', studio: '/_blob/1d0e4ac0462979c004f8f89362651346',
+      kiosk: '/_blob/6a5f7b3eecf9e567c981f4ed66d15c69'
+    };
+    this.KINDS = ['dome', 'studio', 'atelier', 'tower', 'kiosk'];
+    this.BUD = ['/_blob/16ec3319dbd1f2a5ef5e861b85200ac7', '/_blob/2143eb8cd9b135bae5a13fbd7fe02b9a', '/_blob/16ec3319dbd1f2a5ef5e861b85200ac7', '/_blob/bb01280a3c85211570d8a113d4ad3f2c'];
+  }
+  reduced() {
+    if (this.props.reduceMotion) return true;
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+  }
+  componentDidMount() {
+    if (this.reduced()) return;
+    const now = Date.now();
+    this.state.people.forEach((p, n) => { this.due[p.id] = now + 800 + n * 1300 + Math.random() * 2000; });
+    this.walk = setInterval(() => this.live(), 450);
+  }
+  componentWillUnmount() { clearInterval(this.walk); this.timers.forEach((t) => clearTimeout(t)); }
+  spots() {
+    const s = this.state; const out = [];
+    Object.keys(s.island).forEach((k) => {
+      const a = k.split(',').map(Number);
+      const parcel = s.parcels.some((p) => p.i === a[0] && p.j === a[1]);
+      if (parcel) out.push([a[0] + 0.32 + Math.random() * 0.2, a[1] + 0.32 + Math.random() * 0.2]);
+      else out.push([a[0] + (Math.random() - 0.5) * 0.6, a[1] + (Math.random() - 0.5) * 0.6]);
+    });
+    return out;
+  }
+  live() {
+    const now = Date.now(); const s = this.state;
+    let changed = false;
+    const people = s.people.map((p) => Object.assign({}, p));
+    const byId = {}; people.forEach((p) => { byId[p.id] = p; });
+    people.forEach((p) => {
+      if (!this.due[p.id]) this.due[p.id] = now + 1000 + Math.random() * 3000;
+      if (now < this.due[p.id] || p.talk) return;
+      const roll = Math.random();
+      let tx = null, ty = null, partner = null;
+      if (roll < 0.28 && people.length > 1) {
+        const others = people.filter((o) => o.id !== p.id && !o.talk);
+        if (others.length) { partner = others[Math.floor(Math.random() * others.length)]; tx = partner.x + 0.22; ty = partner.y + 0.12; }
+      } else if (roll < 0.75) {
+        const sp = this.spots(); const t = sp[Math.floor(Math.random() * sp.length)];
+        tx = t[0]; ty = t[1];
+      }
+      if (tx === null) { this.due[p.id] = now + 1500 + Math.random() * 4500; p.face = Math.random() < 0.5 ? 1 : -1; changed = true; return; }
+      const dist = Math.sqrt((tx - p.x) * (tx - p.x) + (ty - p.y) * (ty - p.y));
+      const dur = Math.max(600, Math.round(dist * (1300 + Math.random() * 700)));
+      const sx = (tx - ty) - (p.x - p.y);
+      p.face = sx >= 0 ? 1 : -1; p.x = tx; p.y = ty; p.dur = dur; p.walking = true; changed = true;
+      const id = p.id;
+      this.due[id] = now + dur + 1200 + Math.random() * 4000;
+      this.timers.push(setTimeout(() => {
+        const st = this.state;
+        let ppl = st.people.map((q) => q.id === id ? Object.assign({}, q, { walking: false }) : q);
+        if (partner) {
+          const pid = partner.id;
+          const pp = ppl.find((q) => q.id === pid);
+          if (pp && !pp.walking) {
+            const me = ppl.find((q) => q.id === id);
+            ppl = ppl.map((q) => q.id === id ? Object.assign({}, q, { talk: true, face: -1 }) : (q.id === pid ? Object.assign({}, q, { talk: true, face: 1, walking: false }) : q));
+            this.due[pid] = Date.now() + 4000 + Math.random() * 3000;
+            const talkFor = 2600 + Math.random() * 2400;
+            this.timers.push(setTimeout(() => {
+              this.setState({ people: this.state.people.map((q) => (q.id === id || q.id === pid) ? Object.assign({}, q, { talk: false }) : q) });
+            }, talkFor));
+          }
+        }
+        this.setState({ people: ppl });
+      }, dur));
+    });
+    if (changed) this.setState({ people });
+  }
+  pos(i, j) { return { x: (i - j) * 106.066, y: (i + j) * 56.945 }; }
+  price(k) { return k <= 3 ? 0 : k - 3; }
+  grow(island, i, j) {
+    const out = Object.assign({}, island);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) out[(i + a) + ',' + (j + b)] = true;
+    return out;
+  }
+  route(parcels, island, roads, i, j, selfId) {
+    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    const occ = {};
+    parcels.forEach((p) => { if (p.id !== selfId) occ[p.i + ',' + p.j] = true; });
+    if (Object.keys(occ).length === 0) return roads;
+    const adj = (a, b) => dirs.some((d) => occ[(a + d[0]) + ',' + (b + d[1])]);
+    if (adj(i, j)) return roads;
+    const start = i + ',' + j; const prev = {}; prev[start] = null;
+    const q = [[i, j]]; let goal = null;
+    while (q.length) {
+      const c = q.shift(); const k = c[0] + ',' + c[1];
+      if (k !== start && (roads[k] || adj(c[0], c[1]))) { goal = k; break; }
+      for (const d of dirs) {
+        const n = (c[0] + d[0]) + ',' + (c[1] + d[1]);
+        if (island[n] && !occ[n] && !(n in prev)) { prev[n] = k; q.push([c[0] + d[0], c[1] + d[1]]); }
+      }
+    }
+    if (!goal) return roads;
+    const r = Object.assign({}, roads); let k = goal;
+    while (k && k !== start) { r[k] = true; k = prev[k]; }
+    return r;
+  }
+  at(key) { return this.state.parcels.find((p) => (p.i + ',' + p.j) === key); }
+  select(key) {
+    if (this.moved) return;
+    const s = this.state;
+    if (s.mode === 'move') {
+      if (this.at(key) || s.roads[key]) return;
+      const ij = key.split(',').map(Number);
+      const parcels = s.parcels.map((p) => p.id === s.movingId ? Object.assign({}, p, { i: ij[0], j: ij[1] }) : p);
+      const island = this.grow(s.island, ij[0], ij[1]);
+      const roads = this.route(parcels, island, s.roads, ij[0], ij[1], s.movingId);
+      const name = parcels.find((p) => p.id === s.movingId).name;
+      this.setState({ parcels, island, roads, mode: 'idle', movingId: null, selected: key, announce: name + ' déplacée.' });
+      return;
+    }
+    this.setState({ selected: key, open: true, fAdd: '' });
+  }
+  build() {
+    const s = this.state;
+    if (!s.selected || this.at(s.selected)) return;
+    const ij = s.selected.split(',').map(Number);
+    const k = s.parcels.length + 1; const id = s.nextId;
+    const p = {
+      id, i: ij[0], j: ij[1],
+      name: (s.fName || '').trim() || ('Projet ' + k),
+      brief: (s.fBrief || '').trim() || 'Brief à préciser.',
+      kind: this.KINDS[(id - 2) % this.KINDS.length], status: 'chantier',
+      links: s.fLink ? [Number(s.fLink)] : []
+    };
+    const parcels = s.parcels.concat([p]);
+    const island = this.grow(s.island, ij[0], ij[1]);
+    const roads = this.route(parcels, island, s.roads, ij[0], ij[1], id);
+    const np = s.nextPerson;
+    const people = s.people.concat([{ id: np, x: ij[0] + 0.45, y: ij[1] + 0.4, v: np % 4, face: 1, dur: 0, talk: false, walking: false }]);
+    this.setState({ parcels, island, roads, people, nextPerson: np + 1, nextId: id + 1, fName: '', fBrief: '', fLink: '', hover: null, announce: 'Chantier lancé : ' + p.name });
+    this.timers.push(setTimeout(() => {
+      this.setState({ parcels: this.state.parcels.map((q) => q.id === id ? Object.assign({}, q, { status: 'ouvert' }) : q), announce: p.name + ' est ouverte.' });
+    }, this.reduced() ? 300 : 2400));
+  }
+  renderVals() {
+    const s = this.state; const S = this.SRC;
+    const keys = Object.keys(s.island).map((k) => { const a = k.split(',').map(Number); return { k, i: a[0], j: a[1] }; }).sort((a, b) => (a.i + a.j) - (b.i + b.j));
+    const byKey = {}; s.parcels.forEach((p) => { byKey[p.i + ',' + p.j] = p; });
+    const byId = {}; s.parcels.forEach((p) => { byId[p.id] = p; });
+    const k = s.parcels.length + 1; const pr = this.price(k);
+    const priceText = pr === 0 ? 'offerte' : pr + ' $';
+
+    const tiles = keys.map((t) => {
+      const c = this.pos(t.i, t.j);
+      return { src: s.roads[t.k] ? S.road : S.ground, style: 'position: absolute; left: ' + (c.x - 120) + 'px; top: ' + (c.y - 95) + 'px; width: 240px; height: 190px; z-index: ' + (10 + t.i + t.j + 60) + '; pointer-events: none; user-select: none' };
+    });
+    const hits = keys.filter((t) => !byKey[t.k] && !s.roads[t.k]).map((t) => {
+      const c = this.pos(t.i, t.j);
+      return {
+        aria: 'Case libre, parcelle ' + k + ', ' + priceText,
+        click: () => this.select(t.k), enter: () => this.setState({ hover: t.k }), leave: () => {},
+        style: 'position: absolute; left: ' + (c.x - 106) + 'px; top: ' + (c.y - 57) + 'px; width: 212px; height: 114px; padding: 0; border: 0; background: transparent; cursor: pointer; z-index: 200; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%)'
+      };
+    });
+    const diamond = (key, z) => { const a = key.split(',').map(Number); const c = this.pos(a[0], a[1]); return 'position: absolute; left: ' + (c.x - 106) + 'px; top: ' + (c.y - 57) + 'px; z-index: ' + z + '; pointer-events: none'; };
+
+    const links = [];
+    s.parcels.forEach((p) => p.links.forEach((lid) => {
+      const o = byId[lid]; if (!o) return;
+      const a = this.pos(p.i, p.j), b = this.pos(o.i, o.j);
+      const dx = b.x - a.x, dy = b.y - a.y; const len = Math.sqrt(dx * dx + dy * dy); const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+      links.push({ style: 'position: absolute; left: ' + a.x + 'px; top: ' + a.y + 'px; width: ' + len + 'px; height: 0; border-top: 3px dashed #fff; transform-origin: 0 0; transform: rotate(' + ang + 'deg); z-index: 205; pointer-events: none' });
+    }));
+
+    const dotCss = (st) => st === 'ouvert'
+      ? 'width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid #000; box-sizing: border-box; display: inline-block'
+      : 'width: 12px; height: 12px; border-radius: 50%; background: #000; border: 2px solid #fff; box-sizing: border-box; display: inline-block';
+    const dotDark = (st) => st === 'ouvert'
+      ? 'width: 10px; height: 10px; border-radius: 50%; background: #000; flex: none; display: inline-block'
+      : 'width: 10px; height: 10px; border-radius: 50%; border: 2px solid #000; box-sizing: border-box; flex: none; display: inline-block';
+
+    const sorted = s.parcels.slice().sort((a, b) => (a.i + a.j) - (b.i + b.j));
+    const buildings = sorted.map((p) => {
+      const c = this.pos(p.i, p.j); const key = p.i + ',' + p.j; const z = 300 + (p.i + p.j + 60) * 4;
+      return {
+        aria: p.name + ', ' + (p.status === 'ouvert' ? 'ouverte' : 'en chantier'),
+        src: p.status === 'chantier' ? S.chantier : S[p.kind], cls: 'agc-rise',
+        click: () => this.select(key), enter: () => this.setState({ hover: key }), leave: () => { if (this.state.hover === key) this.setState({ hover: null }); },
+        style: 'position: absolute; left: ' + (c.x - 70) + 'px; top: ' + (c.y - 150) + 'px; width: 140px; height: 178px; padding: 0; border: 0; background: transparent; cursor: pointer; z-index: ' + z,
+        dot: 'position: absolute; left: ' + (c.x - 6) + 'px; top: ' + (c.y - 168) + 'px; z-index: 2000; ' + dotCss(p.status)
+      };
+    });
+    const people = s.people.map((p) => {
+      const c = { x: (p.x - p.y) * 106.066, y: (p.x + p.y) * 56.945 };
+      const z = Math.round(300 + (p.x + p.y + 60) * 4 + 2);
+      return {
+        talk: p.talk, src: this.BUD[p.v % 4], cls: p.walking ? 'agc-bob' : '',
+        imgStyle: 'width: 50px; height: 75px; display: block; transform: scaleX(' + p.face + ')',
+        style: 'position: absolute; left: ' + (c.x - 25) + 'px; top: ' + (c.y - 63) + 'px; width: 50px; height: 75px; pointer-events: none; z-index: ' + z + '; transition-duration: ' + (p.dur || 0) + 'ms; transition-timing-function: linear'
+      };
+    });
+    const countAt = (pp) => s.people.filter((q) => Math.round(q.x) === pp.i && Math.round(q.y) === pp.j).length;
+    const hov = s.hover; const hovP = hov ? byKey[hov] : null;
+    const selFree = s.selected && !byKey[s.selected] && !s.roads[s.selected] ? s.selected : null;
+    const ghostKey = s.mode === 'move' ? null : ((hov && !hovP && !s.roads[hov]) ? hov : selFree);
+    let ghostStyle = '', plusWrap = '';
+    if (ghostKey) {
+      const g = ghostKey.split(',').map(Number); const gc = this.pos(g[0], g[1]);
+      ghostStyle = 'position: absolute; left: ' + (gc.x - 120) + 'px; top: ' + (gc.y - 113) + 'px; z-index: 250; pointer-events: none';
+      plusWrap = 'position: absolute; left: ' + gc.x + 'px; top: ' + (gc.y - 120) + 'px; transform: translateX(-50%); z-index: 2500; display: flex; flex-direction: column; align-items: center; gap: 6px';
+    }
+    let tagStyle = '', tagText = '';
+    if (hov) {
+      const a = hov.split(',').map(Number); const c = this.pos(a[0], a[1]);
+      tagText = hovP ? hovP.name : 'Déplacer ici';
+      tagStyle = 'position: absolute; left: ' + c.x + 'px; top: ' + (c.y - (hovP ? 214 : 96)) + 'px; transform: translateX(-50%); z-index: 3000; padding: 6px 10px; border-radius: 8px; background: #fff; color: #000; font-family: Martian Mono, monospace; font-size: 12px; white-space: nowrap; pointer-events: none';
+    }
+
+    const selP = s.selected ? byKey[s.selected] : null;
+    const mMove = s.mode === 'move';
+    const mParcel = !mMove && !!selP;
+    const mBuy = !mMove && !!s.selected && !selP && !s.roads[s.selected];
+    const mNone = !mMove && !mParcel && !mBuy;
+    const others = selP ? s.parcels.filter((p) => p.id !== selP.id && selP.links.indexOf(p.id) < 0) : [];
+    const sel = selP ? {
+      name: selP.name,
+      meta: 'Parcelle ' + (s.parcels.indexOf(selP) + 1) + ' · ' + countAt(selP) + (countAt(selP) > 1 ? ' habitants ici' : ' habitant ici'),
+      status: selP.status === 'ouvert' ? 'Ouverte' : 'Chantier', dot: dotDark(selP.status), brief: selP.brief,
+      linkText: selP.links.length ? 'Travaille avec : ' + selP.links.map((id) => byId[id] ? byId[id].name : '').join(', ') : 'Ne travaille encore avec aucune parcelle.'
+    } : { name: '', meta: '', status: '', dot: '', brief: '', linkText: '' };
+
+    const roadsN = Object.keys(s.roads).length;
+    const peopleN = s.people.length;
+    const rows = s.parcels.map((p, idx) => ({
+      name: p.name, meta: 'Parcelle ' + (idx + 1) + ' · ' + p.brief,
+      status: p.status === 'ouvert' ? 'Ouverte' : 'Chantier', dot: dotDark(p.status),
+      style: 'display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 10px; border-radius: 10px; cursor: pointer; font-family: Manrope, sans-serif; color: #000; border: 1px solid ' + ((p.i + ',' + p.j) === s.selected ? '#000' : 'transparent') + '; background: #fff',
+      click: () => { const c = this.pos(p.i, p.j); this.setState({ selected: p.i + ',' + p.j, mode: 'idle', panX: -c.x * this.state.zoom, panY: -c.y * this.state.zoom + 40 }); }
+    }));
+
+    return {
+      rootClass: this.props.reduceMotion ? 'agc-still' : '',
+      stageStyle: 'position: relative; flex: 1; min-width: 0; height: 100%; overflow: hidden; touch-action: none; user-select: none; cursor: ' + (this.drag ? 'grabbing' : 'grab'),
+      worldStyle: 'position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: translate(' + s.panX + 'px, ' + s.panY + 'px) scale(' + s.zoom + ')',
+      tiles, hits, links, buildings, people,
+      hoverOn: !!hov && !ghostKey, tagOn: !!hov && (!!hovP || s.mode === 'move'),
+      ghostOn: !!ghostKey, ghostStyle, plusWrap, plusLabel: 'Nouveau projet · ' + priceText, plusAria: 'Créer un projet sur cette parcelle, ' + priceText,
+      plusClick: () => { if (ghostKey) this.setState({ selected: ghostKey, open: true, hover: null }); },
+      keepHover: () => {},
+      leaveStage: () => { this.drag = null; this.setState({ hover: null }); }, hoverStyle: hov ? diamond(hov, 210) : '', tagStyle, tagText,
+      selOn: !!s.selected, selStyle: s.selected ? diamond(s.selected, 209) : '',
+      open: s.open, closed: !s.open,
+      statsLine: s.parcels.length + (s.parcels.length > 1 ? ' parcelles' : ' parcelle') + ' · ' + peopleN + (peopleN > 1 ? ' habitants' : ' habitant') + ' · ' + roadsN + (roadsN > 1 ? ' routes' : ' route'),
+      mNone, mBuy, mParcel, mMove,
+      priceLabel: 'Parcelle ' + k + ' · ' + priceText,
+      buyLabel: pr === 0 ? 'Construire, offerte' : 'Payer ' + pr + ' $ et construire',
+      namePh: 'Projet ' + k,
+      fName: s.fName, fBrief: s.fBrief, fLink: s.fLink, fAdd: s.fAdd,
+      linkOptions: s.parcels.map((p) => ({ id: String(p.id), name: p.name })),
+      addOptions: others.map((p) => ({ id: String(p.id), name: p.name })),
+      canLink: others.length > 0,
+      sel, rows, announce: s.announce,
+      movingName: s.movingId && byId[s.movingId] ? byId[s.movingId].name : '',
+      onName: (e) => this.setState({ fName: e.target.value }),
+      onBrief: (e) => this.setState({ fBrief: e.target.value }),
+      onLink: (e) => this.setState({ fLink: e.target.value }),
+      onAdd: (e) => this.setState({ fAdd: e.target.value }),
+      build: () => this.build(),
+      addPerson: () => { if (!selP) return; const np = s.nextPerson; this.due[np] = Date.now() + 1500; this.setState({ people: s.people.concat([{ id: np, x: selP.i + 0.4, y: selP.j + 0.45, v: np % 4, face: 1, dur: 0, talk: false, walking: false }]), nextPerson: np + 1, announce: 'Un habitant s’installe à ' + selP.name }); },
+      startMove: () => { if (selP) this.setState({ mode: 'move', movingId: selP.id }); },
+      cancelMove: () => this.setState({ mode: 'idle', movingId: null }),
+      doLink: () => { if (!selP || !s.fAdd) return; const lid = Number(s.fAdd); this.setState({ parcels: s.parcels.map((p) => p.id === selP.id ? Object.assign({}, p, { links: p.links.concat([lid]) }) : p), fAdd: '', announce: selP.name + ' travaille maintenant avec ' + byId[lid].name }); },
+      toggle: () => this.setState({ open: !s.open }),
+      zoomIn: () => this.setState({ zoom: Math.min(1.6, s.zoom * 1.2) }),
+      zoomOut: () => this.setState({ zoom: Math.max(0.35, s.zoom / 1.2) }),
+      recenter: () => this.setState({ panX: 0, panY: 10, zoom: 1 }),
+      wheel: (e) => { const f = Math.exp(-e.deltaY * 0.0015); this.setState({ zoom: Math.min(1.6, Math.max(0.35, this.state.zoom * f)) }); },
+      down: (e) => { if (e.button !== undefined && e.button !== 0) return; this.drag = { x: e.clientX, y: e.clientY, px: this.state.panX, py: this.state.panY }; this.moved = false; },
+      move: (e) => {
+        if (!this.drag) return;
+        const dx = e.clientX - this.drag.x, dy = e.clientY - this.drag.y;
+        if (!this.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+        this.moved = true;
+        this.setState({ panX: this.drag.px + dx, panY: this.drag.py + dy });
+      },
+      up: () => { this.drag = null; }
+    };
+  }
+}
+</script>
+</body>
+</html>
