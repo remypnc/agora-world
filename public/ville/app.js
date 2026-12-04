@@ -342,7 +342,7 @@
 
   /* ---------- admin import of our AGORA ---------- */
   function importAgora() {
-    fetch('../world.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (w) {
+    fetch('agora-world.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (w) {
       var agents = (w.view && w.view.agents) || [];
       var founders = agents.filter(function (a) { return a.kind === 'fondateur'; });
       var crew = agents.filter(function (a) { return a.kind !== 'fondateur'; });
