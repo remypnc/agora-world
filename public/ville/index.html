@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AGORA — Tous vos projets dans une seule ville</title>
+<title>AGORA — Tous vos projets en une seule ville</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="description" content="Une ville en argile où chaque parcelle est un vrai projet construit avec des agents IA. Visitez les villes des autres, recopiez leurs projets, prêtez vos Wonqs.">
-<meta property="og:title" content="AGORA — Tous vos projets dans une seule ville">
+<meta property="og:title" content="AGORA — Tous vos projets en une seule ville">
 <meta property="og:description" content="Chaque parcelle est un vrai projet. Les Wonqs, des agents IA formés à leur métier, le construisent avec vous.">
 <meta property="og:image" content="https://agora-world-live.vercel.app/ville/assets/hero-desktop.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Calistoga&family=Familjen+Grotesk:wght@500;600;700&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#121212;--clay:#f3f1ec;--clay2:#e6e3dc;--clay3:#d3cfc6;--mute:#5d5a55;--ease:cubic-bezier(.2,.85,.25,1)}
 *{box-sizing:border-box}
@@ -19,49 +20,52 @@ body{margin:0;background:#0d0d0d;color:var(--ink);font-family:'Onest',sans-serif
 .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 a{color:inherit}
 a:focus-visible,button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
-.disp{font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 118;font-weight:800;letter-spacing:-.025em;line-height:.95}
+.disp{font-family:'Calistoga',serif;font-weight:400;letter-spacing:-.01em;line-height:1.02}
 .lab{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
 
-/* clay buttons */
-.clay-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:12px;height:60px;padding:0 30px;border-radius:30px;text-decoration:none;border:0;cursor:pointer;
-  font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 108;font-weight:700;font-size:18px;letter-spacing:-.01em;
-  background:linear-gradient(180deg,#ffffff 0%,#ece9e3 100%);color:var(--ink);
-  box-shadow:inset 0 1px 0 #fff,inset 0 -3px 6px rgba(0,0,0,.08),0 14px 30px rgba(0,0,0,.28);
-  transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
-.clay-btn:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 #fff,inset 0 -3px 6px rgba(0,0,0,.08),0 20px 40px rgba(0,0,0,.32)}
-.clay-btn:active{transform:translateY(1px) scale(.98);box-shadow:inset 0 2px 6px rgba(0,0,0,.18),0 6px 14px rgba(0,0,0,.22)}
-.clay-btn.dark{background:linear-gradient(180deg,#2a2a2a 0%,#121212 100%);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 30px rgba(0,0,0,.28)}
+/* clay buttons: one solid lump with a visible thickness underneath */
+.clay-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:12px;height:60px;padding:0 30px;border-radius:999px;text-decoration:none;border:0;cursor:pointer;
+  font-family:'Familjen Grotesk',sans-serif;font-weight:700;font-size:18px;line-height:1;letter-spacing:-.005em;
+  background:#f6f4ef;color:var(--ink);
+  box-shadow:0 6px 0 #c9c3b7,0 16px 28px rgba(0,0,0,.28);
+  transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
+.clay-btn:hover{transform:translateY(-2px);box-shadow:0 8px 0 #c9c3b7,0 22px 34px rgba(0,0,0,.3)}
+.clay-btn:active{transform:translateY(5px);box-shadow:0 1px 0 #c9c3b7,0 6px 12px rgba(0,0,0,.22)}
+.clay-btn.dark{background:#1b1b1b;color:#fff;box-shadow:0 6px 0 #000,0 16px 28px rgba(0,0,0,.25)}
+.clay-btn.dark:hover{box-shadow:0 8px 0 #000,0 22px 34px rgba(0,0,0,.28)}
+.clay-btn.dark:active{box-shadow:0 1px 0 #000,0 6px 12px rgba(0,0,0,.2)}
 .clay-btn .ico{transition:transform .25s var(--ease)}
 .clay-btn:hover .ico{transform:translateX(4px)}
-.login{position:absolute;top:28px;right:36px;z-index:3;display:inline-flex;align-items:center;height:48px;padding:0 22px;border-radius:24px;border:1.5px solid rgba(255,255,255,.85);color:#fff;text-decoration:none;font-weight:600;font-size:15px;backdrop-filter:blur(6px);background:rgba(255,255,255,.06);transition:background .2s,color .2s}
+.login{position:absolute;top:28px;right:36px;z-index:3;display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 22px;border-radius:999px;border:1.5px solid rgba(255,255,255,.85);color:#fff;text-decoration:none;font-family:'Familjen Grotesk',sans-serif;font-weight:600;font-size:16px;line-height:1;backdrop-filter:blur(6px);background:rgba(255,255,255,.06);transition:background .2s,color .2s}
 .login:hover{background:#fff;color:#121212}
 /* hero */
 .hero{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#0d0d0d;z-index:1}
 .hero canvas,.hero img.fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .hero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.12;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 .hero .shade{position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(to top,rgba(10,10,10,.82),rgba(10,10,10,0));pointer-events:none}
-.brand{position:absolute;top:30px;left:36px;z-index:3;display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 130;font-weight:800;font-size:19px;letter-spacing:.16em}
+.brand{position:absolute;top:30px;left:36px;z-index:3;display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;font-family:'Familjen Grotesk',sans-serif;font-weight:700;font-size:21px;letter-spacing:.06em}
 .topnav{position:absolute;top:28px;right:36px;z-index:3;display:flex;gap:26px;align-items:center;color:#fff}
 .topnav a{text-decoration:none;font-weight:600;font-size:15px;opacity:.85}
 .topnav a:hover{opacity:1}
-.hero-copy{position:absolute;left:36px;right:36px;bottom:76px;z-index:3;color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:40px;flex-wrap:wrap}
-.hero-copy h1{margin:0;font-size:clamp(46px,7.4vw,118px);max-width:11ch}
-.hero-copy p{margin:18px 0 0;max-width:560px;font-size:18px;line-height:1.55;color:#dcdad5}.hero-copy p+p{margin-top:8px;color:#bfbcb6;font-size:16px}
-.hero-copy .cta-col{display:flex;flex-direction:column;align-items:center;gap:18px}
+.hero-copy{position:absolute;left:36px;right:36px;bottom:128px;z-index:3;color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:40px;flex-wrap:wrap}
+.hero-copy h1{margin:0;font-size:clamp(44px,6.6vw,104px)}
+.hero-copy h1 span{display:block}
+.hero-copy p{margin:20px 0 0;max-width:520px;font-size:18px;line-height:1.55;color:#dcdad5}
+.hero-copy .cta-col{display:flex;flex-direction:column;align-items:center;gap:14px}
 .hero-copy .small{font-size:14px;color:#c9c6c0}
-.scrollcue{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;width:26px;height:42px;border:2px solid rgba(255,255,255,.6);border-radius:14px}
+.scrollcue{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);z-index:3;width:26px;height:42px;border:2px solid rgba(255,255,255,.6);border-radius:14px}
 .scrollcue::after{content:"";position:absolute;left:50%;top:8px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#fff;animation:cue 1.6s ease-in-out infinite}
 @keyframes cue{0%{opacity:0;transform:translateY(0)}40%{opacity:1}100%{opacity:0;transform:translateY(12px)}}
 
-/* clay slabs stacking over the hero */
-.slab{position:relative;z-index:2;margin-top:-6vh;padding:120px 0 120px;background:var(--clay);border-radius:0;
-  box-shadow:inset 0 30px 60px -30px rgba(255,255,255,.7),0 -30px 60px rgba(0,0,0,.35);
+/* the clay board: blocks of clay resting on a soft base, no hard edges */
+main.board{position:relative;z-index:2;background:#d8d3c9;padding:22px 18px 40px;border-radius:56px 56px 0 0;box-shadow:0 -24px 60px rgba(0,0,0,.35)}
+.slab{position:relative;margin:0 auto 34px;max-width:1440px;padding:110px 0;background:var(--clay);
+  border-radius:64px 72px 60px 68px / 60px 66px 72px 64px;
+  box-shadow:0 18px 0 #bfb8ab,0 34px 50px rgba(60,50,35,.22);
   transform-origin:50% 0;will-change:transform}
+.slab:nth-of-type(2n){border-radius:72px 60px 70px 62px / 66px 72px 60px 70px}
 .slab.alt{background:var(--clay2)}
-.slab.ink{background:#161616;color:#f3f1ec;box-shadow:inset 0 2px 0 rgba(255,255,255,.08),0 -30px 60px rgba(0,0,0,.45)}
-.slab::before{content:"";position:absolute;left:0;right:0;top:-39px;height:40px;pointer-events:none;background:inherit;
-  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'><path d='M0 60 V34 C80 8 150 30 230 22 S380 0 470 18 S640 40 730 20 S900 2 990 22 S1130 36 1200 20 V60 Z'/></svg>") center/100% 100% no-repeat;
-  mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'><path d='M0 60 V34 C80 8 150 30 230 22 S380 0 470 18 S640 40 730 20 S900 2 990 22 S1130 36 1200 20 V60 Z'/></svg>") center/100% 100% no-repeat}
+.slab.ink{background:#1c1c1c;color:#f3f1ec;box-shadow:0 18px 0 #050505,0 34px 50px rgba(0,0,0,.3)}
 .wrap{max-width:1180px;margin:0 auto;padding:0 32px}
 .kick{display:inline-flex;align-items:center;gap:10px;color:var(--mute)}
 .ink .kick{color:#a9a59e}
@@ -72,13 +76,13 @@ h2.disp{margin:18px 0 0;font-size:clamp(40px,5.6vw,84px);max-width:16ch}
 /* pebbles: clay lumps that pile up */
 .pebbles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:64px}
 .peb{position:relative;padding:30px 28px 32px;border-radius:38px 44px 40px 36px;background:#fbfaf7;
-  box-shadow:inset 0 2px 0 #fff,inset 0 -10px 18px rgba(0,0,0,.06),0 14px 0 -4px var(--clay3),0 24px 40px rgba(0,0,0,.12)}
+  box-shadow:0 10px 0 var(--clay3),0 22px 34px rgba(60,50,35,.12)}
 .alt .peb{background:var(--clay)}
 .peb:nth-child(2){border-radius:46px 34px 42px 40px}
 .peb:nth-child(3){border-radius:36px 42px 34px 48px}
 .peb:nth-child(4){border-radius:44px 40px 48px 34px}
-.peb .num{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:var(--ink);color:#fff;font-family:'Anybody',sans-serif;font-weight:800;font-size:18px;margin-bottom:26px}
-.peb h3{margin:0 0 12px;font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 105;font-weight:750;font-size:24px;line-height:1.1;letter-spacing:-.015em}
+.peb .num{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:var(--ink);color:#fff;font-family:'Familjen Grotesk',sans-serif;font-weight:700;font-size:18px;margin-bottom:26px}
+.peb h3{margin:0 0 12px;font-family:'Familjen Grotesk',sans-serif;font-weight:700;font-size:24px;line-height:1.15;letter-spacing:-.01em}
 .peb p{margin:0;font-size:16px;line-height:1.6;color:#45423d}
 .reveal .peb,.reveal .tier,.reveal .wonq{opacity:0;transform:translateY(60px) scale(.9,.82);transition:opacity .5s var(--ease),transform .8s cubic-bezier(.34,1.56,.64,1)}
 .reveal.in .peb,.reveal.in .tier,.reveal.in .wonq{opacity:1;transform:none}
@@ -87,9 +91,9 @@ h2.disp{margin:18px 0 0;font-size:clamp(40px,5.6vw,84px);max-width:16ch}
 
 /* tiers */
 .tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:64px}
-.tier{padding:34px 30px;border-radius:40px;background:#202020;box-shadow:inset 0 2px 0 rgba(255,255,255,.07),0 12px 0 -4px #000,0 24px 40px rgba(0,0,0,.4)}
+.tier{padding:34px 30px;border-radius:40px;background:#202020;box-shadow:0 10px 0 #000,0 22px 34px rgba(0,0,0,.35)}
 .tier .ico{width:30px;height:30px;margin-bottom:22px;color:#f3f1ec}
-.tier h3{margin:0 0 10px;font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 110;font-weight:750;font-size:26px}
+.tier h3{margin:0 0 10px;font-family:'Familjen Grotesk',sans-serif;font-weight:700;font-size:26px}
 .tier p{margin:0;color:#c9c6c0;line-height:1.6;font-size:16px}
 .tier ul{margin:18px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;color:#e8e5df;font-size:15px}
 .tier li{display:flex;gap:10px;align-items:flex-start}
@@ -97,8 +101,8 @@ h2.disp{margin:18px 0 0;font-size:clamp(40px,5.6vw,84px);max-width:16ch}
 
 /* pricing */
 .prices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:64px}
-.pcard{padding:34px;border-radius:44px;background:#fbfaf7;box-shadow:inset 0 2px 0 #fff,inset 0 -10px 18px rgba(0,0,0,.05),0 14px 0 -4px var(--clay3),0 24px 40px rgba(0,0,0,.12)}
-.pcard h3{margin:0 0 8px;font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 110;font-weight:750;font-size:26px}
+.pcard{padding:34px;border-radius:44px;background:#fbfaf7;box-shadow:0 10px 0 var(--clay3),0 22px 34px rgba(60,50,35,.12)}
+.pcard h3{margin:0 0 8px;font-family:'Familjen Grotesk',sans-serif;font-weight:700;font-size:26px}
 .pcard p{margin:0 0 22px;color:#45423d;line-height:1.6}
 .chart{width:100%;height:auto;font-family:'Onest',sans-serif;font-size:12px;fill:#45423d}
 .chart .bar{transform-origin:center bottom;transform-box:fill-box}
@@ -107,23 +111,26 @@ h2.disp{margin:18px 0 0;font-size:clamp(40px,5.6vw,84px);max-width:16ch}
 
 /* wonqs */
 .wonqs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:64px}
-.wonq{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 10px 20px;border-radius:34px;background:#fbfaf7;text-align:center;box-shadow:inset 0 2px 0 #fff,0 10px 0 -4px var(--clay3),0 18px 30px rgba(0,0,0,.1)}
+.wonq{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 10px 20px;border-radius:34px;background:#fbfaf7;text-align:center;box-shadow:0 8px 0 var(--clay3),0 18px 28px rgba(60,50,35,.1)}
 .wonq .fig{position:relative;width:70px;height:105px}
 .wonq .fig i,.wonq .fig b{position:absolute;inset:0;background-size:630px 105px;background-position:-560px 0;background-repeat:no-repeat}
 .wonq .fig b{mix-blend-mode:multiply;-webkit-mask:url(assets/walk-front-mask.webp) -560px 0/630px 105px no-repeat;mask:url(assets/walk-front-mask.webp) -560px 0/630px 105px no-repeat}
 .wonq:hover .fig i,.wonq:hover .fig b{animation:walk .7s steps(8) infinite}
 @keyframes walk{from{background-position:0 0;-webkit-mask-position:0 0;mask-position:0 0}to{background-position:-560px 0;-webkit-mask-position:-560px 0;mask-position:-560px 0}}
-.wonq strong{font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 105;font-weight:750;font-size:16px}
+.wonq strong{font-family:'Familjen Grotesk',sans-serif;font-weight:700;font-size:16px}
 .wonq span{font-size:13px;color:#5d5a55;line-height:1.4}
 .wonq.more{justify-content:center;background:#121212;color:#f3f1ec}.wonq.more span{color:#bdbab4}
 .ai{display:flex;flex-wrap:wrap;gap:10px;margin-top:40px}
-.ai span{padding:12px 18px;border-radius:24px;background:#fbfaf7;font-weight:600;box-shadow:inset 0 2px 0 #fff,0 6px 0 -2px var(--clay3)}
+.ai span{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 20px 0 14px;border-radius:999px;background:#fbfaf7;font-family:'Familjen Grotesk',sans-serif;font-weight:600;font-size:16px;line-height:1;box-shadow:0 6px 0 var(--clay3)}
+.ai img{width:22px;height:22px;display:block}
+.ai i{display:none;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-style:normal;font-size:12px;font-weight:700;align-items:center;justify-content:center}
+.ai .noimg img{display:none}.ai .noimg i{display:inline-flex}
 
 /* public worlds */
 .plist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:48px}
 .pworld{display:flex;flex-direction:column;gap:6px;padding:24px;border-radius:32px;background:#202020;text-decoration:none;color:#f3f1ec;box-shadow:0 10px 0 -4px #000}
 .pworld:hover{background:#2a2a2a}
-.pworld b{font-family:'Anybody',sans-serif;font-weight:750;font-size:20px}
+.pworld b{font-family:'Familjen Grotesk',sans-serif;font-weight:700;font-size:20px}
 .pworld span{color:#a9a59e;font-size:14px}
 .empty{color:#a9a59e;margin-top:40px}
 .final{display:flex;flex-direction:column;align-items:flex-start;gap:34px}
@@ -134,10 +141,12 @@ footer.bar a:hover{text-decoration:underline}
 
 @media (max-width:1000px){.pebbles{grid-template-columns:1fr 1fr}.wonqs{grid-template-columns:repeat(3,1fr)}.tiers,.plist{grid-template-columns:1fr}.prices{grid-template-columns:1fr}}
 @media (max-width:640px){
+  main.board{padding:14px 10px 30px;border-radius:40px 40px 0 0}.slab{border-radius:44px 50px 42px 48px;margin-bottom:26px}
+  .hero-copy{bottom:92px}.scrollcue{bottom:20px}
   .brand{top:22px;left:22px}.login{top:20px;right:20px;height:44px;padding:0 18px}.hero-copy .cta-col{align-items:flex-start}
   .hero-copy{left:22px;right:22px;bottom:70px}.hero-copy p{font-size:16px}
   .emblem-mid{display:block}
-  .slab{padding:90px 0}.wrap{padding:0 22px}
+  .slab{padding:80px 0}.wrap{padding:0 22px}
   .pebbles{grid-template-columns:1fr}.wonqs{grid-template-columns:repeat(2,1fr)}
   .clay-btn{height:56px;font-size:17px;padding:0 24px}
 }
@@ -157,23 +166,23 @@ footer.bar a:hover{text-decoration:underline}
   <a class="login" href="app.html">Se connecter</a>
   <div class="hero-copy">
     <div>
-      <h1 class="disp">Tous vos projets dans une seule ville.</h1>
-      <p>Chaque parcelle de votre ville est un vrai projet : un site, une boutique, un portfolio.</p>
-      <p>Les Wonqs, des agents IA qui connaissent chacun leur métier, le construisent avec vous. Vous le voyez grandir, et vous le partagez avec vos amis.</p>
+      <h1 class="disp"><span>Tous vos projets</span> <span>en une seule ville.</span></h1>
+      <p>Chaque parcelle est un vrai projet que les Wonqs, vos agents IA, construisent avec vous.</p>
     </div>
     <div class="cta-col">
-      <a class="clay-btn" href="app.html">Entrer dans ma ville<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <span class="small">3 parcelles gratuites pour commencer</span>
+      <a class="clay-btn" href="app.html">Entrer dans ma ville<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     </div>
   </div>
   <a class="scrollcue" href="#principe" aria-label="Voir le principe"></a>
 </header>
 
+<main class="board">
 <section class="slab reveal" id="principe">
   <div class="wrap">
     <span class="kick lab">Le principe</span>
     <h2 class="disp">Vos projets prennent forme sous vos yeux.</h2>
-    <p class="lead">Chaque idée devient un bâtiment. Les Wonqs y travaillent, vos amis peuvent venir voir où vous en êtes, et votre ville grandit à chaque nouveau projet.</p>
+    <p class="lead">Chaque idée devient un bâtiment, et votre ville grandit à chaque nouveau projet.</p>
     <div class="pebbles">
       <article class="peb"><span class="num">1</span><h3>Prenez une parcelle</h3><p>Un emplacement sur votre île. Les trois premiers sont gratuits.</p></article>
       <article class="peb"><span class="num">2</span><h3>Décrivez votre projet</h3><p>Une boutique, un site portfolio, une appli, une chaîne vidéo. Un chantier démarre, puis le bâtiment ouvre.</p></article>
@@ -218,10 +227,10 @@ footer.bar a:hover{text-decoration:underline}
   <div class="wrap">
     <span class="kick lab">Les Wonqs</span>
     <h2 class="disp">Une équipe pour chaque projet.</h2>
-    <p class="lead">Chaque Wonq est un agent IA formé à un métier. Vous choisissez le métier dont vous avez besoin, il apprend de vos projets, et deux Wonqs du même métier finissent toujours par travailler différemment.</p>
+    <p class="lead">Chaque Wonq est un agent IA formé à un métier, qui apprend de vos projets.</p>
     <div class="wonqs" id="wonqGrid"></div>
-    <div class="ai" aria-label="IA compatibles"><span>ChatGPT</span><span>Claude</span><span>Gemini</span><span>Mistral</span><span>Hugging Face</span><span>OpenRouter</span><span>DeepSeek</span></div>
-    <p class="lead" style="font-size:16px">Branchez votre propre IA : vous payez directement votre fournisseur. Notre IA intégrée, facturée à l’usage en centimes, arrive ensuite.</p>
+    <div class="ai" aria-label="IA compatibles"><span><img src="https://cdn.jsdelivr.net/npm/simple-icons@13/icons/openai.svg" alt="" loading="lazy" onerror="this.parentNode.classList.add('noimg')"><i>O</i>ChatGPT</span><span><img src="https://cdn.jsdelivr.net/npm/simple-icons@13/icons/claude.svg" alt="" loading="lazy" onerror="this.parentNode.classList.add('noimg')"><i>C</i>Claude</span><span><img src="https://cdn.jsdelivr.net/npm/simple-icons@13/icons/googlegemini.svg" alt="" loading="lazy" onerror="this.parentNode.classList.add('noimg')"><i>G</i>Gemini</span><span><img src="https://cdn.jsdelivr.net/npm/simple-icons@13/icons/mistralai.svg" alt="" loading="lazy" onerror="this.parentNode.classList.add('noimg')"><i>M</i>Mistral</span><span><img src="https://cdn.jsdelivr.net/npm/simple-icons@13/icons/huggingface.svg" alt="" loading="lazy" onerror="this.parentNode.classList.add('noimg')"><i>H</i>Hugging Face</span><span><img src="https://cdn.jsdelivr.net/npm/simple-icons@13/icons/openrouter.svg" alt="" loading="lazy" onerror="this.parentNode.classList.add('noimg')"><i>O</i>OpenRouter</span><span><img src="https://cdn.jsdelivr.net/npm/simple-icons@13/icons/deepseek.svg" alt="" loading="lazy" onerror="this.parentNode.classList.add('noimg')"><i>D</i>DeepSeek</span></div>
+    <p class="lead" style="font-size:16px">Branchez votre propre IA et payez directement votre fournisseur.</p>
   </div>
 </section>
 
@@ -239,6 +248,7 @@ footer.bar a:hover{text-decoration:underline}
     <a class="clay-btn dark" href="app.html">Entrer dans ma ville<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
   </div>
 </section>
+</main>
 
 <footer class="bar"><span>© 2026 OKEYSHO</span><a href="mentions.html">Mentions légales</a></footer>
 

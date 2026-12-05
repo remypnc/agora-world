@@ -294,12 +294,22 @@
     }).join('') + (!S.readOnly && c.parcels.length < 2 && !c.tutoDone ? '<div class="tuto"><b>Pour commencer</b><span>Survolez une case libre de l’île : une parcelle flotte. Cliquez sur le + pour y lancer votre prochain projet.</span><button type="button" class="link" data-act="tuto">J’ai compris</button></div>' : '');
     $('people').innerHTML = c.residents.map(function (r) {
       var at = r.parcel && byId(r.parcel);
-      return '<button class="row-btn" type="button" data-res="' + r.id + '" aria-current="' + (r.id === S.selRes) + '">' + avatar(r.color) + '<span class="row-main"><b>' + esc(r.name) + '</b><span>' + esc(r.role) + (at ? ' · ' + esc(at.name) : ' · libre') + '</span></span></button>';
+      return '<div class="row-wrap"><button class="row-btn" type="button" data-res="' + r.id + '" aria-current="' + (r.id === S.selRes) + '">' + avatar(r.color) + '<span class="row-main"><b>' + esc(r.name) + '</b><span>' + esc(r.role) + (at ? ' · ' + esc(at.name) : ' · libre') + '</span></span></button>' +
+        (S.readOnly || r.loan ? '' : '<button class="row-del" type="button" data-delres="' + r.id + '" aria-label="Retirer ' + esc(r.name) + '">' + I.trash + '</button>') + '</div>';
     }).join('') || '<p class="note">Aucun Wonq. Utilisez le bouton Wonq en bas.</p>';
     renderAi();
     var acc = $('accountBtn');
     acc.innerHTML = '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-3.8 3.8-5.5 7-5.5s6 1.7 7 5.5"/></svg><span>' + (S.user ? esc(S.user.email.split('@')[0]) : 'Se connecter') + '</span>' + (S.admin ? '<span class="badge">Admin</span>' : '');
     acc.hidden = S.readOnly;
+  }
+  function removeResident(res) {
+    if (!res || S.readOnly) return;
+    if (!confirm('Retirer ' + res.name + ' de la ville ?')) return;
+    S.city.residents = S.city.residents.filter(function (x) { return x !== res; });
+    var p3 = S.people.find(function (x) { return x.r === res; });
+    if (p3) { p3.el.remove(); S.people = S.people.filter(function (x) { return x !== p3; }); }
+    if (S.selRes === res.id) S.selRes = null;
+    save(); render();
   }
   function linkPicker(sel) {
     var opts = S.city.parcels.filter(function (p) { return p.id !== sel.id && (sel.links || []).indexOf(p.id) < 0; });
@@ -718,6 +728,8 @@
   $('panel').addEventListener('click', function (e) {
     var row = e.target.closest('[data-row]');
     if (row) { var k = row.dataset.row, a = k.split(',').map(Number); S.selected = k; S.selRes = null; S.mode = 'idle'; teleport(a[0], a[1]); render(); loadWorks(parcelAt(k).id); return; }
+    var db = e.target.closest('[data-delres]');
+    if (db) { removeResident(resById(db.dataset.delres)); return; }
     var rb = e.target.closest('[data-res]');
     if (rb) { var r = resById(rb.dataset.res), p = S.people.find(function (x) { return x.r === r; }); S.selRes = r.id; S.selected = null; if (p) teleport(p.x, p.y); render(); return; }
     var pc = e.target.closest('[data-pcolor]'); if (pc) { var s = parcelAt(S.selected); s.color = pc.dataset.pcolor || null; save(); render(); return; }
@@ -737,7 +749,7 @@
     else if (act === 'tuto') { S.city.tutoDone = true; save(); renderPanel(); }
     else if (act === 'closeRes') { S.selRes = null; renderPanel(); }
     else if (act === 'cloneRes' && res) { var cl = JSON.parse(JSON.stringify(res)); cl.id = 'r' + Date.now().toString(36); cl.name = res.name + ' 2'; S.city.residents.push(cl); var p2 = S.people.find(function (x) { return x.r === res; }); S.people.push(makePerson(cl, (p2 ? p2.x : 0.5) + 0.3, p2 ? p2.y : 0.5)); S.selRes = cl.id; save(); renderPanel(); }
-    else if (act === 'delRes' && res) { if (!confirm('Retirer ' + res.name + ' de la ville ?')) return; S.city.residents = S.city.residents.filter(function (x) { return x !== res; }); var p3 = S.people.find(function (x) { return x.r === res; }); if (p3) { p3.el.remove(); S.people = S.people.filter(function (x) { return x !== p3; }); } S.selRes = null; save(); renderPanel(); }
+    else if (act === 'delRes' && res) removeResident(res);
   });
   function connectAi(provider) {
     var label = (PROVIDERS.find(function (x) { return x[0] === provider; }) || [0, provider])[1];
