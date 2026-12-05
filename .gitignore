@@ -6,3 +6,5 @@ agents/*
 !agents/.gitkeep
 ext/
 prompts/
+
+.agora-preprod/

@@ -58,3 +58,47 @@ Intégration en aperçu, sans déployer :
    `<img src="assets/dotty/agora-lockup-light.svg" alt="AGORA" height="30">` et retirer le texte « AGORA » à côté s’il fait doublon.
 4. Ville (`app.html`, `.brand`, fond clair) : remplacer le `<svg>` 30 px par `<img src="assets/dotty/agora-icon-dark.svg" alt="" width="30" height="30">`.
 5. Vérifier en local : `python3 -m http.server -d public 8080` → `http://localhost:8080/ville/` et `/ville/app.html` (desktop + 390 px). Avant tout push, ajouter le même `vercel.json` qu’ici avec `"claude/logo-*": false` si on ne veut aucun aperçu.
+
+---
+
+# Partage de fiche Wonq (6 déc. 2026)
+
+Parcours : une personne partage la **fiche** d’un Wonq → l’ami la **lit** → il l’**importe** comme son propre Wonq → il lance une **vraie tâche** sur une **parcelle de test** avec **son propre fournisseur**, déjà autorisé par lui. Premier métier : **Scripteur** (`public/ville/amis/fiches/scripteur.json`).
+
+## Format `agora.wonq-card` v1
+Champs autorisés uniquement : `format`, `version`, `name`, `role`, `baseRole` (un des 12 métiers), `language`, `mission`, `checklist` (1 à 12 points), `output.sections` (format du résultat), `example` (`fictional: true` obligatoire).
+
+Refusés partout dans la fiche, même imbriqués : historique, mémoire, notes, projet, parcelle, brief, compte, e-mail, propriétaire, clés, secrets, jetons, fournisseur, crédits, solde, facturation, droits, permissions, connecteurs, outils, MCP, scripts, hooks, commandes, plugins, skills, env, prêts. Sont aussi refusés : tout secret ou e-mail repéré dans le texte, et toute commande d’installation (`npx`, `npm install`, `pip install`, `claude mcp add`, `curl … | sh`, `<script>`). Une fiche refusée n’est jamais importée, même en partie.
+
+L’import crée un Wonq neuf au nom de l’ami : historique vide, `tools` et `connectors` vides et figés, aucune référence au propriétaire d’origine. Il n’exécute et n’installe rien. Les outils de chaque ami restent les siens.
+
+## Mode prêt existant : non utilisé
+Lecture de l’Edge Function `agora-agent` déployée (v2), sans la modifier. Quand `loanId` est fourni :
+- la clé IA vient de `keyFor(loan.owner, …)` : **le solde du prêteur paie** ;
+- la mémoire lit `agora_works` du prêteur (`memOwner = loan.owner`, 4 derniers travaux) et ses `notes` de style : **son historique part vers le modèle** et peut ressortir dans la réponse de l’emprunteur.
+
+Ce mode ne peut pas être isolé sans modifier la fonction en production, donc ce parcours ne l’utilise pas. Ici, la tâche passe par `runTask`, qui refuse tout fournisseur qui n’appartient pas à celui qui lance (le test vérifie que le fournisseur du prêteur n’est jamais appelé). Seul l’historique du Wonq de l’ami sert de mémoire. Correctif proposé pour plus tard, à valider par Rémy : retirer le prêt ou le réécrire pour qu’il utilise la clé et la mémoire de l’emprunteur.
+
+## Tests rejouables (hors ligne)
+```
+node --test scripts/amis-wonq-test.mjs scripts/amis-offline-test.mjs   # 23 tests
+node scripts/amis-wonq-run.mjs --sans-fournisseur   # refus no_provider, rien envoyé
+node scripts/amis-wonq-run.mjs --simule             # import + tâche + résultat conservé
+```
+Le résultat simulé est écrit dans `.agora-preprod/u-lina/` (`wonq-scripteur.json` avec l’historique, `resultat.md`), dossier ignoré par git.
+
+## Le seul prérequis pour un appel réel
+Une **clé API Anthropic dédiée à ce test et plafonnée**, créée par l’ami dans sa propre organisation Claude Console (limite de dépense, ou crédits seuls sans moyen de paiement), puis exportée sous un nom distinct :
+```
+AGORA_AMI_ANTHROPIC_KEY=... node scripts/amis-wonq-run.mjs --reel --je-paie
+```
+Le nom distinct de `ANTHROPIC_API_KEY` est voulu : si cette variable est définie, Claude Code facture à l’API au lieu de l’abonnement. L’appel est limité à 1 200 jetons de sortie, avec `claude-haiku-4-5` par défaut (`AGORA_MODEL` pour changer). Les données sont fictives. Sans la clé ou sans `--je-paie`, rien n’est envoyé.
+
+## Crédits API de Claude Max (vérifié sur la documentation, rien relié ni créé)
+- Max 5x et Max 20x incluent des crédits API mensuels (100 $ et 200 $), à condition de relier **une** organisation Claude Console au forfait depuis claude.ai → Settings → Billing → « Link organization ». Le lien ne peut pas être changé soi-même : bien choisir l’organisation.
+- Pas de moyen de paiement requis côté Console. Si l’organisation n’a pas d’autres crédits, les requêtes s’arrêtent quand le solde est épuisé, sans être facturées. Les crédits expirent à chaque cycle, sans report.
+- Ils couvrent l’API, l’Agent SDK, Managed Agents et le Playground, mais **pas Claude Code** ni l’usage supplémentaire des applis Claude.
+- Conclusion : c’est une source possible pour la clé dédiée de l’ami (plafond naturel = crédits du mois), à condition que l’ami ait Max et relie lui-même une organisation dédiée. Cela reste une clé API facturée à son organisation, pas un jeton Pro/Max ni une connexion Claude.ai.
+
+## Reels
+Aucun Reel ne doit montrer un transfert automatique de Wonq, un MCP actif ou un prêt qui « utilise les jetons du propriétaire » tant que ce n’est pas démontré. Ce qui est démontré à ce stade : partage de fiche, lecture, import, tâche avec la propre IA de l’ami.
