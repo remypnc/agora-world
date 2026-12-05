@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>AGORA — Imagine si tes projets prenaient vie (essai, 1080×1920, 19 s)</title>
+<!--
+  Composition au format HyperFrames : une racine data-composition-id, des plans (clips) avec
+  data-start / data-duration / data-track-index, et une timeline GSAP en pause enregistrée dans
+  window.__timelines["imagine"]. Le rendu s'obtient en positionnant la timeline image par image
+  (voir render.mjs). Aucun son : la voix et le logo sont produits par Dotty.
+  Ville fictive, images de synthèse en argile (rendus de parcelles/rendus/clay.py).
+-->
+<style>
+  @font-face { font-family: "Disp"; src: local("Inter Display Black"), local("InterDisplay-Black"); font-weight: 900; }
+  @font-face { font-family: "Disp"; src: local("Inter Display SemiBold"), local("InterDisplay-SemiBold"); font-weight: 600; }
+  html, body { margin: 0; background: #000; }
+  #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #050505; font-family: "Disp", "Inter", sans-serif; }
+  .clip { position: absolute; inset: 0; overflow: hidden; }
+  .pool { position: absolute; inset: 0; background: radial-gradient(ellipse 62% 40% at 50% 52%, #2a2a2a 0%, #141414 45%, #050505 100%); }
+  #shake { position: absolute; inset: 0; }
+  #world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+  #world img, #world .fx { position: absolute; display: block; }
+  .bld { width: 300px; height: 360px; transform-origin: 50% 80%; }
+  .tile { width: 240px; height: 190px; transform-origin: 50% 60%; }
+  .dust, .ring, .glow { position: absolute; }
+  .dust { width: 14px; height: 14px; border-radius: 50%; background: #9a9a9a; opacity: 0; }
+  .ring { border: 3px solid rgba(255,255,255,.75); border-radius: 50%; opacity: 0; }
+  .glow { border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(255,255,255,.35) 30%, rgba(255,255,255,0) 70%); opacity: 0; }
+  .walker { position: absolute; width: 100px; height: 150px; transform-origin: 50% 90%; background-image: url(assets/walk-front.webp); background-size: 900px 150px; }
+  .walker i { position: absolute; inset: 0; background: var(--c); -webkit-mask-image: url(assets/walk-front-mask.webp); -webkit-mask-size: 900px 150px; mix-blend-mode: multiply; }
+  svg.routes { position: absolute; left: -600px; top: -600px; width: 1200px; height: 1200px; overflow: visible; }
+  svg.routes path { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; filter: drop-shadow(0 0 8px rgba(255,255,255,.8)); }
+
+  /* gros plans */
+  .bgbld { position: absolute; width: 900px; height: 1080px; filter: blur(9px) brightness(.55); }
+  .wonq { position: absolute; width: 600px; height: 900px; transform-origin: 50% 89%; }
+  .wonq img, .wonq i { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .wonq i { background: var(--c); -webkit-mask-image: url(assets/wonq-shirt-mask.webp); -webkit-mask-size: 100% 100%; mix-blend-mode: multiply; }
+  .shadow { position: absolute; width: 380px; height: 70px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.65), rgba(0,0,0,0) 70%); }
+  .chip { position: absolute; padding: 14px 30px; border-radius: 40px; background: #f2f0ea; color: #111; font-weight: 600; font-size: 38px; letter-spacing: -.01em; box-shadow: 0 10px 0 #b9b6ad, 0 24px 40px rgba(0,0,0,.45); opacity: 0; white-space: nowrap; }
+  .prop { position: absolute; width: 400px; height: 400px; }
+  .spark { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 14px 4px rgba(255,255,255,.7); opacity: 0; }
+  .streak { position: absolute; width: 360px; height: 46px; border-radius: 30px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55)); filter: blur(6px); opacity: 0; }
+  .frame { position: absolute; width: 230px; height: 230px; border-radius: 26px; background: #1d1d1d; border: 6px solid #efede6; box-shadow: 0 18px 30px rgba(0,0,0,.5); overflow: hidden; opacity: 0; }
+  .frame img { position: absolute; left: -35px; top: -40px; width: 300px; height: 360px; }
+
+  /* fin */
+  .title { position: absolute; left: 90px; right: 90px; top: 700px; color: #f4f2ec; font-weight: 900; font-size: 112px; line-height: .98; letter-spacing: -.035em; }
+  .title span { display: inline-block; opacity: 0; }
+  .fine { position: absolute; left: 90px; top: 1210px; color: rgba(244,242,236,.5); font-weight: 600; font-size: 28px; opacity: 0; }
+
+  .vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 60% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%); }
+  /* même grain que le site (feTurbulence .85, 2 octaves, opacité .12, overlay), décalé à chaque image */
+  #grain { position: absolute; inset: -200px; pointer-events: none; opacity: .12; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="imagine" data-width="1080" data-height="1920" data-duration="19" data-fps="24">
+
+  <!-- Plans 1, 2, 5 : la ville (une seule scène, caméra GSAP) -->
+  <div class="clip" id="cityClip" data-start="0" data-duration="19" data-track-index="0">
+    <div class="pool"></div>
+    <div id="shake"><div id="world"></div></div>
+  </div>
+
+  <!-- Plan 3 : le scripteur -->
+  <div class="clip" id="s3" data-start="6" data-duration="3.6" data-track-index="1" style="opacity:0">
+    <div class="pool"></div>
+    <img class="bgbld" src="assets/atelier.webp" style="left:120px;top:260px;transform:scale(1.9)" alt="">
+    <div id="s3cam" style="position:absolute;inset:0;transform-origin:62% 52%">
+      <div class="shadow" style="left:150px;top:1330px"></div>
+      <div class="wonq" id="scrib" style="--c:#FFE3A3;left:40px;top:560px"><img src="assets/wonq.webp" alt=""><i></i></div>
+      <div class="prop" id="sheetWrap" style="left:560px;top:880px">
+        <img src="assets/sheet-blank.webp" style="position:absolute;inset:0;width:400px" alt="">
+        <img id="sheetInk" src="assets/sheet.webp" style="position:absolute;inset:0;width:400px;clip-path:inset(0 100% 0 0)" alt="">
+      </div>
+      <div id="sparks3"></div>
+      <div class="chip" id="chip3" style="left:150px;top:1420px">Scripteur</div>
+    </div>
+  </div>
+
+  <!-- Plan 4 : le relais scripteur → Monta -->
+  <div class="clip" id="s4" data-start="9.6" data-duration="3.6" data-track-index="1" style="opacity:0">
+    <div class="pool"></div>
+    <img class="bgbld" src="assets/atelier.webp" style="left:-330px;top:240px;transform:scale(1.6)" alt="">
+    <img class="bgbld" src="assets/studio.webp" style="left:520px;top:200px;transform:scale(1.6)" alt="">
+    <div class="shadow" style="left:-10px;top:1385px"></div>
+    <div class="shadow" style="left:690px;top:1385px"></div>
+    <div class="wonq" id="w4a" style="--c:#FFE3A3;left:-110px;top:620px;width:520px;height:780px"><img src="assets/wonq.webp" alt=""><i></i></div>
+    <div class="wonq" id="w4b" style="--c:#B5D8EB;left:680px;top:620px;width:520px;height:780px"><div style="position:absolute;inset:0;transform:scaleX(-1)"><img src="assets/wonq.webp" alt=""><i></i></div></div>
+    <div class="streak" id="streak"></div>
+    <img class="prop" id="flySheet" src="assets/sheet.webp" style="width:300px;height:300px" alt="">
+    <img class="prop" id="reel" src="assets/reel.webp" style="width:330px;height:330px;left:600px;top:930px;opacity:0" alt="">
+    <div class="ring" id="ring4" style="left:740px;top:1000px;width:240px;height:240px"></div>
+    <div id="frames4"></div>
+    <div class="chip" id="chip4a" style="left:60px;top:1450px">Scripteur</div>
+    <div class="chip" id="chip4b" style="left:735px;top:1450px">Monta</div>
+  </div>
+
+  <!-- Plan 6 : la phrase. Le logo de Dotty se pose ici au montage. -->
+  <div class="clip" id="s6" data-start="16.4" data-duration="2.6" data-track-index="2" style="opacity:0;background:#050505">
+    <div class="title" id="title"><span>Imagine</span> <span>si</span> <span>tes</span> <span>projets</span> <span>prenaient</span> <span>vie.</span></div>
+    <div class="fine" id="fine">Ville fictive · images de synthèse en argile</div>
+  </div>
+
+  <div class="vignette"></div>
+  <div id="grain"></div>
+  <div id="flash"></div>
+</div>
+
+<script src="gsap.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var A = 'assets/';
+  var W = document.getElementById('world');
+  var pos = function (i, j) { return { x: (i - j) * 106.066, y: (i + j) * 56.945 }; };   // même grille que la ville
+  var el = function (tag, cls, css, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (css) e.style.cssText = css; (parent || W).appendChild(e); return e; };
+  var img = function (src, cls, x, y, z, parent) { var e = el('img', cls, 'left:' + x + 'px;top:' + y + 'px;z-index:' + z, parent); e.src = A + src; e.alt = ''; return e; };
+
+  /* ---- île 3×3 ---- */
+  var cells = []; for (var i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++) cells.push([i, j]);
+  var tiles = {};
+  cells.forEach(function (c) { var p = pos(c[0], c[1]); tiles[c] = img('tile.webp', 'tile', p.x - 120, p.y - 95, 100 + c[0] + c[1]); tiles[c].style.opacity = 0; });
+
+  /* ---- boutique en pièces (plan 1) ---- */
+  var bx = -150, by = -180, Z = 500;
+  var parts = {};
+  ['slab', 'body', 'roof', 'awning', 'sign'].forEach(function (n, k) { parts[n] = img('shop-' + n + '.webp', 'bld', bx, by, Z + k); parts[n].style.opacity = 0; });
+  var shopFull = img('shop-full.webp', 'bld', bx, by, Z + 6); shopFull.style.opacity = 0;
+  var dotGlow = el('div', 'fx glow', 'left:' + (9.9 - 60) + 'px;top:' + (-64.6 - 60) + 'px;width:120px;height:120px;z-index:900');
+
+  /* ---- parcelles qui claquent (plan 2) ---- */
+  var plan = [[0, 1, 'atelier'], [1, 0, 'studio'], [-1, 0, 'kiosk'], [0, -1, 'tower'], [-1, -1, 'dome'], [1, 1, 'chantier']];
+  var blds = plan.map(function (b) { var p = pos(b[0], b[1]); var e = img(b[2] + '.webp', 'bld', p.x - 150, p.y - 180, 500 + (b[0] + b[1]) * 10); e.style.opacity = 0; return { i: b[0], j: b[1], el: e, p: p }; });
+  var opened = (function () { var p = pos(1, 1); var e = img('shop-full.webp', 'bld', p.x - 150, p.y - 180, 521); e.style.opacity = 0; return e; })();
+
+  /* ---- effets d'impact préconstruits (déterministes) ---- */
+  function impact(tl, t, x, y, k) {
+    k = k || 1;
+    for (var n = 0; n < 9; n++) {
+      var a = (n / 9) * Math.PI * 2 + 0.3, d = el('div', 'fx dust', 'left:' + (x - 7) + 'px;top:' + (y - 7) + 'px;z-index:950');
+      tl.fromTo(d, { x: 0, y: 0, scale: .6 * k, opacity: .9 }, { x: Math.cos(a) * 70 * k, y: Math.sin(a) * 26 * k - 10, scale: 1.6 * k, opacity: 0, duration: .55, ease: 'power2.out', immediateRender: false }, t);
+    }
+    var r = el('div', 'fx ring', 'left:' + (x - 90 * k) + 'px;top:' + (y - 34 * k) + 'px;width:' + 180 * k + 'px;height:' + 68 * k + 'px;z-index:940');
+    tl.fromTo(r, { scale: .3, opacity: .8 }, { scale: 1.5, opacity: 0, duration: .45, ease: 'power2.out', immediateRender: false }, t);
+    tl.fromTo('#shake', { x: 0, y: 0 }, { keyframes: [{ x: 7 * k, y: -9 * k, duration: .035 }, { x: -6 * k, y: 6 * k, duration: .04 }, { x: 3 * k, y: -2 * k, duration: .05 }, { x: 0, y: 0, duration: .06 }], immediateRender: false }, t);
+  }
+  function slam(tl, e, t, x, y, k, from) {
+    tl.fromTo(e, { y: from || -520, opacity: 1, scaleY: 1.12, scaleX: .94 }, { y: 0, scaleY: 1.12, scaleX: .94, duration: .2, ease: 'power3.in', immediateRender: false }, t)
+      .to(e, { scaleY: .86, scaleX: 1.08, duration: .06, ease: 'power1.out' }, t + .2)
+      .to(e, { scaleY: 1, scaleX: 1, duration: .35, ease: 'elastic.out(1.1, .45)' }, t + .26);
+    impact(tl, t + .2, x, y, k);
+  }
+  var cam = function (cx, cy, s) { return { x: 540 - cx * s, y: 960 - cy * s, scale: s }; };
+
+  var tl = gsap.timeline({ paused: true });
+  gsap.set(W, cam(0, -40, 3.6));
+
+  /* ===== Plan 1 · 0–2 s : la boutique s'assemble ===== */
+  tl.to(W, Object.assign(cam(0, -40, 3.95), { duration: 1.8, ease: 'none' }), 0);
+  slam(tl, parts.slab, .08, 0, 40, 1.3, -380);
+  tl.fromTo(parts.body, { opacity: 1, scaleY: 0, scaleX: 1.15 }, { scaleY: 1, scaleX: 1, duration: .28, ease: 'back.out(2.4)', immediateRender: false }, .38);
+  impact(tl, .44, 0, 30, .8);
+  slam(tl, parts.roof, .62, 0, -40, .9, -420);
+  tl.fromTo(parts.awning, { opacity: 1, x: 90, y: -40, rotation: 8 }, { x: 0, y: 0, rotation: 0, duration: .22, ease: 'back.out(2)', immediateRender: false }, .98);
+  slam(tl, parts.sign, 1.12, 0, -70, .7, -300);
+  tl.fromTo(dotGlow, { opacity: 0, scale: .2 }, { opacity: 1, scale: 1.6, duration: .12, ease: 'power2.out', immediateRender: false }, 1.42)
+    .to(dotGlow, { opacity: .55, scale: 1, duration: .4 }, 1.54)
+    .to(shopFull, { opacity: 1, duration: .14 }, 1.5)
+    .to([parts.slab, parts.body, parts.roof, parts.awning, parts.sign], { opacity: 0, duration: .01 }, 1.64);
+
+  /* ===== Plan 2 · 2–6 s : les parcelles claquent en place ===== */
+  tl.to(W, Object.assign(cam(0, 30, 1.42), { duration: .55, ease: 'power3.inOut' }), 1.78)
+    .fromTo('#world', { filter: 'blur(0px)' }, { filter: 'blur(4px)', duration: .2, yoyo: true, repeat: 1, immediateRender: false }, 1.85)
+    .set(tiles['0,0'], { opacity: 1 }, 2.0);
+  var order = [[-1, -1], [0, -1], [-1, 0], [1, -1], [-1, 1], [0, 1], [1, 0], [1, 1]];
+  order.forEach(function (c, n) { var p = pos(c[0], c[1]); slam(tl, tiles[c], 2.2 + n * .11, p.x, p.y, .55, -300); });
+  var beats = [3.35, 3.72, 4.05, 4.36, 4.66, 4.95];
+  blds.forEach(function (b, n) { slam(tl, b.el, beats[n], b.p.x, b.p.y + 10, 1, -560); });
+  tl.to(W, Object.assign(cam(0, 20, 1.5), { duration: 2.6, ease: 'none' }), 2.35);
+  tl.to(W, Object.assign(cam(-106, -10, 2.5), { duration: .45, ease: 'power3.in' }), 5.55)
+    .to('#flash', { opacity: .9, duration: .08 }, 5.94).to('#flash', { opacity: 0, duration: .25 }, 6.02);
+
+  /* ===== Plan 3 · 6–9,6 s : le scripteur écrit la fiche ===== */
+  tl.set('#s3', { opacity: 1 }, 6).set('#cityClip', { opacity: 0 }, 6)
+    .fromTo('#s3cam', { scale: 1 }, { scale: 1.12, duration: 3.6, ease: 'none', immediateRender: false }, 6)
+    .fromTo('#scrib', { y: 900 }, { y: 0, duration: .45, ease: 'back.out(1.4)', immediateRender: false }, 6)
+    .fromTo('#scrib', { scaleY: 1, scaleX: 1 }, { scaleY: 1.03, scaleX: .985, duration: .45, yoyo: true, repeat: 7, ease: 'sine.inOut', immediateRender: false }, 6.45)
+    .fromTo('#sheetWrap', { y: 260, opacity: 0, rotation: -10 }, { y: 0, opacity: 1, rotation: 0, duration: .5, ease: 'back.out(1.6)', immediateRender: false }, 6.35)
+    .fromTo('#chip3', { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .3, ease: 'back.out(2)', immediateRender: false }, 6.55)
+    .fromTo('#sheetInk', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 1.5, ease: 'power1.inOut', immediateRender: false }, 6.9);
+  var sp = document.getElementById('sparks3');
+  for (var s = 0; s < 14; s++) {
+    var e = el('div', 'spark', '', sp), t0 = 6.9 + s * .1, x0 = 610 + s * 22, y0 = 1010 - s * 9;
+    tl.fromTo(e, { left: x0, top: y0, opacity: 1, scale: 1 }, { top: y0 - 90 - (s % 3) * 30, left: x0 + (s % 2 ? 30 : -20), opacity: 0, scale: .3, duration: .6, ease: 'power2.out', immediateRender: false }, t0);
+  }
+  tl.to('#sheetWrap', { y: -40, rotation: 6, duration: .3, ease: 'power2.out' }, 8.75)
+    .to('#sheetWrap', { x: 700, y: -260, rotation: 24, duration: .35, ease: 'power3.in' }, 9.1)
+    .to('#scrib', { scaleY: .9, scaleX: 1.06, duration: .1, yoyo: true, repeat: 1 }, 9.1);
+
+  /* ===== Plan 4 · 9,6–13,2 s : le relais vers Monta ===== */
+  tl.set('#s3', { opacity: 0 }, 9.6).set('#s4', { opacity: 1 }, 9.6)
+    .fromTo(['#chip4a', '#chip4b'], { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .3, stagger: .5, ease: 'back.out(2)', immediateRender: false }, 9.7)
+    .fromTo('#w4a', { scaleY: 1 }, { scaleY: 1.03, duration: .4, yoyo: true, repeat: 5, ease: 'sine.inOut', immediateRender: false }, 9.6)
+    .fromTo('#flySheet', { left: 250, top: 860, rotation: -15, opacity: 1 },
+      { keyframes: [{ left: 480, top: 720, rotation: 40, duration: .3, ease: 'power1.out' }, { left: 720, top: 980, rotation: 95, duration: .3, ease: 'power1.in' }], immediateRender: false }, 9.75)
+    .fromTo('#streak', { left: 140, top: 900, rotation: -30, opacity: 0 },
+      { keyframes: [{ left: 330, top: 690, rotation: -20, opacity: .9, duration: .3 }, { left: 540, top: 960, rotation: 25, opacity: 0, duration: .3 }], immediateRender: false }, 9.75)
+    .to('#w4b', { scaleY: .88, duration: .08, ease: 'power1.out' }, 10.35)
+    .to('#w4b', { scaleY: 1, duration: .45, ease: 'elastic.out(1, .4)' }, 10.43)
+    .fromTo('#ring4', { scale: .3, opacity: .9 }, { scale: 1.8, opacity: 0, duration: .5, ease: 'power2.out', immediateRender: false }, 10.38)
+    .to('#flySheet', { scale: .2, opacity: 0, rotation: 200, duration: .25, ease: 'power2.in' }, 10.6)
+    .to('#flash', { opacity: .55, duration: .05 }, 10.82).to('#flash', { opacity: 0, duration: .2 }, 10.87)
+    .fromTo('#reel', { scale: .2, opacity: 0 }, { scale: 1, opacity: 1, duration: .4, ease: 'back.out(2.2)', immediateRender: false }, 10.84)
+    .fromTo('#reel', { rotation: 0 }, { rotation: 300, duration: 2.3, ease: 'power1.out', immediateRender: false }, 10.9);
+  var thumbs = ['shop-full', 'atelier', 'studio', 'tower'], fr = document.getElementById('frames4');
+  thumbs.forEach(function (t, n) {
+    var f = el('div', 'frame', '', fr); var im = document.createElement('img'); im.src = A + t + '.webp'; im.alt = ''; f.appendChild(im);
+    tl.fromTo(f, { left: 650, top: 1000, scale: .3, rotation: 0, opacity: 0 },
+      { left: 90 + n * 230, top: 300 - (n % 2) * 60, scale: 1, rotation: (n % 2 ? 4 : -5), opacity: 1, duration: .5, ease: 'back.out(1.5)', immediateRender: false }, 11.35 + n * .22);
+  });
+  tl.to('#s4', { scale: 1.25, filter: 'blur(6px)', duration: .3, ease: 'power2.in' }, 12.9);
+
+  /* ===== Plan 5 · 13,2–16,4 s : la ville prend vie ===== */
+  tl.set('#s4', { opacity: 0 }, 13.2).set('#cityClip', { opacity: 1 }, 13.2)
+    .set([parts.slab, parts.body, parts.roof, parts.awning, parts.sign], { opacity: 0 }, 13.2)
+    .fromTo(W, cam(0, 10, 2.3), Object.assign(cam(0, 20, 1.72), { duration: 3.1, ease: 'power2.out', immediateRender: false }), 13.2);
+  var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'routes'); svg.setAttribute('viewBox', '-600 -600 1200 1200'); svg.style.zIndex = 470; W.appendChild(svg);
+  function route(pts, t, d) {
+    var path = document.createElementNS(NS, 'path'); path.setAttribute('d', 'M' + pts.map(function (q) { var p = pos(q[0], q[1]); return p.x + ' ' + (p.y + 18); }).join(' L'));
+    svg.appendChild(path); var L = path.getTotalLength(); path.style.strokeDasharray = L; path.style.strokeDashoffset = L;
+    tl.to(path, { strokeDashoffset: 0, duration: d, ease: 'power1.inOut' }, t);
+    return pts;
+  }
+  var r1 = route([[0, 1], [0, 0], [1, 0]], 13.45, .9), r2 = route([[-1, 0], [-1, -1], [0, -1]], 13.9, .9), r3 = route([[1, 0], [1, 1]], 14.4, .6);
+  function walker(pts, t, d, col) {
+    var w = el('div', 'walker', 'z-index:930;--c:' + col); el('i', '', '', w);
+    var P = pts.map(function (q) { return pos(q[0], q[1]); }), o = { k: 0 };
+    tl.fromTo(o, { k: 0 }, { k: 1, duration: d, ease: 'none', immediateRender: false, onUpdate: function () {
+      var seg = Math.min(P.length - 2, Math.floor(o.k * (P.length - 1))), f = o.k * (P.length - 1) - seg;
+      var x = P[seg].x + (P[seg + 1].x - P[seg].x) * f, y = P[seg].y + (P[seg + 1].y - P[seg].y) * f;
+      w.style.left = (x - 50) + 'px'; w.style.top = (y - 130) + 'px';
+      var fr = Math.floor(o.k * d * 12) % 9; w.style.backgroundPosition = w.firstChild.style.webkitMaskPosition = (-fr * 100) + 'px 0';
+      w.style.transform = 'scale(' + (((P[seg + 1].x - P[seg].x) < 0 ? -1 : 1) * .8) + ',.8)';
+    } }, t).fromTo(w, { opacity: 0 }, { opacity: 1, duration: .2, immediateRender: false }, t);
+    tl.set(w, { opacity: 0 }, 0);
+  }
+  walker(r1, 13.7, 2.6, '#FFE3A3'); walker(r1.slice().reverse(), 14.0, 2.3, '#B5D8EB'); walker(r2, 14.3, 2.0, '#C9E4C5');
+  tl.to(blds[5].el, { opacity: 0, duration: .1 }, 15.15).to(opened, { opacity: 1, duration: .1 }, 15.15);
+  impact(tl, 15.15, pos(1, 1).x, pos(1, 1).y + 10, 1);
+  tl.fromTo(opened, { scaleY: .6, scaleX: 1.2 }, { scaleY: 1, scaleX: 1, duration: .5, ease: 'elastic.out(1.1,.45)', immediateRender: false }, 15.15)
+    .to(dotGlow, { opacity: 1, scale: 1.4, duration: .3, yoyo: true, repeat: 3 }, 14.2)
+    .to('#cityClip', { opacity: 0, duration: .35 }, 16.05);
+
+  /* ===== Plan 6 · 16,4–19 s : la phrase ===== */
+  tl.set('#s6', { opacity: 1 }, 16.4)
+    .fromTo('#title span', { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: .42, stagger: .13, ease: 'power3.out', immediateRender: false }, 16.5)
+    .fromTo('#fine', { opacity: 0 }, { opacity: 1, duration: .4, immediateRender: false }, 17.6)
+    .to({}, { duration: .01 }, 18.99);
+
+  /* grain qui bouge à chaque image */
+  var g = document.getElementById('grain'), go = { t: 0 };
+  tl.fromTo(go, { t: 0 }, { t: 19, duration: 19, ease: 'none', immediateRender: false, onUpdate: function () { var f = Math.floor(go.t * 24); g.style.transform = 'translate(' + ((f * 37) % 180) + 'px,' + ((f * 71) % 180) + 'px)'; } }, 0);
+
+  window.__timelines = window.__timelines || {};
+  window.__timelines['imagine'] = tl;
+  tl.seek(0);
+  if (!/render/.test(location.search)) { tl.play(); tl.eventCallback('onComplete', function () { tl.restart(); }); }
+})();
+</script>
+</body>
+</html>
