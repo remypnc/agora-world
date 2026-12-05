@@ -52,7 +52,7 @@
         <p id="cityDesc" class="city-desc"></p>
         <div class="head-meta">
           <span id="stats" class="mono muted"></span>
-          <span id="visBadge" class="vis"></span>
+          <button id="visBadge" class="vis" type="button" aria-label="Changer la visibilité de la ville"></button>
         </div>
       </div>
       <button id="panelClose" class="icon-btn" type="button" aria-label="Fermer le panneau"><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -93,12 +93,24 @@
       <h2>Ma ville</h2>
       <label>Nom de la ville<input id="cName" maxlength="60" required></label>
       <label>Description<textarea id="cDesc" maxlength="400" rows="4"></textarea></label>
-      <fieldset class="radio">
-        <legend>Visibilité</legend>
-        <label><input type="radio" name="vis" value="private"> Privée, visible par moi seul</label>
-        <label><input type="radio" name="vis" value="public"> Publique, visible dans les mondes publics</label>
-      </fieldset>
       <div class="row2"><button class="btn-ghost" type="button" id="cityCancel">Annuler</button><button class="btn-primary" type="submit">Enregistrer</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="visDlg" class="dlg">
+    <form id="visForm">
+      <h2 id="visTitle"></h2>
+      <p id="visText" class="muted"></p>
+      <div class="row2"><button class="btn-ghost" type="button" id="visCancel">Annuler</button><button class="btn-primary" type="submit" id="visOk"></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="pointDlg" class="dlg">
+    <form id="pointForm">
+      <h2>Ajouter un point</h2>
+      <p class="muted">Choisissez la parcelle où vous voulez pouvoir vous téléporter.</p>
+      <div id="pointList" class="rows"></div>
+      <button class="btn-ghost" type="button" id="pointCancel">Fermer</button>
     </form>
   </dialog>
 </div>

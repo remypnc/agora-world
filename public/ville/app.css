@@ -202,3 +202,17 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,t
 .dock-main{box-shadow:inset 0 2px 0 rgba(255,255,255,.16),inset 0 -5px 8px rgba(0,0,0,.45)}
 
 .panel .panel-foot a{color:#fff}
+
+.vis{border:1px solid #cfcbc2;cursor:pointer;height:28px;gap:7px}
+.vis:hover{border-color:#111}
+.vis .vdot{width:8px;height:8px;border-radius:50%;background:#bdbab4}
+.vis[aria-pressed="true"] .vdot{background:#111}
+.tuto{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding:16px;border-radius:18px;background:var(--soft);border:1px dashed #c9c5bc}
+.tuto b{font-size:14px}.tuto span{font-size:13px;line-height:1.55;color:var(--ink2)}
+.tuto .link{align-self:flex-start;min-height:32px;padding:0}
+.custom-role{display:flex;gap:8px;margin-bottom:6px}
+.custom-role input{flex:1;min-width:0;height:46px;border:1px solid #cfcfcb;border-radius:23px;padding:0 16px;font:inherit;font-size:14px}
+.custom-role .btn-primary{height:46px;padding:0 18px;font-size:14px}
+#pointList{max-height:50vh;overflow:auto}
+#accountBtn{border:1.5px solid #111;background:#fff}
+#accountBtn:hover{background:#111;color:#fff}

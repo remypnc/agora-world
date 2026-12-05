@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AGORA — Tous vos projets, une seule ville</title>
+<title>AGORA — Tous vos projets dans une seule ville</title>
 <meta name="description" content="Une ville en argile où chaque parcelle est un vrai projet construit avec des agents IA. Visitez les villes des autres, recopiez leurs projets, prêtez vos Wonqs.">
-<meta property="og:title" content="AGORA — Tous vos projets, une seule ville">
+<meta property="og:title" content="AGORA — Tous vos projets dans une seule ville">
 <meta property="og:description" content="Chaque parcelle est un vrai projet. Les Wonqs, des agents IA formés à leur métier, le construisent avec vous.">
 <meta property="og:image" content="https://agora-world-live.vercel.app/ville/assets/hero-desktop.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,17 +23,18 @@ a:focus-visible,button:focus-visible{outline:2px solid currentColor;outline-offs
 .lab{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
 
 /* clay buttons */
-.clay-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:12px;height:62px;padding:0 30px;border-radius:31px;text-decoration:none;border:0;cursor:pointer;
-  font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 110;font-weight:700;font-size:18px;letter-spacing:-.01em;
-  background:var(--clay);color:var(--ink);
-  box-shadow:inset 0 2px 0 rgba(255,255,255,.9),inset 0 -6px 10px rgba(0,0,0,.12),0 10px 0 -2px var(--clay3),0 18px 30px rgba(0,0,0,.28);
-  transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
-.clay-btn:hover{transform:translateY(-2px) scale(1.02)}
-.clay-btn:active{transform:translateY(6px) scaleY(.96);box-shadow:inset 0 2px 0 rgba(255,255,255,.9),inset 0 -3px 8px rgba(0,0,0,.14),0 3px 0 -2px var(--clay3),0 6px 12px rgba(0,0,0,.25)}
-.clay-btn.dark{background:var(--ink);color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -6px 10px rgba(0,0,0,.5),0 10px 0 -2px #000,0 18px 30px rgba(0,0,0,.3)}
+.clay-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:12px;height:60px;padding:0 30px;border-radius:30px;text-decoration:none;border:0;cursor:pointer;
+  font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 108;font-weight:700;font-size:18px;letter-spacing:-.01em;
+  background:linear-gradient(180deg,#ffffff 0%,#ece9e3 100%);color:var(--ink);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -3px 6px rgba(0,0,0,.08),0 14px 30px rgba(0,0,0,.28);
+  transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
+.clay-btn:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 #fff,inset 0 -3px 6px rgba(0,0,0,.08),0 20px 40px rgba(0,0,0,.32)}
+.clay-btn:active{transform:translateY(1px) scale(.98);box-shadow:inset 0 2px 6px rgba(0,0,0,.18),0 6px 14px rgba(0,0,0,.22)}
+.clay-btn.dark{background:linear-gradient(180deg,#2a2a2a 0%,#121212 100%);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 30px rgba(0,0,0,.28)}
 .clay-btn .ico{transition:transform .25s var(--ease)}
 .clay-btn:hover .ico{transform:translateX(4px)}
-
+.login{position:absolute;top:28px;right:36px;z-index:3;display:inline-flex;align-items:center;height:48px;padding:0 22px;border-radius:24px;border:1.5px solid rgba(255,255,255,.85);color:#fff;text-decoration:none;font-weight:600;font-size:15px;backdrop-filter:blur(6px);background:rgba(255,255,255,.06);transition:background .2s,color .2s}
+.login:hover{background:#fff;color:#121212}
 /* hero */
 .hero{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#0d0d0d;z-index:1}
 .hero canvas,.hero img.fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -43,10 +44,10 @@ a:focus-visible,button:focus-visible{outline:2px solid currentColor;outline-offs
 .topnav{position:absolute;top:28px;right:36px;z-index:3;display:flex;gap:26px;align-items:center;color:#fff}
 .topnav a{text-decoration:none;font-weight:600;font-size:15px;opacity:.85}
 .topnav a:hover{opacity:1}
-.hero-copy{position:absolute;left:36px;right:36px;bottom:44px;z-index:3;color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:40px;flex-wrap:wrap}
+.hero-copy{position:absolute;left:36px;right:36px;bottom:76px;z-index:3;color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:40px;flex-wrap:wrap}
 .hero-copy h1{margin:0;font-size:clamp(46px,7.4vw,118px);max-width:11ch}
-.hero-copy p{margin:20px 0 0;max-width:520px;font-size:18px;line-height:1.55;color:#dcdad5}
-.hero-copy .cta-col{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.hero-copy p{margin:18px 0 0;max-width:560px;font-size:18px;line-height:1.55;color:#dcdad5}.hero-copy p+p{margin-top:8px;color:#bfbcb6;font-size:16px}
+.hero-copy .cta-col{display:flex;flex-direction:column;align-items:center;gap:18px}
 .hero-copy .small{font-size:14px;color:#c9c6c0}
 .scrollcue{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;width:26px;height:42px;border:2px solid rgba(255,255,255,.6);border-radius:14px}
 .scrollcue::after{content:"";position:absolute;left:50%;top:8px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#fff;animation:cue 1.6s ease-in-out infinite}
@@ -114,6 +115,7 @@ h2.disp{margin:18px 0 0;font-size:clamp(40px,5.6vw,84px);max-width:16ch}
 @keyframes walk{from{background-position:0 0;-webkit-mask-position:0 0;mask-position:0 0}to{background-position:-560px 0;-webkit-mask-position:-560px 0;mask-position:-560px 0}}
 .wonq strong{font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 105;font-weight:750;font-size:16px}
 .wonq span{font-size:13px;color:#5d5a55;line-height:1.4}
+.wonq.more{justify-content:center;background:#121212;color:#f3f1ec}.wonq.more span{color:#bdbab4}
 .ai{display:flex;flex-wrap:wrap;gap:10px;margin-top:40px}
 .ai span{padding:12px 18px;border-radius:24px;background:#fbfaf7;font-weight:600;box-shadow:inset 0 2px 0 #fff,0 6px 0 -2px var(--clay3)}
 
@@ -132,7 +134,7 @@ footer.bar a:hover{text-decoration:underline}
 
 @media (max-width:1000px){.pebbles{grid-template-columns:1fr 1fr}.wonqs{grid-template-columns:repeat(3,1fr)}.tiers,.plist{grid-template-columns:1fr}.prices{grid-template-columns:1fr}}
 @media (max-width:640px){
-  .brand{top:22px;left:22px}.topnav{display:none}
+  .brand{top:22px;left:22px}.login{top:20px;right:20px;height:44px;padding:0 18px}.hero-copy .cta-col{align-items:flex-start}
   .hero-copy{left:22px;right:22px;bottom:70px}.hero-copy p{font-size:16px}
   .emblem-mid{display:block}
   .slab{padding:90px 0}.wrap{padding:0 22px}
@@ -152,15 +154,16 @@ footer.bar a:hover{text-decoration:underline}
     <svg width="42" height="42" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#fff"/><path d="M32 7 C32.8 10.6 34.4 12.2 38 13 C34.4 13.8 32.8 15.4 32 19 C31.2 15.4 29.6 13.8 26 13 C29.6 12.2 31.2 10.6 32 7 Z" fill="#111"/><rect x="29.5" y="22" width="5" height="5.5" rx="1.5" fill="#111"/><path d="M17 41 A15 15 0 0 1 47 41 Z" fill="#111"/><rect x="14" y="43.5" width="36" height="4" rx="2" fill="#111"/><rect x="11" y="49.5" width="42" height="4" rx="2" fill="#111"/></svg>
     AGORA
   </a>
-  <nav class="topnav" aria-label="Sections"><a href="#principe">Le principe</a><a href="#ouvrir">Ouvrir sa ville</a><a href="#prix">Prix</a><a href="#wonqs">Les Wonqs</a><a href="app.html">Se connecter</a></nav>
+  <a class="login" href="app.html">Se connecter</a>
   <div class="hero-copy">
     <div>
-      <h1 class="disp">Tous vos projets, une seule ville.</h1>
-      <p>Chaque parcelle est un vrai projet : un site, une boutique, un portfolio. Les Wonqs, des agents IA qui connaissent leur métier, le construisent avec vous.</p>
+      <h1 class="disp">Tous vos projets dans une seule ville.</h1>
+      <p>Chaque parcelle de votre ville est un vrai projet : un site, une boutique, un portfolio.</p>
+      <p>Les Wonqs, des agents IA qui connaissent chacun leur métier, le construisent avec vous. Vous le voyez grandir, et vous le partagez avec vos amis.</p>
     </div>
     <div class="cta-col">
       <a class="clay-btn" href="app.html">Entrer dans ma ville<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      <span class="small">3 parcelles gratuites, puis 1 $ de plus par parcelle.</span>
+      <span class="small">3 parcelles gratuites pour commencer</span>
     </div>
   </div>
   <a class="scrollcue" href="#principe" aria-label="Voir le principe"></a>
@@ -169,8 +172,8 @@ footer.bar a:hover{text-decoration:underline}
 <section class="slab reveal" id="principe">
   <div class="wrap">
     <span class="kick lab">Le principe</span>
-    <h2 class="disp">Un GitHub qu’on visite au lieu de le lire.</h2>
-    <p class="lead">Votre ville est votre profil. Chaque bâtiment est un projet en ligne que tout le monde peut voir, visiter, et même recopier. Les Wonqs travaillent dedans pour vous.</p>
+    <h2 class="disp">Vos projets prennent forme sous vos yeux.</h2>
+    <p class="lead">Chaque idée devient un bâtiment. Les Wonqs y travaillent, vos amis peuvent venir voir où vous en êtes, et votre ville grandit à chaque nouveau projet.</p>
     <div class="pebbles">
       <article class="peb"><span class="num">1</span><h3>Prenez une parcelle</h3><p>Un emplacement sur votre île. Les trois premiers sont gratuits.</p></article>
       <article class="peb"><span class="num">2</span><h3>Décrivez votre projet</h3><p>Une boutique, un site portfolio, une appli, une chaîne vidéo. Un chantier démarre, puis le bâtiment ouvre.</p></article>
@@ -182,7 +185,7 @@ footer.bar a:hover{text-decoration:underline}
 
 <section class="slab ink reveal" id="ouvrir">
   <div class="wrap">
-    <span class="kick lab">Ouvrir sa ville</span>
+    <span class="kick lab">Partager</span>
     <h2 class="disp">Seul, entre amis, ou devant tout le monde.</h2>
     <div class="tiers">
       <article class="tier"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><h3>Privée</h3><p>Votre atelier. Vous seul voyez vos projets et vos Wonqs.</p></article>
@@ -214,8 +217,8 @@ footer.bar a:hover{text-decoration:underline}
 <section class="slab alt reveal" id="wonqs">
   <div class="wrap">
     <span class="kick lab">Les Wonqs</span>
-    <h2 class="disp">Petits, blancs, chauves. Et très bons dans leur métier.</h2>
-    <p class="lead">Un wonton pour la forme, un moine pour le crâne. Chaque Wonq est un agent IA formé à un métier, critique, qui apprend de vos projets : deux monteurs vidéo ne finissent jamais pareils.</p>
+    <h2 class="disp">Une équipe pour chaque projet.</h2>
+    <p class="lead">Chaque Wonq est un agent IA formé à un métier. Vous choisissez le métier dont vous avez besoin, il apprend de vos projets, et deux Wonqs du même métier finissent toujours par travailler différemment.</p>
     <div class="wonqs" id="wonqGrid"></div>
     <div class="ai" aria-label="IA compatibles"><span>ChatGPT</span><span>Claude</span><span>Gemini</span><span>Mistral</span><span>Hugging Face</span><span>OpenRouter</span><span>DeepSeek</span></div>
     <p class="lead" style="font-size:16px">Branchez votre propre IA : vous payez directement votre fournisseur. Notre IA intégrée, facturée à l’usage en centimes, arrive ensuite.</p>
@@ -315,8 +318,8 @@ footer.bar a:hover{text-decoration:underline}
   chart('chartB', B, L, function (v) { return v + ' $'; });
 
   /* ---- wonq grid ---- */
-  var W = [['Réalisateur', 'Films et pubs, plan par plan', '#F4B6C2'], ['Monteur vidéo', 'Rythme, coupes, sous-titres', '#B5D8EB'], ['Graphiste', 'Identités et visuels', '#C9E4C5'], ['Développeur', 'Sites, applis, paiements', '#FFE3A3'], ['Community manager', 'Posts et audience', '#D7C6F0'], ['Sound designer', 'Voix et musiques', '#FFCBA4']];
-  document.getElementById('wonqGrid').innerHTML = W.map(function (w) { return '<div class="wonq"><span class="fig" aria-hidden="true"><i style="background-image:url(assets/walk-front.webp)"></i><b style="background-color:' + w[2] + '"></b></span><strong>' + w[0] + '</strong><span>' + w[1] + '</span></div>'; }).join('');
+  var W = [['Plume', 'Rédacteur', '#F4B6C2'], ['Monta', 'Monteur vidéo', '#B5D8EB'], ['Encre', 'Graphiste', '#C9E4C5'], ['Forge', 'Développeur full-stack', '#FFE3A3'], ['Garde', 'Cybersécurité', '#D7C6F0'], ['Nova', 'Influenceuse YouTube', '#FFCBA4'], ['Trame', 'Designer UX/UI', '#BDE3DC'], ['Bit', 'Data engineer', '#F2C4DE'], ['Onde', 'Motion designer', '#B5D8EB'], ['Écho', 'Assistant IA', '#C9E4C5'], ['Lettre', 'Écrivain', '#FFE3A3']];
+  document.getElementById('wonqGrid').innerHTML = W.map(function (w) { return '<div class="wonq"><span class="fig" aria-hidden="true"><i style="background-image:url(assets/walk-front.webp)"></i><b style="background-color:' + w[2] + '"></b></span><strong>' + w[0] + '</strong><span>' + w[1] + '</span></div>'; }).join('') + '<div class="wonq more"><strong>Et bien d’autres</strong><span>Donnez à votre Wonq le métier dont vous avez besoin.</span></div>';
 
   /* ---- public worlds ---- */
   var box = document.getElementById('publicList');
