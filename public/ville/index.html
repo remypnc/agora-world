@@ -3,155 +3,331 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AGORA — Une ville où tous vos projets travaillent ensemble</title>
-<meta name="description" content="Chaque parcelle est un projet confié à des IA. Vos projets se parlent et s'entraident. Les 3 premières parcelles sont offertes.">
-<meta property="og:title" content="AGORA — Tout part d'un shop">
-<meta property="og:description" content="Une ville où chaque parcelle est un projet confié à des IA, et où vos projets travaillent ensemble.">
-<meta property="og:image" content="https://agora-world-live.vercel.app/ville/assets/agora-poster-desktop.webp">
+<title>AGORA — Tous vos projets, une seule ville</title>
+<meta name="description" content="Une ville en argile où chaque parcelle est un vrai projet construit avec des agents IA. Visitez les villes des autres, recopiez leurs projets, prêtez vos Wonqs.">
+<meta property="og:title" content="AGORA — Tous vos projets, une seule ville">
+<meta property="og:description" content="Chaque parcelle est un vrai projet. Les Wonqs, des agents IA formés à leur métier, le construisent avec vous.">
+<meta property="og:image" content="https://agora-world-live.vercel.app/ville/assets/hero-desktop.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+:root{--ink:#121212;--clay:#f3f1ec;--clay2:#e6e3dc;--clay3:#d3cfc6;--mute:#5d5a55;--ease:cubic-bezier(.2,.85,.25,1)}
 *{box-sizing:border-box}
-html,body{margin:0;background:#111;color:#111;font-family:'Manrope',sans-serif;-webkit-font-smoothing:antialiased}
-.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.page{display:flex;min-height:100vh;min-height:100dvh}
-.film{position:relative;flex:1;min-width:0;overflow:hidden;background:#151515}
-.film video,.film picture,.film img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 58%;display:block}
-.brand{position:absolute;top:32px;left:36px;display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;font-family:'Familjen Grotesk',sans-serif;font-weight:700;font-size:18px;letter-spacing:.2em;z-index:2}
-.slate{position:absolute;left:36px;bottom:32px;z-index:2;font-family:'Martian Mono',monospace;font-size:11px;letter-spacing:.06em;color:#d4d4d4;display:flex;flex-direction:column;gap:6px}
-.slate b{color:#fff;font-weight:500;text-transform:uppercase}
-.band{width:420px;flex:none;background:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:48px;padding:56px 44px 32px}
-h1{margin:0 0 20px;font-family:'Familjen Grotesk',sans-serif;font-weight:600;font-size:52px;line-height:1;letter-spacing:-.03em}
-.lead{margin:0;font-size:17px;line-height:1.6;color:#3a3a3a}
-ul{list-style:none;margin:40px 0 0;padding:0;display:flex;flex-direction:column;gap:22px}
-li{display:flex;gap:16px;align-items:flex-start;font-size:15px;line-height:1.55}
-li .ib{width:40px;height:40px;border-radius:12px;background:#f1f1ee;display:flex;align-items:center;justify-content:center;flex:none}
-.ctas{display:flex;flex-direction:column;gap:12px}
-.cta{height:60px;border-radius:30px;background:#111;color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-family:'Familjen Grotesk',sans-serif;font-weight:600;font-size:18px}
-.cta:hover{background:#2a2a2a}
-.sub{height:50px;border-radius:25px;border:1px solid #111;color:#111;text-decoration:none;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;gap:10px}
-.sub:hover{background:#111;color:#fff}
-.small{margin:6px 0 0;text-align:center;font-size:13px;color:#5e5e5e}
-footer{display:flex;justify-content:space-between;gap:12px;margin-top:20px;font-size:12px;color:#5e5e5e}
-footer span{font-family:'Martian Mono',monospace;letter-spacing:.06em}
-footer a{color:#111}
-a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-@media (max-width:900px){
-  .page{display:block}
-  .film{height:100vh;height:100dvh}
-  .film img{object-position:50% 50%}
-  .emblem{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2}
-  .brand{top:22px;left:22px;font-size:14px}.brand svg{display:none}
-  .slate{left:22px;right:22px;bottom:30px;gap:10px}
-  .slate h2{margin:0;font-family:'Familjen Grotesk',sans-serif;font-weight:600;font-size:28px;letter-spacing:-.02em;color:#fff;text-transform:none}
-  .slate p{margin:0;font-family:'Manrope',sans-serif;font-size:14px;letter-spacing:0;color:#d4d4d4}
-  .mcta{display:flex;gap:18px;align-items:center;margin-top:8px}
-  .mcta a{font-family:'Manrope',sans-serif;letter-spacing:0}
-  .band{width:auto;padding:48px 24px 28px}
-  h1{font-size:40px}
-}
-@media (min-width:901px){.emblem,.slate h2,.slate p,.mcta{display:none}}
-.mcta .cta{height:50px;padding:0 22px;font-size:16px;background:#fff;color:#111}
-.mcta .lnk{color:#fff;font-weight:600;font-size:15px}
-@media (prefers-reduced-motion: reduce){video{display:none}}
-.how{background:#f4f4f1;padding:96px 24px}
-.how-in{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:48px}
-.kicker{margin:0;font-family:'Martian Mono',monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5e5e5e}
-.how h2{margin:-32px 0 0;font-family:'Familjen Grotesk',sans-serif;font-weight:600;font-size:clamp(34px,4.5vw,56px);letter-spacing:-.03em;line-height:1.02}
-.how h3{margin:0 0 10px;font-family:'Familjen Grotesk',sans-serif;font-weight:600;font-size:22px}
-.how p{margin:0;font-size:16px;line-height:1.6;color:#3a3a3a}
-.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.steps article,.duo article,.price-block{background:#fff;border-radius:24px;padding:28px}
-.steps .n{display:block;font-family:'Martian Mono',monospace;font-size:12px;color:#5e5e5e;margin-bottom:28px}
-.price-block{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:32px;align-items:center}
-.chart{width:100%;height:auto;font-family:'Martian Mono',monospace;font-size:11px;fill:#3a3a3a}
-.chart .axis{font-size:10px;fill:#5e5e5e}
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.plist{display:flex;flex-direction:column;gap:8px;margin-top:18px}
-.pworld{display:flex;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:14px;background:#f4f4f1;color:#111;text-decoration:none}
-.pworld:hover{background:#111;color:#fff}
-.pworld span{font-family:'Martian Mono',monospace;font-size:11px}
-.cta.dark{align-self:flex-start;min-width:320px}
-@media (max-width:900px){.steps{grid-template-columns:1fr 1fr}.price-block,.duo{grid-template-columns:1fr}.how{padding:64px 20px}}
-@media (max-width:560px){.steps{grid-template-columns:1fr}.cta.dark{min-width:0;width:100%}}
+html{scroll-behavior:smooth}
+body{margin:0;background:#0d0d0d;color:var(--ink);font-family:'Onest',sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+a{color:inherit}
+a:focus-visible,button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.disp{font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 118;font-weight:800;letter-spacing:-.025em;line-height:.95}
+.lab{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
 
+/* clay buttons */
+.clay-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:12px;height:62px;padding:0 30px;border-radius:31px;text-decoration:none;border:0;cursor:pointer;
+  font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 110;font-weight:700;font-size:18px;letter-spacing:-.01em;
+  background:var(--clay);color:var(--ink);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.9),inset 0 -6px 10px rgba(0,0,0,.12),0 10px 0 -2px var(--clay3),0 18px 30px rgba(0,0,0,.28);
+  transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
+.clay-btn:hover{transform:translateY(-2px) scale(1.02)}
+.clay-btn:active{transform:translateY(6px) scaleY(.96);box-shadow:inset 0 2px 0 rgba(255,255,255,.9),inset 0 -3px 8px rgba(0,0,0,.14),0 3px 0 -2px var(--clay3),0 6px 12px rgba(0,0,0,.25)}
+.clay-btn.dark{background:var(--ink);color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -6px 10px rgba(0,0,0,.5),0 10px 0 -2px #000,0 18px 30px rgba(0,0,0,.3)}
+.clay-btn .ico{transition:transform .25s var(--ease)}
+.clay-btn:hover .ico{transform:translateX(4px)}
+
+/* hero */
+.hero{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#0d0d0d;z-index:1}
+.hero canvas,.hero img.fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.12;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.hero .shade{position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(to top,rgba(10,10,10,.82),rgba(10,10,10,0));pointer-events:none}
+.brand{position:absolute;top:30px;left:36px;z-index:3;display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 130;font-weight:800;font-size:19px;letter-spacing:.16em}
+.topnav{position:absolute;top:28px;right:36px;z-index:3;display:flex;gap:26px;align-items:center;color:#fff}
+.topnav a{text-decoration:none;font-weight:600;font-size:15px;opacity:.85}
+.topnav a:hover{opacity:1}
+.hero-copy{position:absolute;left:36px;right:36px;bottom:44px;z-index:3;color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:40px;flex-wrap:wrap}
+.hero-copy h1{margin:0;font-size:clamp(46px,7.4vw,118px);max-width:11ch}
+.hero-copy p{margin:20px 0 0;max-width:520px;font-size:18px;line-height:1.55;color:#dcdad5}
+.hero-copy .cta-col{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.hero-copy .small{font-size:14px;color:#c9c6c0}
+.scrollcue{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;width:26px;height:42px;border:2px solid rgba(255,255,255,.6);border-radius:14px}
+.scrollcue::after{content:"";position:absolute;left:50%;top:8px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#fff;animation:cue 1.6s ease-in-out infinite}
+@keyframes cue{0%{opacity:0;transform:translateY(0)}40%{opacity:1}100%{opacity:0;transform:translateY(12px)}}
+
+/* clay slabs stacking over the hero */
+.slab{position:relative;z-index:2;margin-top:-6vh;padding:120px 0 120px;background:var(--clay);border-radius:0;
+  box-shadow:inset 0 30px 60px -30px rgba(255,255,255,.7),0 -30px 60px rgba(0,0,0,.35);
+  transform-origin:50% 0;will-change:transform}
+.slab.alt{background:var(--clay2)}
+.slab.ink{background:#161616;color:#f3f1ec;box-shadow:inset 0 2px 0 rgba(255,255,255,.08),0 -30px 60px rgba(0,0,0,.45)}
+.slab::before{content:"";position:absolute;left:0;right:0;top:-39px;height:40px;pointer-events:none;background:inherit;
+  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'><path d='M0 60 V34 C80 8 150 30 230 22 S380 0 470 18 S640 40 730 20 S900 2 990 22 S1130 36 1200 20 V60 Z'/></svg>") center/100% 100% no-repeat;
+  mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'><path d='M0 60 V34 C80 8 150 30 230 22 S380 0 470 18 S640 40 730 20 S900 2 990 22 S1130 36 1200 20 V60 Z'/></svg>") center/100% 100% no-repeat}
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px}
+.kick{display:inline-flex;align-items:center;gap:10px;color:var(--mute)}
+.ink .kick{color:#a9a59e}
+h2.disp{margin:18px 0 0;font-size:clamp(40px,5.6vw,84px);max-width:16ch}
+.lead{margin:26px 0 0;max-width:640px;font-size:19px;line-height:1.6;color:#3b3935}
+.ink .lead{color:#cfccc6}
+
+/* pebbles: clay lumps that pile up */
+.pebbles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:64px}
+.peb{position:relative;padding:30px 28px 32px;border-radius:38px 44px 40px 36px;background:#fbfaf7;
+  box-shadow:inset 0 2px 0 #fff,inset 0 -10px 18px rgba(0,0,0,.06),0 14px 0 -4px var(--clay3),0 24px 40px rgba(0,0,0,.12)}
+.alt .peb{background:var(--clay)}
+.peb:nth-child(2){border-radius:46px 34px 42px 40px}
+.peb:nth-child(3){border-radius:36px 42px 34px 48px}
+.peb:nth-child(4){border-radius:44px 40px 48px 34px}
+.peb .num{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:var(--ink);color:#fff;font-family:'Anybody',sans-serif;font-weight:800;font-size:18px;margin-bottom:26px}
+.peb h3{margin:0 0 12px;font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 105;font-weight:750;font-size:24px;line-height:1.1;letter-spacing:-.015em}
+.peb p{margin:0;font-size:16px;line-height:1.6;color:#45423d}
+.reveal .peb,.reveal .tier,.reveal .wonq{opacity:0;transform:translateY(60px) scale(.9,.82);transition:opacity .5s var(--ease),transform .8s cubic-bezier(.34,1.56,.64,1)}
+.reveal.in .peb,.reveal.in .tier,.reveal.in .wonq{opacity:1;transform:none}
+.reveal.in > * > *:nth-child(2){transition-delay:.08s}.reveal.in > * > *:nth-child(3){transition-delay:.16s}.reveal.in > * > *:nth-child(4){transition-delay:.24s}
+.reveal.in > * > *:nth-child(5){transition-delay:.3s}.reveal.in > * > *:nth-child(6){transition-delay:.36s}
+
+/* tiers */
+.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:64px}
+.tier{padding:34px 30px;border-radius:40px;background:#202020;box-shadow:inset 0 2px 0 rgba(255,255,255,.07),0 12px 0 -4px #000,0 24px 40px rgba(0,0,0,.4)}
+.tier .ico{width:30px;height:30px;margin-bottom:22px;color:#f3f1ec}
+.tier h3{margin:0 0 10px;font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 110;font-weight:750;font-size:26px}
+.tier p{margin:0;color:#c9c6c0;line-height:1.6;font-size:16px}
+.tier ul{margin:18px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;color:#e8e5df;font-size:15px}
+.tier li{display:flex;gap:10px;align-items:flex-start}
+.tier li::before{content:"";width:8px;height:8px;border-radius:50%;background:#f3f1ec;margin-top:8px;flex:none}
+
+/* pricing */
+.prices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:64px}
+.pcard{padding:34px;border-radius:44px;background:#fbfaf7;box-shadow:inset 0 2px 0 #fff,inset 0 -10px 18px rgba(0,0,0,.05),0 14px 0 -4px var(--clay3),0 24px 40px rgba(0,0,0,.12)}
+.pcard h3{margin:0 0 8px;font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 110;font-weight:750;font-size:26px}
+.pcard p{margin:0 0 22px;color:#45423d;line-height:1.6}
+.chart{width:100%;height:auto;font-family:'Onest',sans-serif;font-size:12px;fill:#45423d}
+.chart .bar{transform-origin:center bottom;transform-box:fill-box}
+.reveal .chart .bar{transform:scaleY(0);transition:transform .9s cubic-bezier(.34,1.56,.64,1)}
+.reveal.in .chart .bar{transform:scaleY(1)}
+
+/* wonqs */
+.wonqs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:64px}
+.wonq{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 10px 20px;border-radius:34px;background:#fbfaf7;text-align:center;box-shadow:inset 0 2px 0 #fff,0 10px 0 -4px var(--clay3),0 18px 30px rgba(0,0,0,.1)}
+.wonq .fig{position:relative;width:70px;height:105px}
+.wonq .fig i,.wonq .fig b{position:absolute;inset:0;background-size:630px 105px;background-position:-560px 0;background-repeat:no-repeat}
+.wonq .fig b{mix-blend-mode:multiply;-webkit-mask:url(assets/walk-front-mask.webp) -560px 0/630px 105px no-repeat;mask:url(assets/walk-front-mask.webp) -560px 0/630px 105px no-repeat}
+.wonq:hover .fig i,.wonq:hover .fig b{animation:walk .7s steps(8) infinite}
+@keyframes walk{from{background-position:0 0;-webkit-mask-position:0 0;mask-position:0 0}to{background-position:-560px 0;-webkit-mask-position:-560px 0;mask-position:-560px 0}}
+.wonq strong{font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 105;font-weight:750;font-size:16px}
+.wonq span{font-size:13px;color:#5d5a55;line-height:1.4}
+.ai{display:flex;flex-wrap:wrap;gap:10px;margin-top:40px}
+.ai span{padding:12px 18px;border-radius:24px;background:#fbfaf7;font-weight:600;box-shadow:inset 0 2px 0 #fff,0 6px 0 -2px var(--clay3)}
+
+/* public worlds */
+.plist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:48px}
+.pworld{display:flex;flex-direction:column;gap:6px;padding:24px;border-radius:32px;background:#202020;text-decoration:none;color:#f3f1ec;box-shadow:0 10px 0 -4px #000}
+.pworld:hover{background:#2a2a2a}
+.pworld b{font-family:'Anybody',sans-serif;font-weight:750;font-size:20px}
+.pworld span{color:#a9a59e;font-size:14px}
+.empty{color:#a9a59e;margin-top:40px}
+.final{display:flex;flex-direction:column;align-items:flex-start;gap:34px}
+
+footer.bar{position:relative;z-index:3;background:#000;color:#bdbab4;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 32px;font-size:13px}
+footer.bar a{color:#fff;text-decoration:none}
+footer.bar a:hover{text-decoration:underline}
+
+@media (max-width:1000px){.pebbles{grid-template-columns:1fr 1fr}.wonqs{grid-template-columns:repeat(3,1fr)}.tiers,.plist{grid-template-columns:1fr}.prices{grid-template-columns:1fr}}
+@media (max-width:640px){
+  .brand{top:22px;left:22px}.topnav{display:none}
+  .hero-copy{left:22px;right:22px;bottom:70px}.hero-copy p{font-size:16px}
+  .emblem-mid{display:block}
+  .slab{padding:90px 0}.wrap{padding:0 22px}
+  .pebbles{grid-template-columns:1fr}.wonqs{grid-template-columns:repeat(2,1fr)}
+  .clay-btn{height:56px;font-size:17px;padding:0 24px}
+}
+.emblem-mid{display:none;position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:3}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none !important;transition:none !important}.reveal .peb,.reveal .tier,.reveal .wonq,.reveal .chart .bar{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<div class="page">
-  <section class="film" aria-label="Film d'ouverture">
-    <picture>
-      <source media="(max-width:900px)" srcset="assets/agora-poster-mobile.webp">
-      <img src="assets/agora-poster-desktop.webp" alt="Ville en argile : un shop éclairé, de petits habitants et trois parcelles en attente">
-    </picture>
-    <a class="brand" href="./">
-      <svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#fff"/><path d="M32 7 C32.8 10.6 34.4 12.2 38 13 C34.4 13.8 32.8 15.4 32 19 C31.2 15.4 29.6 13.8 26 13 C29.6 12.2 31.2 10.6 32 7 Z" fill="#111"/><rect x="29.5" y="22" width="5" height="5.5" rx="1.5" fill="#111"/><path d="M17 41 A15 15 0 0 1 47 41 Z" fill="#111"/><rect x="14" y="43.5" width="36" height="4" rx="2" fill="#111"/><rect x="11" y="49.5" width="42" height="4" rx="2" fill="#111"/></svg>
-      AGORA
-    </a>
-    <svg class="emblem" width="76" height="76" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#fff"/><path d="M32 7 C32.8 10.6 34.4 12.2 38 13 C34.4 13.8 32.8 15.4 32 19 C31.2 15.4 29.6 13.8 26 13 C29.6 12.2 31.2 10.6 32 7 Z" fill="#111"/><rect x="29.5" y="22" width="5" height="5.5" rx="1.5" fill="#111"/><path d="M17 41 A15 15 0 0 1 47 41 Z" fill="#111"/><rect x="14" y="43.5" width="36" height="4" rx="2" fill="#111"/><rect x="11" y="49.5" width="42" height="4" rx="2" fill="#111"/></svg>
-    <div class="slate">
-      <b>Plan 01 — Le premier shop</b>
-      <h2>Tout part d’un shop.</h2>
-      <p>Une parcelle, un projet. Vos projets s’entraident.</p>
-      <div class="mcta"><a class="cta" href="app.html">Entrer dans ma ville</a><a class="lnk" href="#comment">En savoir plus</a></div>
-    </div>
-  </section>
-
-  <aside class="band" id="infos">
+<header class="hero" id="top">
+  <img class="fallback" src="assets/hero-desktop.webp" alt="Une ville en argile : un shop éclairé, des Wonqs qui se promènent et trois parcelles libres">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="shade"></div>
+  <a class="brand" href="./" aria-label="AGORA, accueil">
+    <svg width="42" height="42" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#fff"/><path d="M32 7 C32.8 10.6 34.4 12.2 38 13 C34.4 13.8 32.8 15.4 32 19 C31.2 15.4 29.6 13.8 26 13 C29.6 12.2 31.2 10.6 32 7 Z" fill="#111"/><rect x="29.5" y="22" width="5" height="5.5" rx="1.5" fill="#111"/><path d="M17 41 A15 15 0 0 1 47 41 Z" fill="#111"/><rect x="14" y="43.5" width="36" height="4" rx="2" fill="#111"/><rect x="11" y="49.5" width="42" height="4" rx="2" fill="#111"/></svg>
+    AGORA
+  </a>
+  <nav class="topnav" aria-label="Sections"><a href="#principe">Le principe</a><a href="#ouvrir">Ouvrir sa ville</a><a href="#prix">Prix</a><a href="#wonqs">Les Wonqs</a><a href="app.html">Se connecter</a></nav>
+  <div class="hero-copy">
     <div>
-      <h1>Tout part d’un shop.</h1>
-      <p class="lead">AGORA est une ville où chaque parcelle est un projet confié à des IA. Vos projets se parlent et avancent ensemble.</p>
-      <ul>
-        <li><span class="ib"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v12H9l-4 4z"/><path d="M9 9h6M9 12h4"/></svg></span><span>Un brief suffit : la parcelle devient un atelier IA qui conseille, produit et vend.</span></li>
-        <li><span class="ib"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><span>Vos parcelles se relient : le studio vidéo filme pour votre boutique pendant qu’elle vend.</span></li>
-        <li><span class="ib"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg></span><span>Les 3 premières parcelles sont offertes, puis votre île s’agrandit à chaque projet.</span></li>
-      </ul>
+      <h1 class="disp">Tous vos projets, une seule ville.</h1>
+      <p>Chaque parcelle est un vrai projet : un site, une boutique, un portfolio. Les Wonqs, des agents IA qui connaissent leur métier, le construisent avec vous.</p>
     </div>
-    <div>
-      <div class="ctas">
-        <a class="cta" href="app.html">Entrer dans ma ville<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        <a class="sub" href="#comment">Comment ça marche</a>
-        <p class="small">3 parcelles gratuites pour commencer.</p>
-      </div>
-      <footer><span>OKEYSHO</span><details><summary style="cursor:pointer">Mentions légales</summary><a href="mentions.html">Ouvrir la page dédiée</a></details></footer>
+    <div class="cta-col">
+      <a class="clay-btn" href="app.html">Entrer dans ma ville<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <span class="small">3 parcelles gratuites, puis 1 $ de plus par parcelle.</span>
     </div>
-  </aside>
-</div>
+  </div>
+  <a class="scrollcue" href="#principe" aria-label="Voir le principe"></a>
+</header>
 
-<section class="how" id="comment">
-  <div class="how-in">
-    <p class="kicker">Comment ça marche</p>
-    <h2>Une ville, des parcelles, des Wonqs.</h2>
-    <div class="steps">
-      <article><span class="n">01</span><h3>Une parcelle = un projet</h3><p>Vous décrivez votre projet en une phrase. Un chantier apparaît sur l’île, puis le bâtiment ouvre.</p></article>
-      <article><span class="n">02</span><h3>Des Wonqs qui connaissent leur métier</h3><p>Réalisateur, monteur, community manager, graphiste, développeur… Chaque Wonq est déjà formé à son métier, critique, et apprend de vos projets.</p></article>
-      <article><span class="n">03</span><h3>Vos projets travaillent ensemble</h3><p>Reliez deux parcelles : le studio vidéo filme pour la boutique, le studio voix prête ses voix au film.</p></article>
-      <article><span class="n">04</span><h3>Votre IA, ou la nôtre</h3><p>Connectez votre propre IA (ChatGPT, Claude, Gemini, Mistral, Hugging Face…) pour payer au plus juste. Notre IA intégrée, facturée à l’usage en centimes, arrive bientôt.</p></article>
+<section class="slab reveal" id="principe">
+  <div class="wrap">
+    <span class="kick lab">Le principe</span>
+    <h2 class="disp">Un GitHub qu’on visite au lieu de le lire.</h2>
+    <p class="lead">Votre ville est votre profil. Chaque bâtiment est un projet en ligne que tout le monde peut voir, visiter, et même recopier. Les Wonqs travaillent dedans pour vous.</p>
+    <div class="pebbles">
+      <article class="peb"><span class="num">1</span><h3>Prenez une parcelle</h3><p>Un emplacement sur votre île. Les trois premiers sont gratuits.</p></article>
+      <article class="peb"><span class="num">2</span><h3>Décrivez votre projet</h3><p>Une boutique, un site portfolio, une appli, une chaîne vidéo. Un chantier démarre, puis le bâtiment ouvre.</p></article>
+      <article class="peb"><span class="num">3</span><h3>Les Wonqs s’y mettent</h3><p>Graphiste, monteur, développeur, community manager… Glissez-les sur le bâtiment et donnez-leur une tâche.</p></article>
+      <article class="peb"><span class="num">4</span><h3>Montrez et partagez</h3><p>Votre ville devient votre vitrine. On y voit vos projets, ce qu’ils proposent et ce qu’ils rapportent.</p></article>
     </div>
-    <div class="price-block">
-      <div>
-        <h3>Le prix des parcelles</h3>
-        <p>Les 3 premières sont gratuites. Ensuite, chaque nouvelle parcelle coûte 1 $ de plus que la précédente : 1 $, puis 2 $, puis 3 $… Votre ville grandit à votre rythme.</p>
-      </div>
-      <svg class="chart" viewBox="0 0 560 200" role="img" aria-label="Prix des parcelles : 3 gratuites, puis 1 dollar, 2 dollars, 3 dollars et ainsi de suite"><rect x="24" y="162" width="30" height="8" rx="6" fill="#d9d9d4"/><text x="39" y="192" text-anchor="middle">1</text><text x="39" y="154" text-anchor="middle">0 $</text><rect x="68" y="162" width="30" height="8" rx="6" fill="#d9d9d4"/><text x="83" y="192" text-anchor="middle">2</text><text x="83" y="154" text-anchor="middle">0 $</text><rect x="112" y="162" width="30" height="8" rx="6" fill="#d9d9d4"/><text x="127" y="192" text-anchor="middle">3</text><text x="127" y="154" text-anchor="middle">0 $</text><rect x="156" y="154" width="30" height="16" rx="6" fill="#111"/><text x="171" y="192" text-anchor="middle">4</text><text x="171" y="146" text-anchor="middle">1 $</text><rect x="200" y="138" width="30" height="32" rx="6" fill="#111"/><text x="215" y="192" text-anchor="middle">5</text><text x="215" y="130" text-anchor="middle">2 $</text><rect x="244" y="122" width="30" height="48" rx="6" fill="#111"/><text x="259" y="192" text-anchor="middle">6</text><text x="259" y="114" text-anchor="middle">3 $</text><rect x="288" y="106" width="30" height="64" rx="6" fill="#111"/><text x="303" y="192" text-anchor="middle">7</text><text x="303" y="98" text-anchor="middle">4 $</text><rect x="332" y="90" width="30" height="80" rx="6" fill="#111"/><text x="347" y="192" text-anchor="middle">8</text><text x="347" y="82" text-anchor="middle">5 $</text><rect x="376" y="74" width="30" height="96" rx="6" fill="#111"/><text x="391" y="192" text-anchor="middle">9</text><text x="391" y="66" text-anchor="middle">6 $</text><rect x="420" y="58" width="30" height="112" rx="6" fill="#111"/><text x="435" y="192" text-anchor="middle">10</text><text x="435" y="50" text-anchor="middle">7 $</text><rect x="464" y="42" width="30" height="128" rx="6" fill="#111"/><text x="479" y="192" text-anchor="middle">11</text><text x="479" y="34" text-anchor="middle">8 $</text><rect x="508" y="26" width="30" height="144" rx="6" fill="#111"/><text x="523" y="192" text-anchor="middle">12</text><text x="523" y="18" text-anchor="middle">9 $</text><text x="24" y="16" class="axis">Prix de la parcelle n°</text></svg>
-    </div>
-    <div class="duo">
-      <article><h3>Mondes privés et publics</h3><p>Votre ville est privée par défaut. Rendez-la publique pour la montrer : chacun peut la visiter, voir vos projets et ce qu’ils proposent.</p><div id="publicList" class="plist"><p class="muted">Chargement des mondes publics…</p></div></article>
-      <article><h3>Prêter un Wonq</h3><p>Votre monteur vidéo a appris votre style ? Bientôt, vous pourrez le prêter à un autre monde, ou emprunter le Wonq dont vous avez besoin sans en créer un nouveau.</p></article>
-    </div>
-    <a class="cta dark" href="app.html">Entrer dans ma ville<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
   </div>
 </section>
+
+<section class="slab ink reveal" id="ouvrir">
+  <div class="wrap">
+    <span class="kick lab">Ouvrir sa ville</span>
+    <h2 class="disp">Seul, entre amis, ou devant tout le monde.</h2>
+    <div class="tiers">
+      <article class="tier"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><h3>Privée</h3><p>Votre atelier. Vous seul voyez vos projets et vos Wonqs.</p></article>
+      <article class="tier"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5M15 15.2c2.6-.3 4.8 1 5.6 4"/></svg><h3>Amis</h3><p>Vos amis visitent votre ville et peuvent vous prêter un Wonq.</p><ul><li>Un ami prête son monteur vidéo déjà formé à son style</li><li>Le Wonq travaille avec l’IA de son propriétaire : ses jetons, pas les vôtres</li></ul></article>
+      <article class="tier"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><h3>Publique</h3><p>Tout le monde visite, personne ne modifie.</p><ul><li>Vos projets deviennent une vitrine</li><li>Un visiteur peut recopier un projet dans sa propre ville</li></ul></article>
+    </div>
+  </div>
+</section>
+
+<section class="slab reveal" id="prix">
+  <div class="wrap">
+    <span class="kick lab">Prix</span>
+    <h2 class="disp">Le terrain prend de la valeur.</h2>
+    <div class="prices">
+      <article class="pcard">
+        <h3>Votre ville</h3>
+        <p>3 parcelles gratuites. Ensuite, chaque nouvelle parcelle coûte 1 $ de plus que la précédente.</p>
+        <svg class="chart" viewBox="0 0 520 210" role="img" aria-label="Votre ville : 3 parcelles gratuites, puis 1, 2, 3 dollars et ainsi de suite" id="chartA"></svg>
+      </article>
+      <article class="pcard">
+        <h3>La Grande Place</h3>
+        <p>La carte publique commune où tout le monde peut exposer un projet. 100 $ la première parcelle, puis 10 $ de plus à chaque vente. Au-delà de 1 000 $, la parcelle suivante coûte 100 $ de plus.</p>
+        <svg class="chart" viewBox="0 0 520 210" role="img" aria-label="Grande Place : 100, 110, 120 dollars et ainsi de suite, puis par paliers de 100 dollars après 1000 dollars" id="chartB"></svg>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="slab alt reveal" id="wonqs">
+  <div class="wrap">
+    <span class="kick lab">Les Wonqs</span>
+    <h2 class="disp">Petits, blancs, chauves. Et très bons dans leur métier.</h2>
+    <p class="lead">Un wonton pour la forme, un moine pour le crâne. Chaque Wonq est un agent IA formé à un métier, critique, qui apprend de vos projets : deux monteurs vidéo ne finissent jamais pareils.</p>
+    <div class="wonqs" id="wonqGrid"></div>
+    <div class="ai" aria-label="IA compatibles"><span>ChatGPT</span><span>Claude</span><span>Gemini</span><span>Mistral</span><span>Hugging Face</span><span>OpenRouter</span><span>DeepSeek</span></div>
+    <p class="lead" style="font-size:16px">Branchez votre propre IA : vous payez directement votre fournisseur. Notre IA intégrée, facturée à l’usage en centimes, arrive ensuite.</p>
+  </div>
+</section>
+
+<section class="slab ink reveal" id="mondes">
+  <div class="wrap">
+    <span class="kick lab">Mondes publics</span>
+    <h2 class="disp">Allez voir ce que les autres construisent.</h2>
+    <div id="publicList" class="plist"></div>
+  </div>
+</section>
+
+<section class="slab reveal">
+  <div class="wrap final">
+    <h2 class="disp">Votre première parcelle vous attend.</h2>
+    <a class="clay-btn dark" href="app.html">Entrer dans ma ville<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+</section>
+
+<footer class="bar"><span>© 2026 OKEYSHO</span><a href="mentions.html">Mentions légales</a></footer>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
-(function(){
-  var box=document.getElementById('publicList'); if(!window.supabase){box.innerHTML='';return;}
-  var s=window.supabase.createClient('https://kkcbmbfxuwzpptsgqjin.supabase.co','sb_publishable_mhRZm1xU_qgXjvEZfKuPJA_Y5svfBsX');
-  s.from('agora_cities').select('owner,title,data').eq('public',true).limit(12).then(function(r){
-    var rows=(r.data||[]); if(!rows.length){box.innerHTML='<p class="muted">Aucun monde public pour le moment. Soyez le premier.</p>';return;}
-    box.innerHTML=rows.map(function(c){var n=(c.data&&c.data.parcels||[]).length;var t=String(c.title||'Ville').replace(/[<>&"]/g,'');return '<a class="pworld" href="app.html?ville='+c.owner+'"><b>'+t+'</b><span>'+n+' parcelles</span></a>';}).join('');
-  });
+(function () {
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var mobile = matchMedia('(max-width: 640px)').matches;
+
+  /* ---- hero: depth parallax in WebGL (moves inside the clay image) ---- */
+  var cv = document.getElementById('gl'), fb = document.querySelector('.hero .fallback');
+  var src = mobile ? 'assets/hero-mobile' : 'assets/hero-desktop';
+  fb.src = src + '.webp';
+  var gl = !reduced && cv.getContext('webgl', { premultipliedAlpha: false });
+  if (gl) {
+    var vs = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+    var fs = 'precision mediump float;varying vec2 v;uniform sampler2D i,d;uniform vec2 m,s,r;' +
+      'void main(){vec2 uv=v;uv.y=1.-uv.y;float a=s.x/s.y,b=r.x/r.y;if(a>b){uv.y=(uv.y-.5)*b/a+.5;}else{uv.x=(uv.x-.5)*a/b+.5;}' +
+      'float z=texture2D(d,uv).r;vec2 o=m*(z-.45)*.028;gl_FragColor=texture2D(i,clamp(uv+o,.001,.999));}';
+    var sh = function (t, s) { var x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
+    var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    var U = function (n) { return gl.getUniformLocation(pr, n); };
+    var tex = function (unit, img) { var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); };
+    var load = function (u) { return new Promise(function (ok, ko) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = ko; im.src = u; }); };
+    Promise.all([load(src + '.webp'), load(src + '-depth.webp')]).then(function (ims) {
+      tex(0, ims[0]); tex(1, ims[1]); gl.uniform1i(U('i'), 0); gl.uniform1i(U('d'), 1); gl.uniform2f(U('r'), ims[0].width, ims[0].height);
+      var tx = 0, ty = 0, mx = 0, my = 0, t0 = performance.now();
+      addEventListener('pointermove', function (e) { tx = (e.clientX / innerWidth - .5) * 2; ty = (e.clientY / innerHeight - .5) * 2; });
+      addEventListener('deviceorientation', function (e) { if (e.gamma != null) { tx = Math.max(-1, Math.min(1, e.gamma / 25)); ty = Math.max(-1, Math.min(1, (e.beta - 45) / 25)); } });
+      function size() { var d = Math.min(devicePixelRatio, 2); cv.width = cv.clientWidth * d; cv.height = cv.clientHeight * d; gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U('s'), cv.width, cv.height); }
+      addEventListener('resize', size); size(); fb.style.visibility = 'hidden';
+      (function f(now) {
+        var k = (now - t0) / 1000, ax = tx + Math.sin(k * .35) * .35, ay = ty + Math.cos(k * .27) * .2;
+        mx += (ax - mx) * .06; my += (ay - my) * .06;
+        gl.uniform2f(U('m'), mx, -my); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        if (scrollY < innerHeight * 1.2) requestAnimationFrame(f); else setTimeout(function () { requestAnimationFrame(f); }, 300);
+      })(t0);
+    }).catch(function () { cv.remove(); });
+  } else cv.remove();
+
+  /* ---- clay slabs: squash on landing, previous slab sinks back ---- */
+  var slabs = [].slice.call(document.querySelectorAll('.slab'));
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('in'); }); }, { threshold: .22 });
+  slabs.forEach(function (s) { io.observe(s); });
+  if (!reduced) {
+    var hero = document.querySelector('.hero');
+    var tick = function () {
+      var vh = innerHeight;
+      slabs.forEach(function (s) {
+        var r = s.getBoundingClientRect(), p = Math.max(0, Math.min(1, 1 - r.top / vh));
+        var squash = p < 1 ? 1 - Math.sin(p * Math.PI) * .035 : 1;
+        s.style.transform = 'scaleY(' + squash + ') translateY(' + ((1 - p) * 40) + 'px)';
+      });
+      var h = Math.min(1, scrollY / innerHeight);
+      hero.style.transform = 'scale(' + (1 - h * .06) + ')'; hero.style.filter = 'brightness(' + (1 - h * .45) + ')';
+    };
+    addEventListener('scroll', function () { requestAnimationFrame(tick); }, { passive: true }); tick();
+  }
+
+  /* ---- charts ---- */
+  function chart(id, vals, labels, fmt) {
+    var el = document.getElementById(id), max = Math.max.apply(null, vals), w = 520 / vals.length, h = '';
+    vals.forEach(function (v, n) {
+      var bh = v ? Math.max(10, v / max * 140) : 8, x = n * w + 6;
+      if (labels[n] === '…') { h += '<text x="' + (x + (w - 12) / 2) + '" y="170" text-anchor="middle" font-size="22">…</text>'; return; }
+      h += '<rect class="bar" x="' + x + '" y="' + (176 - bh) + '" width="' + (w - 12) + '" height="' + bh + '" rx="' + Math.min(10, (w - 12) / 2) + '" fill="' + (v ? '#121212' : '#d3cfc6') + '" style="transition-delay:' + (n * .05) + 's"/>';
+      h += '<text x="' + (x + (w - 12) / 2) + '" y="' + (168 - bh) + '" text-anchor="middle">' + fmt(v) + '</text><text x="' + (x + (w - 12) / 2) + '" y="198" text-anchor="middle" fill="#8a867f">' + labels[n] + '</text>';
+    });
+    el.innerHTML = h;
+  }
+  chart('chartA', [0, 0, 0, 1, 2, 3, 4, 5, 6, 7], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], function (v) { return v ? v + ' $' : '0'; });
+  var B = [100, 110, 120, 130, 140, 0, 1000, 1100, 1200], L = ['1', '2', '3', '4', '5', '…', '91', '92', '93'];
+  chart('chartB', B, L, function (v) { return v + ' $'; });
+
+  /* ---- wonq grid ---- */
+  var W = [['Réalisateur', 'Films et pubs, plan par plan', '#F4B6C2'], ['Monteur vidéo', 'Rythme, coupes, sous-titres', '#B5D8EB'], ['Graphiste', 'Identités et visuels', '#C9E4C5'], ['Développeur', 'Sites, applis, paiements', '#FFE3A3'], ['Community manager', 'Posts et audience', '#D7C6F0'], ['Sound designer', 'Voix et musiques', '#FFCBA4']];
+  document.getElementById('wonqGrid').innerHTML = W.map(function (w) { return '<div class="wonq"><span class="fig" aria-hidden="true"><i style="background-image:url(assets/walk-front.webp)"></i><b style="background-color:' + w[2] + '"></b></span><strong>' + w[0] + '</strong><span>' + w[1] + '</span></div>'; }).join('');
+
+  /* ---- public worlds ---- */
+  var box = document.getElementById('publicList');
+  if (window.supabase) {
+    var s = window.supabase.createClient('https://kkcbmbfxuwzpptsgqjin.supabase.co', 'sb_publishable_mhRZm1xU_qgXjvEZfKuPJA_Y5svfBsX');
+    s.from('agora_cities').select('owner,title,data').eq('public', true).limit(12).then(function (r) {
+      var rows = r.data || [];
+      if (!rows.length) { box.outerHTML = '<p class="empty">Aucun monde public pour l’instant. Le vôtre peut être le premier.</p>'; return; }
+      box.innerHTML = rows.map(function (c) { var t = String(c.title || 'Ville').replace(/[<>&"]/g, ''); var n = (c.data && c.data.parcels || []).length; return '<a class="pworld" href="app.html?ville=' + c.owner + '"><b>' + t + '</b><span>' + n + ' projets</span></a>'; }).join('');
+    });
+  }
 })();
 </script>
 </body>

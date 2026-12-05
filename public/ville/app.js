@@ -160,6 +160,7 @@
       var cls = 'bld' + (pc.status === 'pause' ? ' pause' : '') + (S.fresh[pc.id] ? ' new' : '');
       h += '<button class="' + cls + '" type="button" data-k="' + key(pc.i, pc.j) + '" data-i="' + pc.i + '" data-j="' + pc.j + '" aria-label="' + esc(pc.name) + '" style="left:' + (p.x - 70) + 'px;top:' + (p.y - 150) + 'px;z-index:' + z + '"><img alt="" src="' + src + '" style="' + tintCss(pc.color) + '"></button>';
       h += '<span class="bdot' + (pc.status === 'ouvert' ? '' : ' ring') + '" data-i="' + pc.i + '" data-j="' + pc.j + '" style="left:' + (p.x - 6) + 'px;top:' + (p.y - 138) + 'px;z-index:9000"></span>';
+      if (pc.status !== 'chantier') h += '<span class="sign" data-i="' + pc.i + '" data-j="' + pc.j + '" style="left:' + p.x + 'px;top:' + (p.y + 38) + 'px">' + esc(pc.name) + '</span>';
       if (S.city.favs.indexOf(pc.id) >= 0) h += '<span class="star" data-i="' + pc.i + '" data-j="' + pc.j + '" style="left:' + (p.x + 14) + 'px;top:' + (p.y - 146) + 'px;z-index:9000"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/></svg></span>';
     });
     layer.blds.innerHTML = h;
