@@ -55,6 +55,27 @@ a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .mcta .cta{height:50px;padding:0 22px;font-size:16px;background:#fff;color:#111}
 .mcta .lnk{color:#fff;font-weight:600;font-size:15px}
 @media (prefers-reduced-motion: reduce){video{display:none}}
+.how{background:#f4f4f1;padding:96px 24px}
+.how-in{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:48px}
+.kicker{margin:0;font-family:'Martian Mono',monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5e5e5e}
+.how h2{margin:-32px 0 0;font-family:'Familjen Grotesk',sans-serif;font-weight:600;font-size:clamp(34px,4.5vw,56px);letter-spacing:-.03em;line-height:1.02}
+.how h3{margin:0 0 10px;font-family:'Familjen Grotesk',sans-serif;font-weight:600;font-size:22px}
+.how p{margin:0;font-size:16px;line-height:1.6;color:#3a3a3a}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.steps article,.duo article,.price-block{background:#fff;border-radius:24px;padding:28px}
+.steps .n{display:block;font-family:'Martian Mono',monospace;font-size:12px;color:#5e5e5e;margin-bottom:28px}
+.price-block{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:32px;align-items:center}
+.chart{width:100%;height:auto;font-family:'Martian Mono',monospace;font-size:11px;fill:#3a3a3a}
+.chart .axis{font-size:10px;fill:#5e5e5e}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.plist{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+.pworld{display:flex;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:14px;background:#f4f4f1;color:#111;text-decoration:none}
+.pworld:hover{background:#111;color:#fff}
+.pworld span{font-family:'Martian Mono',monospace;font-size:11px}
+.cta.dark{align-self:flex-start;min-width:320px}
+@media (max-width:900px){.steps{grid-template-columns:1fr 1fr}.price-block,.duo{grid-template-columns:1fr}.how{padding:64px 20px}}
+@media (max-width:560px){.steps{grid-template-columns:1fr}.cta.dark{min-width:0;width:100%}}
+
 </style>
 </head>
 <body>
@@ -73,7 +94,7 @@ a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
       <b>Plan 01 — Le premier shop</b>
       <h2>Tout part d’un shop.</h2>
       <p>Une parcelle, un projet. Vos projets s’entraident.</p>
-      <div class="mcta"><a class="cta" href="app.html">Entrer dans ma ville</a><a class="lnk" href="#infos">En savoir plus</a></div>
+      <div class="mcta"><a class="cta" href="app.html">Entrer dans ma ville</a><a class="lnk" href="#comment">En savoir plus</a></div>
     </div>
   </section>
 
@@ -90,12 +111,48 @@ a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
     <div>
       <div class="ctas">
         <a class="cta" href="app.html">Entrer dans ma ville<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        <a class="sub" href="app.html#nouveau">Lancer un brief</a>
-        <p class="small">Sans carte bancaire pour commencer.</p>
+        <a class="sub" href="#comment">Comment ça marche</a>
+        <p class="small">3 parcelles gratuites pour commencer.</p>
       </div>
       <footer><span>OKEYSHO</span><details><summary style="cursor:pointer">Mentions légales</summary><a href="mentions.html">Ouvrir la page dédiée</a></details></footer>
     </div>
   </aside>
 </div>
+
+<section class="how" id="comment">
+  <div class="how-in">
+    <p class="kicker">Comment ça marche</p>
+    <h2>Une ville, des parcelles, des Wonqs.</h2>
+    <div class="steps">
+      <article><span class="n">01</span><h3>Une parcelle = un projet</h3><p>Vous décrivez votre projet en une phrase. Un chantier apparaît sur l’île, puis le bâtiment ouvre.</p></article>
+      <article><span class="n">02</span><h3>Des Wonqs qui connaissent leur métier</h3><p>Réalisateur, monteur, community manager, graphiste, développeur… Chaque Wonq est déjà formé à son métier, critique, et apprend de vos projets.</p></article>
+      <article><span class="n">03</span><h3>Vos projets travaillent ensemble</h3><p>Reliez deux parcelles : le studio vidéo filme pour la boutique, le studio voix prête ses voix au film.</p></article>
+      <article><span class="n">04</span><h3>Votre IA, ou la nôtre</h3><p>Connectez votre propre IA (ChatGPT, Claude, Gemini, Mistral, Hugging Face…) pour payer au plus juste. Notre IA intégrée, facturée à l’usage en centimes, arrive bientôt.</p></article>
+    </div>
+    <div class="price-block">
+      <div>
+        <h3>Le prix des parcelles</h3>
+        <p>Les 3 premières sont gratuites. Ensuite, chaque nouvelle parcelle coûte 1 $ de plus que la précédente : 1 $, puis 2 $, puis 3 $… Votre ville grandit à votre rythme.</p>
+      </div>
+      <svg class="chart" viewBox="0 0 560 200" role="img" aria-label="Prix des parcelles : 3 gratuites, puis 1 dollar, 2 dollars, 3 dollars et ainsi de suite"><rect x="24" y="162" width="30" height="8" rx="6" fill="#d9d9d4"/><text x="39" y="192" text-anchor="middle">1</text><text x="39" y="154" text-anchor="middle">0 $</text><rect x="68" y="162" width="30" height="8" rx="6" fill="#d9d9d4"/><text x="83" y="192" text-anchor="middle">2</text><text x="83" y="154" text-anchor="middle">0 $</text><rect x="112" y="162" width="30" height="8" rx="6" fill="#d9d9d4"/><text x="127" y="192" text-anchor="middle">3</text><text x="127" y="154" text-anchor="middle">0 $</text><rect x="156" y="154" width="30" height="16" rx="6" fill="#111"/><text x="171" y="192" text-anchor="middle">4</text><text x="171" y="146" text-anchor="middle">1 $</text><rect x="200" y="138" width="30" height="32" rx="6" fill="#111"/><text x="215" y="192" text-anchor="middle">5</text><text x="215" y="130" text-anchor="middle">2 $</text><rect x="244" y="122" width="30" height="48" rx="6" fill="#111"/><text x="259" y="192" text-anchor="middle">6</text><text x="259" y="114" text-anchor="middle">3 $</text><rect x="288" y="106" width="30" height="64" rx="6" fill="#111"/><text x="303" y="192" text-anchor="middle">7</text><text x="303" y="98" text-anchor="middle">4 $</text><rect x="332" y="90" width="30" height="80" rx="6" fill="#111"/><text x="347" y="192" text-anchor="middle">8</text><text x="347" y="82" text-anchor="middle">5 $</text><rect x="376" y="74" width="30" height="96" rx="6" fill="#111"/><text x="391" y="192" text-anchor="middle">9</text><text x="391" y="66" text-anchor="middle">6 $</text><rect x="420" y="58" width="30" height="112" rx="6" fill="#111"/><text x="435" y="192" text-anchor="middle">10</text><text x="435" y="50" text-anchor="middle">7 $</text><rect x="464" y="42" width="30" height="128" rx="6" fill="#111"/><text x="479" y="192" text-anchor="middle">11</text><text x="479" y="34" text-anchor="middle">8 $</text><rect x="508" y="26" width="30" height="144" rx="6" fill="#111"/><text x="523" y="192" text-anchor="middle">12</text><text x="523" y="18" text-anchor="middle">9 $</text><text x="24" y="16" class="axis">Prix de la parcelle n°</text></svg>
+    </div>
+    <div class="duo">
+      <article><h3>Mondes privés et publics</h3><p>Votre ville est privée par défaut. Rendez-la publique pour la montrer : chacun peut la visiter, voir vos projets et ce qu’ils proposent.</p><div id="publicList" class="plist"><p class="muted">Chargement des mondes publics…</p></div></article>
+      <article><h3>Prêter un Wonq</h3><p>Votre monteur vidéo a appris votre style ? Bientôt, vous pourrez le prêter à un autre monde, ou emprunter le Wonq dont vous avez besoin sans en créer un nouveau.</p></article>
+    </div>
+    <a class="cta dark" href="app.html">Entrer dans ma ville<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+(function(){
+  var box=document.getElementById('publicList'); if(!window.supabase){box.innerHTML='';return;}
+  var s=window.supabase.createClient('https://kkcbmbfxuwzpptsgqjin.supabase.co','sb_publishable_mhRZm1xU_qgXjvEZfKuPJA_Y5svfBsX');
+  s.from('agora_cities').select('owner,title,data').eq('public',true).limit(12).then(function(r){
+    var rows=(r.data||[]); if(!rows.length){box.innerHTML='<p class="muted">Aucun monde public pour le moment. Soyez le premier.</p>';return;}
+    box.innerHTML=rows.map(function(c){var n=(c.data&&c.data.parcels||[]).length;var t=String(c.title||'Ville').replace(/[<>&"]/g,'');return '<a class="pworld" href="app.html?ville='+c.owner+'"><b>'+t+'</b><span>'+n+' parcelles</span></a>';}).join('');
+  });
+})();
+</script>
 </body>
 </html>

@@ -12,68 +12,96 @@
 </head>
 <body>
 <div id="app" class="app">
-  <main id="stage" class="stage" aria-label="Ma ville, vue isométrique">
+  <main id="stage" class="stage" aria-label="Ville AGORA, vue isométrique">
     <div id="world" class="world"></div>
+    <div class="edgefog" aria-hidden="true"></div>
 
     <a class="brand" href="./" aria-label="Accueil AGORA">
       <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#111"/><path d="M32 7 C32.8 10.6 34.4 12.2 38 13 C34.4 13.8 32.8 15.4 32 19 C31.2 15.4 29.6 13.8 26 13 C29.6 12.2 31.2 10.6 32 7 Z" fill="#fff"/><rect x="29.5" y="22" width="5" height="5.5" rx="1.5" fill="#fff"/><path d="M17 41 A15 15 0 0 1 47 41 Z" fill="#fff"/><rect x="14" y="43.5" width="36" height="4" rx="2" fill="#fff"/><rect x="11" y="49.5" width="42" height="4" rx="2" fill="#fff"/></svg>
       <span>AGORA</span>
     </a>
+    <p id="viewerNote" class="viewer-note" hidden></p>
 
     <div class="topright">
       <button id="accountBtn" class="chip" type="button"></button>
-      <button id="panelOpen" class="chip chip-dark" type="button" aria-expanded="true" hidden>
-        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Gérer ma ville
+      <button id="panelOpen" class="chip chip-dark" type="button" hidden>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Gérer</span>
       </button>
     </div>
 
+    <div id="pointsPop" class="pop" hidden></div>
+    <div id="hirePop" class="pop pop-wide" hidden></div>
+
     <nav class="dock" aria-label="Outils de la ville">
-      <button id="zoomOut" class="dock-btn" type="button" aria-label="Dézoomer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M8 11h6"/></svg></button>
-      <button id="zoomIn" class="dock-btn" type="button" aria-label="Zoomer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M8 11h6M11 8v6"/></svg></button>
-      <button id="recenter" class="dock-btn" type="button" aria-label="Recentrer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></button>
+      <button id="zoomOut" class="dock-btn" type="button" aria-label="Dézoomer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+      <button id="zoomIn" class="dock-btn" type="button" aria-label="Zoomer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
       <span class="dock-sep" aria-hidden="true"></span>
-      <button id="dockNew" class="dock-main" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nouveau projet</span></button>
-      <button id="dockPerson" class="dock-btn dock-wide" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-3.8 3.8-5.5 7-5.5s6 1.7 7 5.5"/></svg><span>Habitant</span></button>
+      <button id="dockPoints" class="dock-btn dock-label" type="button" aria-haspopup="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Points</span></button>
+      <button id="dockHire" class="dock-btn dock-label" type="button" aria-haspopup="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c1-3.8 3.5-5.5 6.5-5.5 1.6 0 3 .4 4.2 1.3M18 14v6M15 17h6"/></svg><span>Wonq</span></button>
+      <button id="dockNew" class="dock-main" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="long">Nouveau projet</span><span class="short">Nouveau</span></button>
     </nav>
-    <p class="hint">Glissez pour vous déplacer · molette ou pincement pour zoomer</p>
   </main>
 
   <aside id="panel" class="panel" aria-label="Gestion de la ville">
     <header class="panel-head">
-      <div>
-        <h1>Ma ville</h1>
-        <p id="stats" class="mono muted"></p>
+      <div class="head-main">
+        <div class="title-row">
+          <h1 id="cityTitle"></h1>
+          <button id="editCity" class="icon-btn sm" type="button" aria-label="Modifier le nom et la description"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+        </div>
+        <p id="cityDesc" class="city-desc"></p>
+        <div class="head-meta">
+          <span id="stats" class="mono muted"></span>
+          <span id="visBadge" class="vis"></span>
+        </div>
       </div>
-      <button id="panelClose" class="icon-btn" type="button" aria-label="Fermer le panneau"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button id="panelClose" class="icon-btn" type="button" aria-label="Fermer le panneau"><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </header>
     <section id="context" class="panel-sec"></section>
     <section class="panel-sec">
-      <h2 class="sec-title"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg>Mes parcelles</h2>
+      <h2 class="sec-title"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg>Parcelles</h2>
       <div id="rows" class="rows"></div>
     </section>
-    <section id="peopleSec" class="panel-sec">
-      <h2 class="sec-title"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5M15 15.2c2.6-.3 4.8 1 5.6 4"/></svg>Habitants</h2>
-      <p id="peopleList" class="people-list"></p>
+    <section class="panel-sec">
+      <h2 class="sec-title"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5M15 15.2c2.6-.3 4.8 1 5.6 4"/></svg>Wonqs</h2>
+      <p class="note">Glissez un Wonq sur une parcelle pour l’y faire travailler.</p>
+      <div id="people" class="people"></div>
     </section>
+    <section id="aiSec" class="panel-sec"></section>
     <footer class="panel-foot">
-      <span class="mono">OKEYSHO</span>
+      <span class="foot-brand"><svg width="18" height="18" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#111"/><path d="M17 41 A15 15 0 0 1 47 41 Z" fill="#fff"/><rect x="14" y="43.5" width="36" height="4" rx="2" fill="#fff"/></svg>OKEYSHO</span>
       <details><summary>Mentions légales</summary><a href="mentions.html">Ouvrir la page dédiée</a></details>
     </footer>
     <p id="live" class="sr" role="status" aria-live="polite"></p>
   </aside>
 
   <dialog id="authDlg" class="dlg">
-    <form id="authForm" method="dialog">
-      <h2>Mon compte</h2>
-      <p class="muted">Votre ville est sauvegardée sur votre compte. Les 3 premières parcelles sont offertes.</p>
-      <label>E-mail<input id="authEmail" type="email" required autocomplete="email"></label>
-      <label>Mot de passe<input id="authPass" type="password" required minlength="8" autocomplete="current-password"></label>
-      <p id="authMsg" class="msg" role="alert"></p>
-      <div class="row">
-        <button id="authLogin" class="btn-primary" type="submit" value="login">Se connecter</button>
-        <button id="authSignup" class="btn-ghost" type="submit" value="signup">Créer un compte</button>
+    <form id="authForm">
+      <h2>Mon compte AGORA</h2>
+      <div class="seg" role="tablist" aria-label="Type de compte">
+        <button id="tabLogin" type="button" role="tab" aria-selected="true">J’ai déjà un compte</button>
+        <button id="tabSignup" type="button" role="tab" aria-selected="false">Je m’inscris</button>
       </div>
+      <p id="authLead" class="muted">Connectez-vous pour retrouver votre ville.</p>
+      <label>E-mail<input id="authEmail" type="email" required autocomplete="email"></label>
+      <label>Mot de passe<input id="authPass" type="password" required minlength="8" autocomplete="current-password"><span class="hintline">8 caractères minimum</span></label>
+      <p id="authMsg" class="msg" role="alert"></p>
+      <button id="authSubmit" class="btn-primary wide" type="submit"><span class="spin" aria-hidden="true"></span><span class="lbl">Se connecter</span></button>
       <button class="link" type="button" id="authCancel">Plus tard</button>
+    </form>
+  </dialog>
+
+  <dialog id="cityDlg" class="dlg">
+    <form id="cityForm">
+      <h2>Ma ville</h2>
+      <label>Nom de la ville<input id="cName" maxlength="60" required></label>
+      <label>Description<textarea id="cDesc" maxlength="400" rows="4"></textarea></label>
+      <fieldset class="radio">
+        <legend>Visibilité</legend>
+        <label><input type="radio" name="vis" value="private"> Privée, visible par moi seul</label>
+        <label><input type="radio" name="vis" value="public"> Publique, visible dans les mondes publics</label>
+      </fieldset>
+      <div class="row2"><button class="btn-ghost" type="button" id="cityCancel">Annuler</button><button class="btn-primary" type="submit">Enregistrer</button></div>
     </form>
   </dialog>
 </div>

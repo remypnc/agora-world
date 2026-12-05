@@ -1,27 +1,40 @@
-/* AGORA — Ma ville. Vanilla JS, Supabase pour les comptes, Stripe Payment Links pour les parcelles payantes. */
+/* AGORA — Ma ville (v2). Vanilla JS. Comptes Supabase, paiements Stripe, agents via l'Edge Function agora-agent. */
 (function () {
   'use strict';
 
   var SUPA_URL = 'https://kkcbmbfxuwzpptsgqjin.supabase.co';
   var SUPA_KEY = 'sb_publishable_mhRZm1xU_qgXjvEZfKuPJA_Y5svfBsX';
-  // Parcelle de rang k (k >= 4) : k - 3 dollars. Un lien de paiement par montant.
   var PAY_LINKS = {
-    1: 'https://buy.stripe.com/fZu5kv9dXgCV0Xc4z19fW02',
-    2: 'https://buy.stripe.com/eVq9ALbm50DXfS6d5x9fW03',
-    3: 'https://buy.stripe.com/cNi6ozcq95Yh49o3uX9fW04',
-    4: 'https://buy.stripe.com/aFa28j2Pz72l8pEe9B9fW05',
+    1: 'https://buy.stripe.com/fZu5kv9dXgCV0Xc4z19fW02', 2: 'https://buy.stripe.com/eVq9ALbm50DXfS6d5x9fW03',
+    3: 'https://buy.stripe.com/cNi6ozcq95Yh49o3uX9fW04', 4: 'https://buy.stripe.com/aFa28j2Pz72l8pEe9B9fW05',
     5: 'https://buy.stripe.com/fZu8wH89T86p35k5D59fW06'
   };
-  var FREE = 3;
-  var A = 'assets/';
+  var FREE = 3, A = 'assets/';
   var SRC = {
     ground: A + 'tile-ground.webp', road: A + 'tile-road.webp', ghost: A + 'plot-ghost.webp',
     shop: A + 'city-shop.webp', chantier: A + 'city-chantier.webp', dome: A + 'city-dome.webp',
     tower: A + 'city-tower.webp', atelier: A + 'city-atelier.webp', studio: A + 'city-studio.webp', kiosk: A + 'city-kiosk.webp'
   };
   var KINDS = ['dome', 'studio', 'atelier', 'tower', 'kiosk', 'shop'];
-  var BUD = [A + 'buddy-0.webp', A + 'buddy-1.webp', A + 'buddy-2.webp', A + 'buddy-3.webp'];
-  var NAMES = ['Lou', 'Sam', 'Noa', 'Eli', 'Tim', 'Ana', 'Kai', 'Mia', 'Rio', 'Zoé'];
+  var PASTEL = ['#F4B6C2', '#B5D8EB', '#C9E4C5', '#FFE3A3', '#D7C6F0', '#FFCBA4', '#BDE3DC', '#F2C4DE'];
+  var TINTS = [null, '#F4B6C2', '#B5D8EB', '#C9E4C5', '#FFE3A3', '#D7C6F0', '#FFCBA4'];
+  var NAMES = ['Lou', 'Sam', 'Noa', 'Eli', 'Tim', 'Ana', 'Kai', 'Mia', 'Rio', 'Zoé', 'Léo', 'Ines', 'Yan', 'Ava', 'Hugo', 'Lina', 'Nils', 'Jade'];
+  var ROLES = [
+    ['chefprojet', 'Chef de projet', 'Découpe le projet et répartit le travail.'],
+    ['realisateur', 'Réalisateur', 'Écrit et découpe films, pubs et vidéos courtes.'],
+    ['monteur', 'Monteur vidéo', 'Monte, rythme et finalise les vidéos.'],
+    ['motion', 'Motion designer', 'Anime logos, interfaces et typographies.'],
+    ['son', 'Sound designer', 'Identité sonore, voix et musiques.'],
+    ['community', 'Community manager', 'Calendrier, posts et croissance de l’audience.'],
+    ['graphiste', 'Graphiste', 'Identités, logos, affiches et visuels.'],
+    ['dev', 'Développeur', 'Sites, applis et automatisations.'],
+    ['copy', 'Copywriter', 'Textes qui vendent : pages, pubs, e-mails.'],
+    ['analyste', 'Analyste marché', 'Concurrence, demande et prix.'],
+    ['prospection', 'Commercial', 'Trouve des clients et prépare les appels.'],
+    ['ux', 'Designer UX/UI', 'Parcours simples et interfaces claires.']
+  ];
+  var ROLE = {}; ROLES.forEach(function (r) { ROLE[r[0]] = r; });
+  var PROVIDERS = [['openai', 'OpenAI (ChatGPT)'], ['anthropic', 'Anthropic (Claude)'], ['gemini', 'Google Gemini'], ['mistral', 'Mistral'], ['openrouter', 'OpenRouter'], ['huggingface', 'Hugging Face'], ['deepseek', 'DeepSeek']];
 
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var supa = window.supabase ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
@@ -29,50 +42,57 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var key = function (i, j) { return i + ',' + j; };
   var pos = function (x, y) { return { x: (x - y) * 106.066, y: (x + y) * 56.945 }; };
+  var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+  var viewerId = new URLSearchParams(location.search).get('ville');
 
-  /* ---------- state ---------- */
-  var S = {
-    city: null, user: null, admin: false, credits: 0,
-    selected: null, hover: null, mode: 'idle', movingId: null,
-    pan: { x: 0, y: 10 }, zoom: 1, people: [], fresh: {}
-  };
+  var S = { city: null, user: null, admin: false, credits: 0, readOnly: !!viewerId, selected: null, selRes: null, hover: null, mode: 'idle', movingId: null, pan: { x: 0, y: 10 }, zoom: 1, people: [], fresh: {}, providers: [], works: {} };
 
+  /* ---------- data ---------- */
+  function newResident(roleId, n) {
+    var r = ROLE[roleId] || ROLES[0];
+    return { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: NAMES[n % NAMES.length], roleId: r[0], role: r[1], color: PASTEL[n % PASTEL.length], parcel: null };
+  }
   function starter() {
-    return {
-      v: 1, nextId: 2,
-      island: [key(0, 0), key(1, 0), key(0, 1), key(1, 1)], roads: [],
-      parcels: [{ id: 1, i: 0, j: 0, name: 'Ma boutique', brief: 'Vendre en ligne les premiers produits.', kind: 'shop', status: 'ouvert', links: [] }],
-      residents: [{ name: 'Lou', v: 0 }, { name: 'Sam', v: 1 }, { name: 'Noa', v: 3 }]
-    };
+    var c = { v: 2, name: 'Ma ville', description: '', nextId: 2, island: [key(0, 0), key(1, 0), key(0, 1), key(1, 1)], roads: [], favs: [],
+      parcels: [{ id: 1, i: 0, j: 0, name: 'Ma boutique', brief: 'Vendre en ligne les premiers produits.', kind: 'shop', status: 'ouvert', links: [], color: null, url: '', revenue: 0 }], residents: [] };
+    c.residents = [newResident('chefprojet', 0), newResident('community', 1), newResident('graphiste', 2)];
+    c.residents[0].parcel = 1;
+    return c;
+  }
+  function migrate(c) {
+    c.v = 2; c.name = c.name || 'Ma ville'; c.description = c.description || ''; c.favs = c.favs || [];
+    c.parcels.forEach(function (p) { p.links = p.links || []; if (p.revenue == null) p.revenue = 0; if (p.url == null) p.url = ''; });
+    c.residents = (c.residents || []).map(function (r, n) {
+      if (r.id) return r;
+      var x = newResident('chefprojet', n); x.name = r.name || x.name; return x;
+    });
+    return c;
   }
   function sets() { return { island: new Set(S.city.island), roads: new Set(S.city.roads) }; }
   function parcelAt(k) { return S.city.parcels.find(function (p) { return key(p.i, p.j) === k; }); }
   function byId(id) { return S.city.parcels.find(function (p) { return p.id === id; }); }
+  function resById(id) { return S.city.residents.find(function (r) { return r.id === id; }); }
   function rank() { return S.city.parcels.length + 1; }
   function priceOf(k) { return (S.admin || k <= FREE) ? 0 : k - FREE; }
+  function priceText(k) { var p = priceOf(k); return p ? p + ' $' : 'gratuite'; }
   function canBuild() { return S.admin || S.city.parcels.length < FREE + S.credits; }
 
-  /* ---------- persistence ---------- */
   var saveT = null;
   function save() {
+    if (S.readOnly) return;
     try { localStorage.setItem('agora-city', JSON.stringify(S.city)); } catch (e) {}
     if (!S.user || !supa) return;
     clearTimeout(saveT);
     saveT = setTimeout(function () {
-      supa.from('agora_cities').upsert({ owner: S.user.id, data: S.city }).then(function (r) {
-        if (r.error) say('Sauvegarde impossible : ' + r.error.message);
-      });
+      supa.from('agora_cities').upsert({ owner: S.user.id, data: S.city, title: S.city.name, public: !!S.city.public }).then(function (r) { if (r.error) say('Sauvegarde impossible : ' + r.error.message); });
     }, 600);
   }
-  function loadLocal() {
-    try { var c = JSON.parse(localStorage.getItem('agora-city')); if (c && c.parcels && c.parcels.length) return c; } catch (e) {}
-    return null;
-  }
+  function loadLocal() { try { var c = JSON.parse(localStorage.getItem('agora-city')); if (c && c.parcels && c.parcels.length) return migrate(c); } catch (e) {} return null; }
 
-  /* ---------- geometry helpers ---------- */
+  /* ---------- geometry ---------- */
   function grow(island, i, j) { for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) island.add(key(i + a, j + b)); }
   function route(i, j, selfId) {
-    var g = sets(); var occ = new Set();
+    var g = sets(), occ = new Set();
     S.city.parcels.forEach(function (p) { if (p.id !== selfId) occ.add(key(p.i, p.j)); });
     if (!occ.size) return;
     var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -88,74 +108,79 @@
     S.city.roads = Array.from(g.roads);
   }
 
-  /* ---------- rendering ---------- */
-  var world = $('world'), stage = $('stage');
-  var layer = {};
-  ['tiles', 'links', 'hits', 'fx', 'blds', 'people', 'top'].forEach(function (n) {
-    var d = document.createElement('div'); d.className = 'layer-' + n; world.appendChild(d); layer[n] = d;
-  });
-  function applyView() { world.style.transform = 'translate(' + S.pan.x + 'px,' + S.pan.y + 'px) scale(' + S.zoom + ')'; }
+  /* ---------- view ---------- */
+  var world = $('world'), stage = $('stage'), layer = {};
+  ['tiles', 'links', 'hits', 'fx', 'blds', 'people', 'top'].forEach(function (n) { var d = document.createElement('div'); world.appendChild(d); layer[n] = d; });
+  function viewCenter() { var x = -S.pan.x / S.zoom, y = -S.pan.y / S.zoom; var u = x / 106.066, v = y / 56.945; return { i: (u + v) / 2, j: (v - u) / 2 }; }
+  var lastFocus = null;
+  function applyView(glide) {
+    world.classList.toggle('glide', !!glide);
+    world.style.transform = 'translate(' + S.pan.x + 'px,' + S.pan.y + 'px) scale(' + S.zoom + ')';
+    var c = viewCenter(), f = Math.round(c.i) + ',' + Math.round(c.j) + ',' + Math.round(S.zoom * 4);
+    if (f !== lastFocus) { lastFocus = f; focusPass(); }
+  }
+  function focusR() { return Math.max(2, Math.round(2.2 / S.zoom)); }
+  function focusPass() {
+    var c = viewCenter(), R = focusR(), cull = R + 6;
+    world.querySelectorAll('[data-i]').forEach(function (el) {
+      var d = Math.max(Math.abs(+el.dataset.i - c.i), Math.abs(+el.dataset.j - c.j));
+      el.style.display = d > cull ? 'none' : '';
+      el.classList.toggle('far', d > R + 0.5);
+    });
+  }
+  function teleport(i, j) { var p = pos(i, j); S.pan = { x: -p.x * S.zoom, y: -p.y * S.zoom + 60 }; applyView(true); }
 
+  function tintCss(c) { if (!c) return ''; var h = { '#F4B6C2': 330, '#B5D8EB': 200, '#C9E4C5': 105, '#FFE3A3': 45, '#D7C6F0': 265, '#FFCBA4': 25 }[c]; return 'filter:sepia(.55) saturate(2.2) hue-rotate(' + ((h || 0) - 40) + 'deg) brightness(1.02);'; }
   function render() {
     var g = sets();
-    var cells = Array.from(g.island).map(function (k) { var a = k.split(',').map(Number); return { k: k, i: a[0], j: a[1] }; })
-      .sort(function (a, b) { return (a.i + a.j) - (b.i + b.j); });
+    var cells = Array.from(g.island).map(function (k) { var a = k.split(',').map(Number); return { k: k, i: a[0], j: a[1] }; }).sort(function (a, b) { return (a.i + a.j) - (b.i + b.j); });
     var h = '';
-    cells.forEach(function (c) {
-      var p = pos(c.i, c.j);
-      h += '<img class="tile" alt="" src="' + (g.roads.has(c.k) ? SRC.road : SRC.ground) + '" style="left:' + (p.x - 120) + 'px;top:' + (p.y - 95) + 'px;width:240px;height:190px;z-index:' + (c.i + c.j + 100) + '">';
-    });
+    cells.forEach(function (c) { var p = pos(c.i, c.j); h += '<img class="tile" data-i="' + c.i + '" data-j="' + c.j + '" alt="" src="' + (g.roads.has(c.k) ? SRC.road : SRC.ground) + '" style="left:' + (p.x - 120) + 'px;top:' + (p.y - 95) + 'px;width:240px;height:190px;z-index:' + (c.i + c.j + 100) + '">'; });
     layer.tiles.innerHTML = h;
-
     h = '';
-    cells.forEach(function (c) {
+    if (!S.readOnly) cells.forEach(function (c) {
       if (parcelAt(c.k) || g.roads.has(c.k)) return;
       var p = pos(c.i, c.j);
-      h += '<button class="hit" type="button" data-k="' + c.k + '" aria-label="Case libre : créer la parcelle ' + rank() + '" style="left:' + (p.x - 106) + 'px;top:' + (p.y - 57) + 'px;z-index:200"></button>';
+      h += '<button class="hit" type="button" data-k="' + c.k + '" data-i="' + c.i + '" data-j="' + c.j + '" aria-label="Case libre : créer la parcelle ' + rank() + '" style="left:' + (p.x - 106) + 'px;top:' + (p.y - 57) + 'px;z-index:200"></button>';
     });
     layer.hits.innerHTML = h;
-
     h = '';
     S.city.parcels.forEach(function (pc) {
       (pc.links || []).forEach(function (lid) {
         var o = byId(lid); if (!o) return;
         var a = pos(pc.i, pc.j), b = pos(o.i, o.j), dx = b.x - a.x, dy = b.y - a.y;
-        h += '<span class="link-line" style="left:' + a.x + 'px;top:' + a.y + 'px;width:' + Math.hypot(dx, dy) + 'px;transform:rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI) + 'deg);z-index:205"></span>';
+        h += '<span class="link-line" data-i="' + pc.i + '" data-j="' + pc.j + '" style="left:' + a.x + 'px;top:' + a.y + 'px;width:' + Math.hypot(dx, dy) + 'px;transform:rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI) + 'deg);z-index:205"></span>';
       });
     });
     layer.links.innerHTML = h;
-
     h = '';
     S.city.parcels.slice().sort(function (a, b) { return (a.i + a.j) - (b.i + b.j); }).forEach(function (pc) {
       var p = pos(pc.i, pc.j), z = 300 + (pc.i + pc.j + 60) * 4;
       var src = pc.status === 'chantier' ? SRC.chantier : SRC[pc.kind] || SRC.dome;
       var cls = 'bld' + (pc.status === 'pause' ? ' pause' : '') + (S.fresh[pc.id] ? ' new' : '');
-      h += '<button class="' + cls + '" type="button" data-k="' + key(pc.i, pc.j) + '" aria-label="' + esc(pc.name) + '" style="left:' + (p.x - 70) + 'px;top:' + (p.y - 150) + 'px;z-index:' + z + '"><img alt="" src="' + src + '"></button>';
-      h += '<span class="bdot' + (pc.status === 'ouvert' ? '' : ' ring') + '" style="left:' + (p.x - 6) + 'px;top:' + (p.y - 138) + 'px;z-index:9000"></span>';
+      h += '<button class="' + cls + '" type="button" data-k="' + key(pc.i, pc.j) + '" data-i="' + pc.i + '" data-j="' + pc.j + '" aria-label="' + esc(pc.name) + '" style="left:' + (p.x - 70) + 'px;top:' + (p.y - 150) + 'px;z-index:' + z + '"><img alt="" src="' + src + '" style="' + tintCss(pc.color) + '"></button>';
+      h += '<span class="bdot' + (pc.status === 'ouvert' ? '' : ' ring') + '" data-i="' + pc.i + '" data-j="' + pc.j + '" style="left:' + (p.x - 6) + 'px;top:' + (p.y - 138) + 'px;z-index:9000"></span>';
+      if (S.city.favs.indexOf(pc.id) >= 0) h += '<span class="star" data-i="' + pc.i + '" data-j="' + pc.j + '" style="left:' + (p.x + 14) + 'px;top:' + (p.y - 146) + 'px;z-index:9000"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/></svg></span>';
     });
     layer.blds.innerHTML = h;
     S.fresh = {};
-    renderFx();
-    renderPanel();
+    lastFocus = null; applyView();
+    renderFx(); renderPanel();
   }
-
   function renderFx() {
-    var h = '', g = sets();
+    var h = '', top = '', g = sets();
     if (S.selected) h += diamond(S.selected, 'solid');
-    var hov = S.hover;
-    var hovP = hov && parcelAt(hov);
+    var hov = S.hover, hovP = hov && parcelAt(hov);
     if (hov && hov !== S.selected) h += diamond(hov, hovP ? 'solid' : 'dash');
-    var gk = S.mode === 'move' ? null : (hov && !hovP && !g.roads.has(hov) ? hov : (S.selected && !parcelAt(S.selected) ? S.selected : null));
-    var top = '';
+    var gk = S.readOnly || S.mode === 'move' ? null : (hov && !hovP && !g.roads.has(hov) ? hov : (S.selected && !parcelAt(S.selected) ? S.selected : null));
     if (gk) {
-      var a = gk.split(',').map(Number), p = pos(a[0], a[1]), k = rank(), pr = priceOf(k);
+      var a = gk.split(',').map(Number), p = pos(a[0], a[1]), k = rank();
       h += '<img class="ghost" alt="" src="' + SRC.ghost + '" style="left:' + (p.x - 120) + 'px;top:' + (p.y - 113) + 'px;width:240px;height:190px;z-index:250">';
-      top += '<div class="plus" style="left:' + p.x + 'px;top:' + (p.y - 132) + 'px"><button type="button" data-plus="' + gk + '" aria-label="Créer un projet ici"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span>' + (pr ? 'Parcelle ' + k + ' · ' + pr + ' $' : 'Parcelle ' + k + ' · offerte') + '</span></div>';
+      top += '<div class="plus" style="left:' + p.x + 'px;top:' + (p.y - 132) + 'px"><button type="button" data-plus="' + gk + '" aria-label="Créer un projet ici"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span>Parcelle ' + k + ' · ' + priceText(k) + '</span></div>';
     }
     if (hovP) { var q = pos(hovP.i, hovP.j); top += '<span class="tag" style="left:' + q.x + 'px;top:' + (q.y - 214) + 'px">' + esc(hovP.name) + '</span>'; }
     if (S.mode === 'move' && hov && !hovP) { var m = hov.split(',').map(Number), mp = pos(m[0], m[1]); top += '<span class="tag" style="left:' + mp.x + 'px;top:' + (mp.y - 96) + 'px">Déplacer ici</span>'; }
-    layer.fx.innerHTML = h;
-    layer.top.innerHTML = top;
+    layer.fx.innerHTML = h; layer.top.innerHTML = top;
   }
   function diamond(k, style) {
     var a = k.split(',').map(Number), p = pos(a[0], a[1]);
@@ -163,135 +188,203 @@
   }
 
   /* ---------- panel ---------- */
-  var ICO = {
+  var I = {
     pin: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
     link: '<svg class="ico" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
     move: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',
-    user: '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-3.8 3.8-5.5 7-5.5s6 1.7 7 5.5"/></svg>',
     build: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg>',
     card: '<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>',
-    spark: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 3c.6 4 2 5.4 6 6-4 .6-5.4 2-6 6-.6-4-2-5.4-6-6 4-.6 5.4-2 6-6z"/></svg>'
+    send: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg>',
+    copy: '<svg class="ico" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+    trash: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+    ext: '<svg class="ico" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+    key: '<svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>'
   };
+  function avatar(color) { return '<span class="avatar" style="background:' + color + '"><i></i><b></b></span>'; }
   function renderPanel() {
-    var c = S.city, k = rank(), pr = priceOf(k);
-    $('stats').textContent = c.parcels.length + (c.parcels.length > 1 ? ' parcelles' : ' parcelle') + ' · ' + c.residents.length + ' habitants · ' + c.roads.length + (c.roads.length > 1 ? ' routes' : ' route');
-    var sel = S.selected && parcelAt(S.selected), h = '';
+    var c = S.city, k = rank();
+    $('cityTitle').textContent = c.name || 'Ma ville';
+    $('cityDesc').textContent = c.description || (S.readOnly ? '' : 'Ajoutez une description pour présenter votre ville.');
+    $('cityDesc').classList.toggle('muted', !c.description);
+    $('editCity').hidden = S.readOnly;
+    $('stats').textContent = c.parcels.length + (c.parcels.length > 1 ? ' parcelles' : ' parcelle') + ' · ' + c.residents.length + ' Wonqs';
+    $('visBadge').textContent = c.public ? 'Publique' : 'Privée';
+    var sel = S.selected && parcelAt(S.selected), res = S.selRes && resById(S.selRes), h = '';
     if (S.mode === 'move') {
       var mv = byId(S.movingId);
-      h = '<div class="ctx-head"><h2>Déplacer « ' + esc(mv && mv.name) + ' »</h2></div><p class="ctx-text">Cliquez sur une case libre de l’île. Les habitants traceront une nouvelle route.</p><div class="btn-row"><button class="btn-ghost" type="button" data-act="cancelMove">Annuler</button></div>';
+      h = '<div class="ctx-head"><h2>Déplacer « ' + esc(mv && mv.name) + ' »</h2></div><p class="ctx-text">Cliquez sur une case libre de l’île. Les Wonqs traceront une nouvelle route.</p><button class="btn-ghost" type="button" data-act="cancelMove">Annuler</button>';
+    } else if (res) {
+      var at = res.parcel && byId(res.parcel);
+      h = '<div class="ctx-head"><div style="display:flex;gap:12px;align-items:center">' + avatar(res.color) + '<div><h2>' + esc(res.name) + '</h2><p class="mono muted" style="margin:4px 0 0">' + esc(res.role) + '</p></div></div><button class="icon-btn sm" type="button" data-act="closeRes" aria-label="Fermer">×</button></div>' +
+        '<p class="ctx-text">' + esc((ROLE[res.roleId] || [0, 0, 'Spécialiste de la ville.'])[2]) + '</p>' +
+        '<p class="note">' + (at ? 'Travaille à « ' + esc(at.name) + ' ».' : 'Libre : discute avec les autres Wonqs en attendant une mission.') + '</p>' +
+        (S.readOnly ? '' :
+        '<label class="field">Nom<input id="rName" maxlength="30" value="' + esc(res.name) + '"></label>' +
+        '<label class="field">Travaille à<select id="rParcel"><option value="">Libre</option>' + c.parcels.map(function (p) { return '<option value="' + p.id + '"' + (p.id === res.parcel ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></label>' +
+        '<div class="field">Couleur<div class="swatches">' + PASTEL.map(function (col) { return '<button type="button" class="sw" data-rcolor="' + col + '" aria-label="Couleur" aria-pressed="' + (col === res.color) + '" style="background:' + col + '"></button>'; }).join('') + '</div></div>' +
+        '<div class="grid2"><button class="btn-ghost" type="button" data-act="cloneRes">' + I.copy + 'Dupliquer</button><button class="btn-ghost danger" type="button" data-act="delRes">' + I.trash + 'Retirer</button></div>');
     } else if (sel) {
       var links = (sel.links || []).map(function (id) { var o = byId(id); return o ? esc(o.name) : ''; }).filter(Boolean);
-      var opts = c.parcels.filter(function (p) { return p.id !== sel.id && (sel.links || []).indexOf(p.id) < 0; });
+      var crew = c.residents.filter(function (r) { return r.parcel === sel.id; });
+      var fav = c.favs.indexOf(sel.id) >= 0;
       h = '<div class="ctx-head"><div><h2>' + esc(sel.name) + '</h2><p class="mono muted" style="margin:6px 0 0">Parcelle ' + (c.parcels.indexOf(sel) + 1) + '</p></div><span class="status">' + (sel.status === 'ouvert' ? 'Ouverte' : sel.status === 'pause' ? 'En pause' : 'Chantier') + '</span></div>' +
-        '<p class="ctx-text">' + esc(sel.brief) + '</p>' +
-        '<p class="note">' + (links.length ? 'Travaille avec : ' + links.join(', ') : 'Ne travaille encore avec aucune parcelle.') + '</p>' +
-        '<div class="btn-row"><button class="btn-ghost" type="button" data-act="person">' + ICO.user + 'Installer un habitant</button><button class="btn-ghost" type="button" data-act="move">' + ICO.move + 'Déplacer</button></div>' +
-        (opts.length ? '<label class="field">Relier à une autre parcelle<select id="linkSel"><option value="">Choisir une parcelle</option>' + opts.map(function (o) { return '<option value="' + o.id + '">' + esc(o.name) + '</option>'; }).join('') + '</select></label><button class="btn-ghost" type="button" data-act="link">' + ICO.link + 'Relier</button>' : '');
-    } else if (S.selected) {
-      var needPay = !canBuild();
-      h = '<div class="ctx-head"><h2>Nouveau projet</h2><span class="price">' + (pr ? 'Parcelle ' + k + ' · ' + pr + ' $' : 'Parcelle ' + k + ' · offerte') + '</span></div>' +
+        '<div class="kv"><div><small>Ventes</small><b>' + (sel.revenue || 0) + ' $</b></div><div><small>Équipe</small><b>' + crew.length + '</b></div><div><small>Liens</small><b>' + links.length + '</b></div></div>' +
+        (sel.url ? '<a class="btn-ghost" href="' + esc(sel.url) + '" target="_blank" rel="noopener">' + I.ext + 'Voir ce qu’elle propose</a>' : '') +
+        (S.readOnly ? '<p class="ctx-text">' + esc(sel.brief) + '</p>' :
+        '<label class="field">Nom du projet<input id="pName" maxlength="60" value="' + esc(sel.name) + '"></label>' +
+        '<label class="field">Ce qu’elle fait<textarea id="pBrief" maxlength="600">' + esc(sel.brief) + '</textarea></label>' +
+        '<label class="field">Lien du site ou de l’appli<input id="pUrl" type="url" maxlength="300" placeholder="https://" value="' + esc(sel.url || '') + '"></label>' +
+        '<div class="field">Couleur du bâtiment<div class="swatches">' + TINTS.map(function (col) { return '<button type="button" class="sw" data-pcolor="' + (col || '') + '" aria-label="' + (col ? 'Couleur' : 'Argile blanche') + '" aria-pressed="' + ((col || null) === (sel.color || null)) + '" style="background:' + (col || '#f2f2ef') + '"></button>'; }).join('') + '</div></div>' +
+        '<div class="grid2"><button class="btn-ghost" type="button" data-act="fav">' + I.pin + (fav ? 'Retirer le point' : 'Ajouter un point') + '</button><button class="btn-ghost" type="button" data-act="move">' + I.move + 'Déplacer</button></div>' +
+        linkPicker(sel) + agentBox(sel, crew));
+    } else if (S.selected && !S.readOnly) {
+      var need = !canBuild(), pr = priceOf(k);
+      h = '<div class="ctx-head"><h2>Nouveau projet</h2><span class="price">Parcelle ' + k + ' · ' + priceText(k) + '</span></div>' +
         '<label class="field">Nom du projet<input id="fName" maxlength="60" placeholder="Projet ' + k + '"></label>' +
-        '<label class="field">Brief, ce que la parcelle doit faire<textarea id="fBrief" maxlength="600" placeholder="Ex. faire des vidéos courtes pour ma boutique"></textarea></label>' +
+        '<label class="field">Ce que la parcelle doit faire<textarea id="fBrief" maxlength="600" placeholder="Ex. faire des vidéos courtes pour ma boutique"></textarea></label>' +
         (c.parcels.length ? '<label class="field">Travaille avec<select id="fLink"><option value="">Aucune parcelle pour l’instant</option>' + c.parcels.map(function (o) { return '<option value="' + o.id + '">' + esc(o.name) + '</option>'; }).join('') + '</select></label>' : '') +
-        '<button class="btn-primary" type="button" data-act="build">' + (needPay ? ICO.card + 'Payer ' + pr + ' $ et construire' : ICO.build + (S.admin && k > FREE ? 'Construire (admin)' : 'Construire, offerte')) + '</button>' +
-        '<p class="note">Les 3 premières parcelles sont offertes, puis chacune coûte 1 $ de plus que la précédente.</p>';
+        '<button class="btn-primary" type="button" data-act="build">' + (need ? I.card + 'Payer ' + pr + ' $ et construire' : I.build + 'Construire (' + (S.admin && k > FREE ? 'admin' : 'gratuit') + ')') + '</button>' +
+        '<p class="note">Les 3 premières parcelles sont gratuites, puis chacune coûte 1 $ de plus que la précédente.</p>';
     } else {
-      h = '<h2 class="sec-title">' + ICO.spark + 'Bienvenue</h2><p class="ctx-text">Survolez l’île : une parcelle flotte au-dessus de chaque case libre. Cliquez sur le bouton + pour y lancer un nouveau projet.</p>' +
-        (S.admin ? '<button class="btn-ghost" type="button" data-act="import">' + ICO.build + 'Importer notre AGORA</button>' : '');
+      h = S.readOnly ? '<p class="ctx-text">Cliquez sur un bâtiment pour voir le projet.</p>' : '<p class="ctx-text">Survolez une case libre puis cliquez sur + pour créer un projet. Cliquez sur un bâtiment pour le gérer.</p>';
     }
     $('context').innerHTML = h;
 
     $('rows').innerHTML = c.parcels.map(function (p, idx) {
-      var cur = key(p.i, p.j) === S.selected;
-      return '<button class="row-btn" type="button" data-row="' + key(p.i, p.j) + '" aria-current="' + cur + '"><span class="dot' + (p.status === 'ouvert' ? '' : p.status === 'pause' ? ' pause' : ' ring') + '"></span><span class="row-main"><b>' + esc(p.name) + '</b><span>' + esc(p.brief) + '</span></span><span class="status">' + (idx + 1) + '</span></button>';
+      var fav = c.favs.indexOf(p.id) >= 0;
+      return '<button class="row-btn" type="button" data-row="' + key(p.i, p.j) + '" aria-current="' + (key(p.i, p.j) === S.selected) + '"><span class="swdot" style="background:' + (p.color || '#f2f2ef') + '"></span><span class="row-main"><b>' + esc(p.name) + '</b><span>' + esc(p.brief) + '</span></span>' + (fav ? '<span class="pin">' + I.pin + '</span>' : '') + '<span class="status">' + (idx + 1) + '</span></button>';
     }).join('');
-    $('peopleList').textContent = c.residents.map(function (r) { return r.name; }).join(' · ');
-
+    $('people').innerHTML = c.residents.map(function (r) {
+      var at = r.parcel && byId(r.parcel);
+      return '<button class="row-btn" type="button" data-res="' + r.id + '" aria-current="' + (r.id === S.selRes) + '">' + avatar(r.color) + '<span class="row-main"><b>' + esc(r.name) + '</b><span>' + esc(r.role) + (at ? ' · ' + esc(at.name) : ' · libre') + '</span></span></button>';
+    }).join('') || '<p class="note">Aucun Wonq. Utilisez le bouton Wonq en bas.</p>';
+    renderAi();
     var acc = $('accountBtn');
-    acc.innerHTML = S.user ? ICO.user + '<span>' + esc(S.user.email.split('@')[0]) + '</span>' + (S.admin ? '<span class="badge">Admin</span>' : '') : ICO.user + '<span>Se connecter</span>';
+    acc.innerHTML = '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-3.8 3.8-5.5 7-5.5s6 1.7 7 5.5"/></svg><span>' + (S.user ? esc(S.user.email.split('@')[0]) : 'Se connecter') + '</span>' + (S.admin ? '<span class="badge">Admin</span>' : '');
+    acc.hidden = S.readOnly;
+  }
+  function linkPicker(sel) {
+    var opts = S.city.parcels.filter(function (p) { return p.id !== sel.id && (sel.links || []).indexOf(p.id) < 0; });
+    var cur = (sel.links || []).map(function (id) { var o = byId(id); return o ? esc(o.name) : ''; }).filter(Boolean);
+    return '<p class="note">' + (cur.length ? 'Travaille avec : ' + cur.join(', ') : 'Ne travaille encore avec aucune parcelle.') + '</p>' +
+      (opts.length ? '<div class="grid2"><select id="linkSel" class="btn-ghost" style="padding:0 12px"><option value="">Relier à…</option>' + opts.map(function (o) { return '<option value="' + o.id + '">' + esc(o.name) + '</option>'; }).join('') + '</select><button class="btn-ghost" type="button" data-act="link">' + I.link + 'Relier</button></div>' : '');
+  }
+  function agentBox(sel, crew) {
+    if (!crew.length) return '<p class="note">Glissez un Wonq sur ce bâtiment pour lui confier une tâche.</p>';
+    var w = S.works[sel.id] || [];
+    var prov = S.providers.length ? '<select id="aProv">' + S.providers.map(function (p) { return '<option value="' + p.provider + '">' + esc((PROVIDERS.find(function (x) { return x[0] === p.provider; }) || [0, p.provider])[1]) + '</option>'; }).join('') + '</select>' : '';
+    return '<h2 class="sec-title" style="margin-top:6px">' + I.send + 'Demander à l’équipe</h2>' +
+      '<label class="field">Wonq<select id="aRes">' + crew.map(function (r) { return '<option value="' + r.id + '">' + esc(r.name + ' · ' + r.role) + '</option>'; }).join('') + '</select></label>' +
+      (prov ? '<label class="field">Avec mon IA' + prov + '</label>' : '<p class="note">' + (S.user ? 'Connectez votre IA plus bas, dans « Mes IA ».' : 'Connectez-vous puis votre IA pour faire travailler l’équipe.') + '</p>') +
+      '<label class="field">Demande<textarea id="aReq" maxlength="4000" placeholder="Ex. écris 5 accroches pour la pub de lancement"></textarea></label>' +
+      '<button class="btn-primary" type="button" data-act="ask"' + (prov ? '' : ' disabled') + '><span class="spin"></span>' + I.send + '<span>Envoyer</span></button>' +
+      '<div id="aOut"></div>' +
+      (w.length ? '<div class="works">' + w.map(function (x) { return '<details><summary>' + esc(x.role || '') + ' — ' + esc(String(x.request).slice(0, 60)) + '</summary><p>' + esc(x.output) + '</p></details>'; }).join('') + '</div>' : '');
+  }
+  function renderAi() {
+    var box = $('aiSec');
+    if (S.readOnly || !S.user) { box.hidden = true; return; }
+    box.hidden = false;
+    var on = {}; S.providers.forEach(function (p) { on[p.provider] = p; });
+    box.innerHTML = '<h2 class="sec-title">' + I.key + 'Mes IA</h2><p class="note">Vos Wonqs travaillent avec votre propre IA : votre clé reste chiffrée côté serveur et n’est jamais renvoyée au navigateur.</p>' +
+      PROVIDERS.map(function (p) { return '<div class="prov"><b>' + p[1] + '</b>' + (on[p[0]] ? '<span class="ok">Connectée</span><button class="btn-ghost" style="height:40px" type="button" data-aidel="' + p[0] + '">Retirer</button>' : '<button class="btn-ghost" style="height:40px" type="button" data-aiadd="' + p[0] + '">Connecter</button>') + '</div>'; }).join('');
   }
 
-  /* ---------- people (walk on tile borders, talk) ---------- */
-  function corners() {
-    var out = [];
-    S.city.island.forEach(function (k) { var a = k.split(',').map(Number); out.push([a[0] + 0.5, a[1] + 0.5], [a[0] - 0.5, a[1] + 0.5], [a[0] + 0.5, a[1] - 0.5]); });
-    var g = sets();
-    return out.filter(function (c) { return g.island.has(key(Math.round(c[0] - 0.5), Math.round(c[1] - 0.5))) || g.island.has(key(Math.round(c[0] + 0.5), Math.round(c[1] + 0.5))); });
+  /* ---------- residents on the map ---------- */
+  var FR = 9, FW = 50;
+  function makePerson(r, x, y) {
+    var el = document.createElement('div'); el.className = 'person'; el.dataset.res = r.id;
+    el.innerHTML = '<div class="spr"></div><div class="tint"></div>';
+    layer.people.appendChild(el);
+    var p = { r: r, el: el, spr: el.children[0], tint: el.children[1], x: x, y: y, path: [], face: 1, back: false, talk: 0, next: performance.now() + 500 + Math.random() * 3000, bubble: null, partner: null, phase: Math.random() * 8, label: null };
+    paintPerson(p);
+    return p;
+  }
+  function paintPerson(p) {
+    var dir = p.back ? 'back' : 'front';
+    p.spr.style.backgroundImage = 'url(' + A + 'walk-' + dir + '.webp)';
+    p.tint.style.backgroundColor = p.r.color;
+    p.tint.style.webkitMaskImage = p.tint.style.maskImage = 'url(' + A + 'walk-' + dir + '-mask.webp)';
+    p.el.style.transform = '';
+    p.dir = dir;
+  }
+  function corners(onlyParcel) {
+    var out = [], g = sets();
+    if (onlyParcel) { var pc = byId(onlyParcel); if (pc) return [[pc.i + 0.5, pc.j + 0.5], [pc.i - 0.5, pc.j + 0.5], [pc.i + 0.5, pc.j - 0.5]].filter(function (c) { return g.island.has(key(Math.round(c[0] - 0.5), Math.round(c[1] - 0.5))) || g.island.has(key(Math.round(c[0] + 0.5), Math.round(c[1] + 0.5))); }); }
+    S.city.island.forEach(function (k) { var a = k.split(',').map(Number); out.push([a[0] + 0.5, a[1] + 0.5]); });
+    return out;
   }
   function spawnPeople() {
-    layer.people.innerHTML = '';
-    var cs = corners();
-    S.people = S.city.residents.map(function (r, n) {
-      var c = cs[(n * 7) % cs.length] || [0.5, 0.5];
-      var el = document.createElement('div'); el.className = 'person';
-      el.innerHTML = '<img alt="" src="' + BUD[r.v % 4] + '">';
-      layer.people.appendChild(el);
-      return { el: el, img: el.firstChild, x: c[0], y: c[1], path: [], face: 1, talk: 0, next: performance.now() + 600 + n * 900 + Math.random() * 2500, bubble: null, partner: null };
+    layer.people.innerHTML = ''; S.people = [];
+    S.city.residents.forEach(function (r, n) {
+      var cs = corners(r.parcel), c = cs[n % cs.length] || [0.5, 0.5];
+      S.people.push(makePerson(r, c[0], c[1]));
     });
   }
   function say(t) { $('live').textContent = t; }
   function startTalk(a, b, now) {
-    var dur = 2600 + Math.random() * 2600;
-    [a, b].forEach(function (p) {
-      p.talk = now + dur; p.path = [];
-    });
-    a.face = (pos(b.x, b.y).x >= pos(a.x, a.y).x) ? 1 : -1; b.face = -a.face;
-    var bb = document.createElement('span'); bb.className = 'bubble'; bb.innerHTML = '<i></i><i></i><i></i>';
-    a.el.appendChild(bb); a.bubble = bb;
-    setTimeout(function () {
-      if (bb.parentNode) bb.parentNode.removeChild(bb);
-      var rb = document.createElement('span'); rb.className = 'bubble'; rb.innerHTML = '<i></i><i></i><i></i>';
-      if (b.talk > performance.now()) { b.el.appendChild(rb); b.bubble = rb; }
-    }, dur / 2);
+    var dur = 2800 + Math.random() * 2600;
+    a.talk = b.talk = now + dur; a.path = []; b.path = [];
+    var sa = pos(a.x, a.y), sb = pos(b.x, b.y);
+    a.face = sb.x >= sa.x ? 1 : -1; b.face = -a.face; a.back = sb.y < sa.y; b.back = !a.back; paintPerson(a); paintPerson(b);
+    bubble(a);
+    setTimeout(function () { unbubble(a); if (b.talk > performance.now()) bubble(b); }, dur / 2);
   }
-  function plan(p, tx, ty) {
-    // L-shaped walk along tile borders (half-integer lines)
-    p.path = [[tx, p.y], [tx, ty]];
-  }
-  var last = performance.now();
+  function bubble(p) { unbubble(p); var b = document.createElement('span'); b.className = 'bubble'; b.innerHTML = '<i></i><i></i><i></i>'; p.el.appendChild(b); p.bubble = b; }
+  function unbubble(p) { if (p.bubble && p.bubble.parentNode) p.bubble.parentNode.removeChild(p.bubble); p.bubble = null; }
+  function plan(p, tx, ty) { p.path = []; if (Math.abs(tx - p.x) > 0.01) p.path.push([tx, p.y]); if (Math.abs(ty - p.y) > 0.01) p.path.push([tx, ty]); }
+  var last = performance.now(), dragP = null;
   function tick(now) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now;
     S.people.forEach(function (p) {
+      if (p === dragP) return;
+      var walking = false;
       if (p.talk) {
-        if (now > p.talk) { p.talk = 0; if (p.bubble && p.bubble.parentNode) p.bubble.parentNode.removeChild(p.bubble); p.bubble = null; p.next = now + 1500 + Math.random() * 4000; }
+        if (now > p.talk) { p.talk = 0; unbubble(p); p.next = now + 1500 + Math.random() * 4000; }
       } else if (p.path.length) {
-        var t = p.path[0], dx = t[0] - p.x, dy = t[1] - p.y, d = Math.hypot(dx, dy), sp = 0.75 * dt;
+        var t = p.path[0], dx = t[0] - p.x, dy = t[1] - p.y, d = Math.hypot(dx, dy), sp = 0.62 * dt;
+        walking = true;
+        var nb = dx - dy, sy = dx + dy, back = sy < -0.001, face = nb >= 0 ? 1 : -1;
+        if (back) face = nb >= 0 ? 1 : -1;
+        if (back !== p.back) { p.back = back; paintPerson(p); }
+        p.face = back ? (nb >= 0 ? 1 : -1) : (nb >= 0 ? 1 : -1);
         if (d <= sp) {
           p.x = t[0]; p.y = t[1]; p.path.shift();
           if (!p.path.length) {
             if (p.partner && !p.partner.talk && !p.partner.path.length) startTalk(p, p.partner, now);
-            else p.next = now + 1200 + Math.random() * 4500;
+            else p.next = now + 1500 + Math.random() * 5000;
             p.partner = null;
           }
-        } else {
-          p.x += dx / d * sp; p.y += dy / d * sp;
-          var sx = (dx - dy);
-          if (Math.abs(sx) > 0.001) p.face = sx > 0 ? 1 : -1;
-        }
-      } else if (now > p.next && !reduced) {
-        var r = Math.random();
-        if (r < 0.3 && S.people.length > 1) {
-          var others = S.people.filter(function (o) { return o !== p && !o.talk; });
-          var o = others[Math.floor(Math.random() * others.length)];
-          if (o) { p.partner = o; o.path = []; o.next = now + 9000; plan(p, o.x + 0.28, o.y); }
-        } else if (r < 0.8) {
-          var cs = corners(), c = cs[Math.floor(Math.random() * cs.length)];
-          if (c) plan(p, c[0], c[1]);
-        } else {
-          p.face = -p.face; p.next = now + 1500 + Math.random() * 3500;
-        }
+        } else { p.x += dx / d * sp; p.y += dy / d * sp; }
+      } else if (now > p.next && !reduced && !S.readOnly) {
+        var rr = Math.random();
+        if (rr < 0.3 && S.people.length > 1 && !p.r.parcel) {
+          var others = S.people.filter(function (o) { return o !== p && !o.talk && o !== dragP; }), o = others[Math.floor(Math.random() * others.length)];
+          if (o) { p.partner = o; o.path = []; o.next = now + 12000; plan(p, o.x + 0.3, o.y); }
+        } else if (rr < 0.8) { var c = pick(corners(p.r.parcel)); if (c) plan(p, c[0] + (Math.random() - 0.5) * 0.3, c[1] + (Math.random() - 0.5) * 0.3); }
+        else { p.face = -p.face; p.next = now + 1500 + Math.random() * 3500; }
       }
-      var s = pos(p.x, p.y), walking = p.path.length > 0;
-      var bob = walking ? -Math.abs(Math.sin(now / 95)) * 4 : 0;
-      p.el.style.transform = 'translate(' + (s.x - 25) + 'px,' + (s.y - 63 + bob) + 'px)';
+      if (walking) p.phase = (p.phase + dt * 9.5) % 8;
+      var frame = walking ? Math.floor(p.phase) : 8;
+      var bx = -frame * FW + 'px 0';
+      p.spr.style.backgroundPosition = bx; p.tint.style.backgroundPosition = bx;
+      p.tint.style.webkitMaskPosition = p.tint.style.maskPosition = bx;
+      var s = pos(p.x, p.y);
+      p.el.style.transform = 'translate(' + (s.x - 25) + 'px,' + (s.y - 63) + 'px)';
+      p.spr.style.transform = p.tint.style.transform = 'scaleX(' + (p.back ? -p.face : p.face) + ')';
       p.el.style.zIndex = Math.round(302 + (p.x + p.y + 60) * 4);
-      p.img.style.transform = 'scaleX(' + p.face + ')' + (walking ? ' rotate(' + (Math.sin(now / 95) * 3) + 'deg)' : '');
+      p.el.classList.toggle('sel', p.r.id === S.selRes);
     });
     requestAnimationFrame(tick);
+  }
+  function showName(p, on) {
+    if (on && !p.label) { p.label = document.createElement('span'); p.label.className = 'pname'; p.label.textContent = p.r.name + ' · ' + p.r.role; p.el.appendChild(p.label); }
+    if (!on && p.label) { p.label.remove(); p.label = null; }
   }
 
   /* ---------- actions ---------- */
   function select(k) {
+    if (S.readOnly) { if (parcelAt(k)) { S.selected = k; S.selRes = null; openPanel(true); renderFx(); renderPanel(); } return; }
     if (S.mode === 'move') {
       if (parcelAt(k) || S.city.roads.indexOf(k) >= 0) return;
       var p = byId(S.movingId), a = k.split(',').map(Number);
@@ -299,96 +392,299 @@
       var g = sets(); grow(g.island, a[0], a[1]); S.city.island = Array.from(g.island);
       route(a[0], a[1], p.id);
       S.mode = 'idle'; S.movingId = null; S.selected = k;
-      save(); render(); say(p.name + ' déplacée.');
-      return;
+      save(); render(); say(p.name + ' déplacée.'); return;
     }
-    S.selected = k; openPanel(true); render();
+    S.selected = k; S.selRes = null; openPanel(true); render();
+    var sel = parcelAt(k); if (sel) loadWorks(sel.id);
   }
   function build() {
-    var k = rank(), pr = priceOf(k);
-    var a = S.selected.split(',').map(Number);
-    var name = ($('fName').value || '').trim() || ('Projet ' + k);
-    var brief = ($('fBrief').value || '').trim() || 'Brief à préciser.';
+    var k = rank(), pr = priceOf(k), a = S.selected.split(',').map(Number);
+    var name = ($('fName').value || '').trim() || ('Projet ' + k), brief = ($('fBrief').value || '').trim() || 'Brief à préciser.';
     var link = $('fLink') ? Number($('fLink').value) || null : null;
     if (!canBuild()) {
-      if (!S.user) { openAuth('Connectez-vous pour acheter la parcelle ' + k + '.'); return; }
+      if (!S.user) { openAuth('signup', 'Créez votre compte pour acheter la parcelle ' + k + '.'); return; }
       var url = PAY_LINKS[pr];
-      if (!url) { say('Cette parcelle n’est pas encore en vente en ligne.'); alertBox('Cette parcelle n’est pas encore en vente en ligne.'); return; }
+      if (!url) { say('Cette parcelle sera bientôt en vente.'); return; }
       try { localStorage.setItem('agora-pending', JSON.stringify({ i: a[0], j: a[1], name: name, brief: brief, link: link })); } catch (e) {}
-      location.href = url + '?client_reference_id=' + encodeURIComponent(S.user.id) + (S.user.email ? '&prefilled_email=' + encodeURIComponent(S.user.email) : '');
+      location.href = url + '?client_reference_id=' + encodeURIComponent(S.user.id) + '&prefilled_email=' + encodeURIComponent(S.user.email || '');
       return;
     }
     place(a[0], a[1], name, brief, link);
   }
   function place(i, j, name, brief, link) {
     var c = S.city, id = c.nextId++;
-    var p = { id: id, i: i, j: j, name: name.slice(0, 60), brief: brief.slice(0, 600), kind: KINDS[(id - 2) % KINDS.length], status: 'chantier', links: link ? [link] : [] };
+    var p = { id: id, i: i, j: j, name: name.slice(0, 60), brief: brief.slice(0, 600), kind: KINDS[(id - 2) % KINDS.length], status: 'chantier', links: link ? [link] : [], color: null, url: '', revenue: 0 };
     c.parcels.push(p);
     var g = sets(); grow(g.island, i, j); c.island = Array.from(g.island);
     route(i, j, id);
-    var nm = NAMES[(c.residents.length) % NAMES.length];
-    c.residents.push({ name: nm, v: c.residents.length % 4 });
     S.fresh[id] = 1; S.selected = key(i, j); S.hover = null;
-    save(); render(); addPerson(c.residents[c.residents.length - 1], i + 0.5, j + 0.5);
+    save(); render(); spawnPeople();
     say('Chantier lancé : ' + p.name);
     setTimeout(function () { p.status = 'ouvert'; S.fresh[id] = 1; save(); render(); say(p.name + ' est ouverte.'); }, reduced ? 300 : 2600);
   }
-  function addPerson(r, x, y) {
-    var el = document.createElement('div'); el.className = 'person'; el.innerHTML = '<img alt="" src="' + BUD[r.v % 4] + '">';
-    layer.people.appendChild(el);
-    S.people.push({ el: el, img: el.firstChild, x: x, y: y, path: [], face: 1, talk: 0, next: performance.now() + 1200, bubble: null, partner: null });
+  function hire(roleId) {
+    var r = newResident(roleId, S.city.residents.length);
+    var sel = S.selected && parcelAt(S.selected);
+    if (sel) r.parcel = sel.id;
+    S.city.residents.push(r);
+    var cs = corners(r.parcel), c = cs[0] || [0.5, 0.5];
+    S.people.push(makePerson(r, c[0], c[1]));
+    S.selRes = r.id; save(); renderPanel(); openPanel(true);
+    say(r.name + ', ' + r.role + ', s’installe.');
   }
-  function alertBox(t) { $('context').insertAdjacentHTML('beforeend', '<p class="note" role="alert">' + esc(t) + '</p>'); }
-
-  /* ---------- admin import of our AGORA ---------- */
-  function importAgora() {
-    fetch('agora-world.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (w) {
-      var agents = (w.view && w.view.agents) || [];
-      var founders = agents.filter(function (a) { return a.kind === 'fondateur'; });
-      var crew = agents.filter(function (a) { return a.kind !== 'fondateur'; });
-      var cells = [];
-      for (var i = -9; i <= 9; i++) for (var j = -9; j <= 9; j++) {
-        var mi = ((i % 3) + 3) % 3, mj = ((j % 3) + 3) % 3;
-        if (mi !== 2 && mj !== 2) cells.push([i, j]);
-      }
-      cells.sort(function (a, b) { return Math.max(Math.abs(a[0]), Math.abs(a[1])) - Math.max(Math.abs(b[0]), Math.abs(b[1])) || (Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0])); });
-      var parcels = founders.map(function (f, n) {
-        var c = cells[n]; var biz = String(f.business || '').split(' — ');
-        return { id: n + 1, i: c[0], j: c[1], name: f.name, brief: biz[1] || biz[0] || '', kind: KINDS[n % KINDS.length], status: f.status === 'sommeil' ? 'pause' : 'ouvert', links: [] };
-      });
-      var island = new Set(), roads = new Set(), mi0 = 99, ma0 = -99, mi1 = 99, ma1 = -99;
-      parcels.forEach(function (p) { mi0 = Math.min(mi0, p.i); ma0 = Math.max(ma0, p.i); mi1 = Math.min(mi1, p.j); ma1 = Math.max(ma1, p.j); });
-      for (var a = mi0 - 1; a <= ma0 + 1; a++) for (var b = mi1 - 1; b <= ma1 + 1; b++) {
-        island.add(key(a, b));
-        var ra = ((a % 3) + 3) % 3, rb = ((b % 3) + 3) % 3;
-        if ((ra === 2 || rb === 2) && a >= mi0 && a <= ma0 && b >= mi1 && b <= ma1) roads.add(key(a, b));
-      }
-      S.city = { v: 1, nextId: parcels.length + 1, island: Array.from(island), roads: Array.from(roads), parcels: parcels,
-        residents: crew.map(function (a, n) { return { name: a.name, v: n % 4 }; }) };
-      S.selected = null; S.zoom = 0.55; S.pan = { x: 0, y: 0 }; applyView();
-      save(); render(); spawnPeople(); say('AGORA importée : ' + parcels.length + ' projets et ' + crew.length + ' habitants.');
-    }).catch(function () { alertBox('Import impossible : world.json introuvable.'); });
+  function loadWorks(pid) {
+    if (!S.user || !supa) return;
+    supa.from('agora_works').select('role,request,output,created_at').eq('parcel_id', pid).order('created_at', { ascending: false }).limit(5).then(function (r) {
+      if (!r.error) { S.works[pid] = r.data || []; if (S.selected && parcelAt(S.selected) && parcelAt(S.selected).id === pid) renderPanel(); }
+    });
+  }
+  function ask(btn) {
+    var sel = parcelAt(S.selected), req = $('aReq').value.trim();
+    if (!req) { $('aOut').innerHTML = '<p class="note" role="alert">Écrivez d’abord une demande.</p>'; return; }
+    btn.classList.add('busy'); btn.disabled = true; $('aOut').innerHTML = '<p class="note">L’Wonq travaille…</p>';
+    supa.functions.invoke('agora-agent', { body: { parcelId: sel.id, residentId: $('aRes').value, request: req, provider: $('aProv').value } }).then(function (r) {
+      btn.classList.remove('busy'); btn.disabled = false;
+      var out = r.data && r.data.output, err = (r.data && r.data.error) || (r.error && r.error.message);
+      if (err && !out) { $('aOut').innerHTML = '<p class="note" role="alert">' + esc(err) + '</p>'; return; }
+      $('aOut').innerHTML = '<div class="out">' + esc(out) + '</div>';
+      loadWorks(sel.id);
+    });
   }
 
   /* ---------- auth ---------- */
-  function openAuth(msg) { $('authMsg').textContent = msg || ''; $('authDlg').showModal(); }
-  function refreshAccount() {
-    if (!supa) return Promise.resolve();
-    return supa.auth.getUser().then(function (r) {
-      S.user = r.data && r.data.user || null;
-      if (!S.user) { S.admin = false; S.credits = 0; return; }
-      return Promise.all([
-        supa.rpc('agora_is_admin'),
-        supa.from('agora_cities').select('data,credits').eq('owner', S.user.id).maybeSingle()
-      ]).then(function (res) {
-        S.admin = !!res[0].data;
-        var row = res[1].data;
-        S.credits = row ? row.credits : 0;
-        if (row && row.data && row.data.parcels && row.data.parcels.length) { S.city = row.data; }
-        else { save(); }
+  var authMode = 'login';
+  function setAuthMode(m) {
+    authMode = m;
+    $('tabLogin').setAttribute('aria-selected', m === 'login'); $('tabSignup').setAttribute('aria-selected', m === 'signup');
+    $('authLead').textContent = m === 'login' ? 'Connectez-vous pour retrouver votre ville.' : 'Créez votre compte : votre ville et vos 3 parcelles gratuites sont sauvegardées.';
+    $('authSubmit').querySelector('.lbl').textContent = m === 'login' ? 'Se connecter' : 'Créer mon compte';
+    $('authPass').setAttribute('autocomplete', m === 'login' ? 'current-password' : 'new-password');
+    $('authMsg').textContent = '';
+  }
+  function openAuth(m, msg) { setAuthMode(m || 'login'); if (msg) $('authMsg').textContent = msg; $('authDlg').showModal(); }
+  $('tabLogin').addEventListener('click', function () { setAuthMode('login'); });
+  $('tabSignup').addEventListener('click', function () { setAuthMode('signup'); });
+  $('authCancel').addEventListener('click', function () { $('authDlg').close(); });
+  $('authForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var btn = $('authSubmit'), email = $('authEmail').value.trim(), pass = $('authPass').value;
+    btn.classList.add('busy'); btn.disabled = true; $('authMsg').textContent = '';
+    var p = authMode === 'signup'
+      ? supa.auth.signUp({ email: email, password: pass, options: { emailRedirectTo: location.origin + '/ville/app.html' } })
+      : supa.auth.signInWithPassword({ email: email, password: pass });
+    p.then(function (r) {
+      btn.classList.remove('busy'); btn.disabled = false;
+      if (r.error) {
+        var m = r.error.message;
+        $('authMsg').textContent = /Invalid login/.test(m) ? 'E-mail ou mot de passe incorrect.' : /not confirmed/i.test(m) ? 'Confirmez d’abord votre e-mail avec le lien reçu.' : /already registered/i.test(m) ? 'Ce compte existe déjà : choisissez « J’ai déjà un compte ».' : m;
+        return;
+      }
+      if (authMode === 'signup' && !r.data.session) { setAuthMode('login'); $('authMsg').textContent = 'Compte créé. Ouvrez le lien reçu par e-mail, puis connectez-vous ici.'; return; }
+      $('authDlg').close();
+      boot();
+    });
+  });
+  $('accountBtn').addEventListener('click', function () {
+    if (S.user) { if (confirm('Se déconnecter ?')) supa.auth.signOut().then(function () { location.reload(); }); }
+    else openAuth('login');
+  });
+
+  /* ---------- admin import ---------- */
+  var EXTRA = [
+    ['GMO TV', 'Plateforme de streaming pour le Burkina Faso.'], ['Appli EHPAD', 'Application pour les résidents et familles d’EHPAD.'],
+    ['The Muse', 'Site du café The Muse.'], ['Zoloto Studio', 'Livres et e-books à publier sur Amazon KDP.'],
+    ['Kadra', 'Outil de clips courts, design et rebranding.'], ['HUMPERFECTION', 'Court-métrage original.'],
+    ['AdsCube', 'Refonte one-page en cube de cases.'], ['Les Lieux retrouvés', 'Atlas-globe de prospection patrimoine.'],
+    ['Plafond', 'Limiter les dépenses dans les jeux mobiles.'], ['Kit Freelance', 'Modèle Notion devis, factures et relances.']
+  ];
+  function roleFromText(t) {
+    t = String(t || '').toLowerCase();
+    var map = [['ux', 'ux'], ['ui', 'ux'], ['graphiste', 'graphiste'], ['directeur artistique', 'graphiste'], ['front', 'dev'], ['back', 'dev'], ['full-stack', 'dev'], ['mobile', 'dev'], ['jeux', 'dev'], ['sécurité', 'dev'], ['stores', 'dev'], ['monteur', 'monteur'], ['vidéaste', 'realisateur'], ['copywriter', 'copy'], ['rédacteur', 'copy'], ['analyste', 'analyste'], ['influence', 'community'], ['voix', 'son'], ['mixage', 'son'], ['composition', 'son'], ['direction', 'chefprojet'], ['veille', 'analyste'], ['réparation', 'chefprojet']];
+    for (var n = 0; n < map.length; n++) if (t.indexOf(map[n][0]) >= 0) return map[n][1];
+    return 'chefprojet';
+  }
+  function importAgora() {
+    return fetch('agora-world.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (w) {
+      var agents = (w.view && w.view.agents) || [], sites = (w.view && w.view.sites) || {};
+      var founders = agents.filter(function (a) { return a.kind === 'fondateur'; });
+      var crew = agents.filter(function (a) { return a.kind !== 'fondateur'; });
+      var list = founders.map(function (f) { var b = String(f.business || '').split(' — '); return { name: f.name, brief: b[1] || b[0] || '', status: f.status === 'sommeil' ? 'pause' : 'ouvert', url: sites[f.id] || '', revenue: f.revenueUsd || 0, aid: f.id }; })
+        .concat(EXTRA.map(function (e) { return { name: e[0], brief: e[1], status: 'ouvert', url: '', revenue: 0 }; }));
+      var cells = [];
+      for (var i = -12; i <= 12; i++) for (var j = -12; j <= 12; j++) { var mi = ((i % 3) + 3) % 3, mj = ((j % 3) + 3) % 3; if (mi !== 2 && mj !== 2) cells.push([i, j]); }
+      cells.sort(function (a, b) { return Math.max(Math.abs(a[0]), Math.abs(a[1])) - Math.max(Math.abs(b[0]), Math.abs(b[1])) || (Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0])); });
+      var idByAgent = {};
+      var parcels = list.map(function (f, n) { var c = cells[n]; if (f.aid) idByAgent[f.aid] = n + 1; return { id: n + 1, i: c[0], j: c[1], name: f.name, brief: f.brief, kind: KINDS[n % KINDS.length], status: f.status, links: [], color: null, url: f.url, revenue: f.revenue }; });
+      var island = new Set(), roads = new Set(), b0 = [99, -99, 99, -99];
+      parcels.forEach(function (p) { b0 = [Math.min(b0[0], p.i), Math.max(b0[1], p.i), Math.min(b0[2], p.j), Math.max(b0[3], p.j)]; });
+      for (var a = b0[0] - 1; a <= b0[1] + 1; a++) for (var b = b0[2] - 1; b <= b0[3] + 1; b++) {
+        island.add(key(a, b));
+        var ra = ((a % 3) + 3) % 3, rb = ((b % 3) + 3) % 3;
+        if ((ra === 2 || rb === 2) && a >= b0[0] && a <= b0[1] && b >= b0[2] && b <= b0[3]) roads.add(key(a, b));
+      }
+      var residents = crew.map(function (x, n) {
+        var rid = roleFromText(x.role || x.business);
+        var home = x.company && idByAgent[x.company] ? idByAgent[x.company] : null;
+        return { id: 'r' + x.id, name: x.name, roleId: rid, role: String(x.role || ROLE[rid][1]).replace(/^Guilde : /, ''), color: PASTEL[n % PASTEL.length], parcel: home };
       });
+      S.city = { v: 2, name: 'AGORA', description: 'Notre ville : tous nos projets et les agents qui les font avancer.', public: false, nextId: parcels.length + 1, island: Array.from(island), roads: Array.from(roads), parcels: parcels, residents: residents, favs: [] };
+      S.selected = null; S.zoom = 0.6; S.pan = { x: 0, y: 0 };
+      save(); render(); spawnPeople(); say('AGORA importée : ' + parcels.length + ' projets et ' + residents.length + ' Wonqs.');
     });
   }
+
+  /* ---------- events ---------- */
+  function openPanel(v) { $('app').classList.toggle('closed', !v); $('panelOpen').hidden = v; }
+  $('panelClose').addEventListener('click', function () { openPanel(false); });
+  $('panelOpen').addEventListener('click', function () { openPanel(true); });
+  $('zoomIn').addEventListener('click', function () { S.zoom = Math.min(1.8, S.zoom * 1.2); applyView(true); });
+  $('zoomOut').addEventListener('click', function () { S.zoom = Math.max(0.3, S.zoom / 1.2); applyView(true); });
+  function closePops() { $('pointsPop').hidden = true; $('hirePop').hidden = true; $('dockPoints').setAttribute('aria-expanded', false); $('dockHire').setAttribute('aria-expanded', false); }
+  $('dockPoints').addEventListener('click', function () {
+    var open = $('pointsPop').hidden; closePops(); if (!open) return;
+    var favs = S.city.favs.map(byId).filter(Boolean);
+    $('pointsPop').innerHTML = '<h3>Points de téléportation</h3>' + (favs.length ? favs.map(function (p) { return '<button class="pop-item" type="button" data-tp="' + p.id + '">' + I.pin + '<span><b>' + esc(p.name) + '</b><small>' + esc(p.brief) + '</small></span></button>'; }).join('') : '<p class="note" style="padding:0 4px">Ouvrez un bâtiment puis « Ajouter un point » pour pouvoir vous y téléporter.</p>') +
+      '<h3 style="margin-top:8px">Toutes les parcelles</h3>' + S.city.parcels.map(function (p) { return '<button class="pop-item" type="button" data-tp="' + p.id + '"><span class="swdot" style="background:' + (p.color || '#f2f2ef') + '"></span><span><b>' + esc(p.name) + '</b></span></button>'; }).join('');
+    $('pointsPop').hidden = false; $('dockPoints').setAttribute('aria-expanded', true);
+  });
+  $('dockHire').addEventListener('click', function () {
+    if (S.readOnly) return;
+    var open = $('hirePop').hidden; closePops(); if (!open) return;
+    var sel = S.selected && parcelAt(S.selected);
+    $('hirePop').innerHTML = '<h3>Engager un Wonq' + (sel ? ' pour « ' + esc(sel.name) + ' »' : '') + '</h3>' + ROLES.map(function (r, n) { return '<button class="pop-item" type="button" data-hire="' + r[0] + '">' + avatar(PASTEL[n % PASTEL.length]) + '<span><b>' + r[1] + '</b><small>' + r[2] + '</small></span></button>'; }).join('');
+    $('hirePop').hidden = false; $('dockHire').setAttribute('aria-expanded', true);
+  });
+  document.addEventListener('click', function (e) {
+    var tp = e.target.closest('[data-tp]'); if (tp) { var p = byId(+tp.dataset.tp); closePops(); teleport(p.i, p.j); S.selected = key(p.i, p.j); S.selRes = null; render(); loadWorks(p.id); return; }
+    var hb = e.target.closest('[data-hire]'); if (hb) { closePops(); hire(hb.dataset.hire); return; }
+    if (!e.target.closest('.pop,.dock')) closePops();
+  });
+  $('dockNew').addEventListener('click', function () {
+    if (S.readOnly) return;
+    var g = sets(), c = viewCenter();
+    var free = S.city.island.filter(function (k) { return !parcelAt(k) && !g.roads.has(k); }).sort(function (a, b) { var x = a.split(',').map(Number), y = b.split(',').map(Number); return Math.hypot(x[0] - c.i, x[1] - c.j) - Math.hypot(y[0] - c.i, y[1] - c.j); });
+    if (free.length) { S.selected = free[0]; S.selRes = null; openPanel(true); render(); var f = $('fName'); if (f) f.focus(); }
+  });
+  $('editCity').addEventListener('click', function () {
+    $('cName').value = S.city.name || ''; $('cDesc').value = S.city.description || '';
+    document.querySelectorAll('#cityForm input[name=vis]').forEach(function (r) { r.checked = (r.value === 'public') === !!S.city.public; });
+    $('cityDlg').showModal();
+  });
+  $('cityCancel').addEventListener('click', function () { $('cityDlg').close(); });
+  $('cityForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    S.city.name = $('cName').value.trim() || 'Ma ville'; S.city.description = $('cDesc').value.trim();
+    var v = document.querySelector('#cityForm input[name=vis]:checked'); S.city.public = !!(v && v.value === 'public');
+    if (S.city.public && !S.user) { $('cityDlg').close(); openAuth('signup', 'Créez un compte pour publier votre ville.'); S.city.public = false; }
+    else $('cityDlg').close();
+    save(); renderPanel();
+  });
+
+  var drag = null, moved = false, pinch = null, pts = new Map();
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('.dock,.topright,.brand,.plus,.pop')) return;
+    var per = e.target.closest('.person');
+    if (per && !S.readOnly) {
+      dragP = S.people.find(function (p) { return p.el === per; });
+      if (dragP) { dragP.path = []; dragP.talk = 0; unbubble(dragP); dragP.el.classList.add('dragging'); showName(dragP, true); moved = false; per.setPointerCapture(e.pointerId); return; }
+    }
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) { var v = Array.from(pts.values()); pinch = { d: Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y), z: S.zoom }; drag = null; return; }
+    drag = { x: e.clientX, y: e.clientY, px: S.pan.x, py: S.pan.y }; moved = false;
+  });
+  function toWorld(cx, cy) {
+    var r = stage.getBoundingClientRect(), x = (cx - r.left - r.width / 2 - S.pan.x) / S.zoom, y = (cy - r.top - r.height / 2 - S.pan.y) / S.zoom;
+    var u = x / 106.066, v = y / 56.945; return { x: (u + v) / 2, y: (v - u) / 2 };
+  }
+  var dropKey = null;
+  stage.addEventListener('pointermove', function (e) {
+    if (dragP) {
+      moved = true; var w = toWorld(e.clientX, e.clientY + 40); dragP.x = w.x; dragP.y = w.y;
+      var s = pos(w.x, w.y); dragP.el.style.transform = 'translate(' + (s.x - 25) + 'px,' + (s.y - 63) + 'px)'; dragP.el.style.zIndex = 9500;
+      var k = key(Math.round(w.x), Math.round(w.y)), pc = parcelAt(k);
+      if (k !== dropKey) { dropKey = k; S.hover = pc ? k : null; renderFx(); }
+      return;
+    }
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size === 2) { var v = Array.from(pts.values()); S.zoom = Math.max(0.3, Math.min(1.8, pinch.z * Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) / pinch.d)); applyView(); return; }
+    if (!drag) {
+      var per = e.target.closest('.person');
+      S.people.forEach(function (p) { showName(p, p.el === per || p.r.id === S.selRes); });
+      return;
+    }
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+    moved = true; stage.classList.add('dragging');
+    S.pan.x = drag.px + dx; S.pan.y = drag.py + dy; applyView();
+  });
+  function endPtr(e) {
+    if (dragP) {
+      var p = dragP; dragP = null; p.el.classList.remove('dragging');
+      if (!moved) { S.selRes = p.r.id; S.selected = null; openPanel(true); render(); }
+      else {
+        var pc = parcelAt(key(Math.round(p.x), Math.round(p.y)));
+        if (pc) { p.r.parcel = pc.id; say(p.r.name + ' travaille maintenant à ' + pc.name + '.'); } else p.r.parcel = null;
+        var c = corners(p.r.parcel)[0]; if (c) plan(p, c[0], c[1]);
+        S.hover = null; dropKey = null; save(); renderFx(); renderPanel();
+      }
+      showName(p, p.r.id === S.selRes); return;
+    }
+    pts.delete(e.pointerId); if (pts.size < 2) pinch = null; drag = null; stage.classList.remove('dragging');
+  }
+  stage.addEventListener('pointerup', endPtr);
+  stage.addEventListener('pointercancel', endPtr);
+  stage.addEventListener('pointerleave', function (e) { if (!dragP) { endPtr(e); if (S.hover) { S.hover = null; renderFx(); } } });
+  stage.addEventListener('wheel', function (e) { e.preventDefault(); S.zoom = Math.max(0.3, Math.min(1.8, S.zoom * Math.exp(-e.deltaY * 0.0015))); applyView(); }, { passive: false });
+  world.addEventListener('click', function (e) {
+    if (moved) return;
+    var plus = e.target.closest('[data-plus]');
+    if (plus) { S.selected = plus.getAttribute('data-plus'); S.selRes = null; openPanel(true); render(); var f = $('fName'); if (f) f.focus(); return; }
+    var t = e.target.closest('[data-k]'); if (t) select(t.getAttribute('data-k'));
+  });
+  world.addEventListener('pointerover', function (e) { if (dragP) return; var t = e.target.closest('[data-k]'); if (t) { var k = t.getAttribute('data-k'); if (k !== S.hover) { S.hover = k; renderFx(); } } });
+
+  $('panel').addEventListener('change', function (e) {
+    var sel = S.selected && parcelAt(S.selected), res = S.selRes && resById(S.selRes), id = e.target.id;
+    if (sel && id === 'pName') { sel.name = e.target.value.trim() || sel.name; save(); render(); }
+    if (sel && id === 'pBrief') { sel.brief = e.target.value.trim(); save(); renderPanel(); }
+    if (sel && id === 'pUrl') { var u = e.target.value.trim(); sel.url = /^https:\/\//.test(u) ? u : ''; save(); renderPanel(); }
+    if (res && id === 'rName') { res.name = e.target.value.trim() || res.name; save(); renderPanel(); }
+    if (res && id === 'rParcel') { res.parcel = Number(e.target.value) || null; var p = S.people.find(function (x) { return x.r === res; }); var c = corners(res.parcel)[0]; if (p && c) plan(p, c[0], c[1]); save(); renderPanel(); }
+  });
+  $('panel').addEventListener('click', function (e) {
+    var row = e.target.closest('[data-row]');
+    if (row) { var k = row.dataset.row, a = k.split(',').map(Number); S.selected = k; S.selRes = null; S.mode = 'idle'; teleport(a[0], a[1]); render(); loadWorks(parcelAt(k).id); return; }
+    var rb = e.target.closest('[data-res]');
+    if (rb) { var r = resById(rb.dataset.res), p = S.people.find(function (x) { return x.r === r; }); S.selRes = r.id; S.selected = null; if (p) teleport(p.x, p.y); render(); return; }
+    var pc = e.target.closest('[data-pcolor]'); if (pc) { var s = parcelAt(S.selected); s.color = pc.dataset.pcolor || null; save(); render(); return; }
+    var rc = e.target.closest('[data-rcolor]'); if (rc) { var rr = resById(S.selRes); rr.color = rc.dataset.rcolor; S.people.forEach(function (x) { if (x.r === rr) paintPerson(x); }); save(); renderPanel(); return; }
+    var ad = e.target.closest('[data-aiadd]'); if (ad) { connectAi(ad.dataset.aiadd); return; }
+    var dl = e.target.closest('[data-aidel]'); if (dl) { supa.rpc('agora_del_ai_key', { p_provider: dl.dataset.aidel }).then(loadProviders); return; }
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var act = b.dataset.act, sel = S.selected && parcelAt(S.selected), res = S.selRes && resById(S.selRes);
+    if (act === 'build') build();
+    else if (act === 'ask') ask(b);
+    else if (act === 'cancelMove') { S.mode = 'idle'; S.movingId = null; render(); }
+    else if (act === 'move' && sel) { S.mode = 'move'; S.movingId = sel.id; render(); }
+    else if (act === 'fav' && sel) { var i = S.city.favs.indexOf(sel.id); if (i >= 0) S.city.favs.splice(i, 1); else S.city.favs.push(sel.id); save(); render(); }
+    else if (act === 'link' && sel) { var v = Number($('linkSel').value); if (v) { sel.links = (sel.links || []).concat([v]); save(); render(); } }
+    else if (act === 'closeRes') { S.selRes = null; renderPanel(); }
+    else if (act === 'cloneRes' && res) { var cl = JSON.parse(JSON.stringify(res)); cl.id = 'r' + Date.now().toString(36); cl.name = res.name + ' 2'; S.city.residents.push(cl); var p2 = S.people.find(function (x) { return x.r === res; }); S.people.push(makePerson(cl, (p2 ? p2.x : 0.5) + 0.3, p2 ? p2.y : 0.5)); S.selRes = cl.id; save(); renderPanel(); }
+    else if (act === 'delRes' && res) { if (!confirm('Retirer ' + res.name + ' de la ville ?')) return; S.city.residents = S.city.residents.filter(function (x) { return x !== res; }); var p3 = S.people.find(function (x) { return x.r === res; }); if (p3) { p3.el.remove(); S.people = S.people.filter(function (x) { return x !== p3; }); } S.selRes = null; save(); renderPanel(); }
+  });
+  function connectAi(provider) {
+    var label = (PROVIDERS.find(function (x) { return x[0] === provider; }) || [0, provider])[1];
+    var k = prompt('Collez votre clé API ' + label + ' (elle sera chiffrée et jamais réaffichée) :');
+    if (!k) return;
+    var model = prompt('Modèle à utiliser (laisser vide pour le modèle par défaut) :') || null;
+    supa.rpc('agora_set_ai_key', { p_provider: provider, p_key: k.trim(), p_model: model }).then(function (r) { if (r.error) alert('Clé refusée : ' + r.error.message); loadProviders(); });
+  }
+  function loadProviders() {
+    if (!S.user || !supa) return Promise.resolve();
+    return supa.rpc('agora_ai_providers').then(function (r) { S.providers = r.data || []; renderPanel(); });
+  }
+
+  /* ---------- boot ---------- */
   function resumePending() {
     var p = null; try { p = JSON.parse(localStorage.getItem('agora-pending')); } catch (e) {}
     if (!p || !S.user) return;
@@ -396,110 +692,41 @@
     (function wait() {
       supa.from('agora_cities').select('credits').eq('owner', S.user.id).maybeSingle().then(function (r) {
         S.credits = r.data ? r.data.credits : 0;
-        if (canBuild()) {
-          localStorage.removeItem('agora-pending');
-          if (!parcelAt(key(p.i, p.j))) place(p.i, p.j, p.name, p.brief, p.link);
-        } else if (++tries < 10) setTimeout(wait, 2000);
-        else say('Paiement reçu ? Le crédit n’est pas encore arrivé, réessayez dans un instant.');
+        if (canBuild()) { localStorage.removeItem('agora-pending'); if (!parcelAt(key(p.i, p.j))) place(p.i, p.j, p.name, p.brief, p.link); }
+        else if (++tries < 10) setTimeout(wait, 2000);
       });
     })();
   }
-  $('authForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var mode = e.submitter && e.submitter.value, email = $('authEmail').value.trim(), pass = $('authPass').value;
-    var p = mode === 'signup'
-      ? supa.auth.signUp({ email: email, password: pass, options: { emailRedirectTo: location.origin + '/ville/app.html' } })
-      : supa.auth.signInWithPassword({ email: email, password: pass });
-    $('authMsg').textContent = '…';
-    p.then(function (r) {
-      if (r.error) { $('authMsg').textContent = r.error.message === 'Invalid login credentials' ? 'E-mail ou mot de passe incorrect.' : r.error.message; return; }
-      if (mode === 'signup' && !r.data.session) { $('authMsg').textContent = 'Compte créé. Confirmez votre e-mail avec le lien reçu, puis connectez-vous ici.'; return; }
-      $('authDlg').close();
-      refreshAccount().then(function () { render(); spawnPeople(); resumePending(); });
-    });
-  });
-  $('authCancel').addEventListener('click', function () { $('authDlg').close(); });
-  $('accountBtn').addEventListener('click', function () {
-    if (S.user) { if (confirm('Se déconnecter ?')) supa.auth.signOut().then(function () { S.user = null; S.admin = false; S.credits = 0; render(); }); }
-    else openAuth();
-  });
-
-  /* ---------- events ---------- */
-  function openPanel(v) {
-    document.getElementById('app').classList.toggle('closed', !v);
-    $('panelOpen').hidden = v;
-  }
-  $('panelClose').addEventListener('click', function () { openPanel(false); });
-  $('panelOpen').addEventListener('click', function () { openPanel(true); });
-  $('zoomIn').addEventListener('click', function () { S.zoom = Math.min(1.8, S.zoom * 1.2); applyView(); });
-  $('zoomOut').addEventListener('click', function () { S.zoom = Math.max(0.3, S.zoom / 1.2); applyView(); });
-  $('recenter').addEventListener('click', function () { S.zoom = S.city.parcels.length > 8 ? 0.55 : 1; S.pan = { x: 0, y: 10 }; applyView(); });
-  $('dockNew').addEventListener('click', function () {
-    var g = sets(), free = S.city.island.filter(function (k) { return !parcelAt(k) && !g.roads.has(k); });
-    if (free.length) { S.selected = free[0]; openPanel(true); render(); }
-  });
-  $('dockPerson').addEventListener('click', function () {
-    var c = S.city, nm = NAMES[c.residents.length % NAMES.length];
-    c.residents.push({ name: nm, v: c.residents.length % 4 });
-    var sel = S.selected && parcelAt(S.selected) || c.parcels[0];
-    addPerson(c.residents[c.residents.length - 1], sel.i + 0.5, sel.j + 0.5);
-    save(); renderPanel(); say(nm + ' s’installe à ' + sel.name);
-  });
-
-  var drag = null, moved = false, pinch = null, pts = new Map();
-  stage.addEventListener('pointerdown', function (e) {
-    if (e.target.closest('.dock,.topright,.brand,.plus')) return;
-    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pts.size === 2) { var v = Array.from(pts.values()); pinch = { d: Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y), z: S.zoom }; drag = null; return; }
-    drag = { x: e.clientX, y: e.clientY, px: S.pan.x, py: S.pan.y }; moved = false;
-  });
-  stage.addEventListener('pointermove', function (e) {
-    if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinch && pts.size === 2) { var v = Array.from(pts.values()); S.zoom = Math.max(0.3, Math.min(1.8, pinch.z * Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) / pinch.d)); applyView(); return; }
-    if (!drag) return;
-    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;
-    moved = true; stage.classList.add('dragging');
-    S.pan.x = drag.px + dx; S.pan.y = drag.py + dy; applyView();
-  });
-  function endPtr(e) { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; drag = null; stage.classList.remove('dragging'); }
-  stage.addEventListener('pointerup', endPtr);
-  stage.addEventListener('pointercancel', endPtr);
-  stage.addEventListener('pointerleave', function (e) { endPtr(e); if (S.hover) { S.hover = null; renderFx(); } });
-  stage.addEventListener('wheel', function (e) { e.preventDefault(); S.zoom = Math.max(0.3, Math.min(1.8, S.zoom * Math.exp(-e.deltaY * 0.0015))); applyView(); }, { passive: false });
-  world.addEventListener('click', function (e) {
-    if (moved) return;
-    var plus = e.target.closest('[data-plus]');
-    if (plus) { S.selected = plus.getAttribute('data-plus'); openPanel(true); render(); var f = $('fName'); if (f) f.focus(); return; }
-    var t = e.target.closest('[data-k]'); if (t) select(t.getAttribute('data-k'));
-  });
-  world.addEventListener('pointerover', function (e) {
-    var t = e.target.closest('[data-k]');
-    if (t) { var k = t.getAttribute('data-k'); if (k !== S.hover) { S.hover = k; renderFx(); } }
-  });
-  $('panel').addEventListener('click', function (e) {
-    var row = e.target.closest('[data-row]');
-    if (row) { var k = row.getAttribute('data-row'), a = k.split(',').map(Number), p = pos(a[0], a[1]); S.selected = k; S.mode = 'idle'; S.pan = { x: -p.x * S.zoom, y: -p.y * S.zoom + 40 }; applyView(); render(); return; }
-    var b = e.target.closest('[data-act]'); if (!b) return;
-    var act = b.getAttribute('data-act'), sel = S.selected && parcelAt(S.selected);
-    if (act === 'build') build();
-    else if (act === 'import') { if (confirm('Remplacer votre ville par notre AGORA (tous les projets et habitants) ?')) importAgora(); }
-    else if (act === 'cancelMove') { S.mode = 'idle'; S.movingId = null; render(); }
-    else if (act === 'move' && sel) { S.mode = 'move'; S.movingId = sel.id; render(); }
-    else if (act === 'person' && sel) { $('dockPerson').click(); }
-    else if (act === 'link' && sel) { var v = Number($('linkSel').value); if (v) { sel.links = (sel.links || []).concat([v]); save(); render(); say(sel.name + ' travaille maintenant avec ' + byId(v).name); } }
-  });
-
-  /* ---------- boot ---------- */
-  S.city = loadLocal() || starter();
-  applyView(); render(); spawnPeople(); requestAnimationFrame(tick);
-  if (!supa && location.hash === '#nouveau') $('dockNew').click();
-  if (supa) {
-    refreshAccount().then(function () {
-      if (S.city.parcels.length > 8) { S.zoom = 0.55; applyView(); }
-      render(); spawnPeople();
-      if (location.hash === '#nouveau') $('dockNew').click();
-      if (/[?&]paid=/.test(location.search)) { history.replaceState(null, '', location.pathname); resumePending(); }
+  function fitZoom() { if (S.city.parcels.length > 8) { S.zoom = 0.6; } }
+  function boot() {
+    if (!supa) return;
+    if (viewerId) {
+      supa.from('agora_cities').select('data,title').eq('owner', viewerId).eq('public', true).maybeSingle().then(function (r) {
+        if (!r.data) { $('viewerNote').hidden = false; $('viewerNote').textContent = 'Cette ville est privée ou n’existe pas.'; return; }
+        S.city = migrate(r.data.data); $('viewerNote').hidden = false; $('viewerNote').textContent = 'Visite de la ville publique « ' + (S.city.name || '') + ' »';
+        document.querySelector('.dock').hidden = true; fitZoom(); render(); spawnPeople();
+      });
+      return;
+    }
+    supa.auth.getUser().then(function (r) {
+      S.user = r.data && r.data.user || null;
+      if (!S.user) { renderPanel(); return; }
+      return Promise.all([supa.rpc('agora_is_admin'), supa.from('agora_cities').select('data,credits,public').eq('owner', S.user.id).maybeSingle()]).then(function (res) {
+        S.admin = !!res[0].data;
+        var row = res[1].data; S.credits = row ? row.credits : 0;
+        if (row && row.data && row.data.parcels && row.data.parcels.length) { S.city = migrate(row.data); S.city.public = !!row.public; fitZoom(); render(); spawnPeople(); }
+        else if (S.admin) { return importAgora(); }
+        else save();
+      }).then(function () {
+        loadProviders();
+        if (location.hash === '#nouveau') $('dockNew').click();
+        if (/[?&]paid=/.test(location.search)) { history.replaceState(null, '', location.pathname); resumePending(); }
+      });
     });
   }
+  S.city = viewerId ? starter() : (loadLocal() || starter());
+  if (viewerId) S.readOnly = true;
+  fitZoom(); render(); spawnPeople(); requestAnimationFrame(tick);
+  if (window.matchMedia('(max-width: 820px)').matches) openPanel(false);
+  boot();
 })();
