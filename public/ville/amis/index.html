@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>AGORA · Amis (prototype)</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--clay:#efede6;--ink:#141414;--mute:#6d6a62;--line:#d6d2c6;--ok:#2f6b3a;--no:#9a2f22}
+*{box-sizing:border-box}
+body{margin:0;background:var(--clay);color:var(--ink);font:16px/1.5 'Familjen Grotesk',system-ui,sans-serif}
+.band{background:var(--ink);color:var(--clay);font:500 12px/1 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:10px 20px}
+main{max-width:880px;margin:0 auto;padding:36px 20px 80px}
+h1{font-size:clamp(30px,6vw,52px);line-height:1;margin:0 0 10px;letter-spacing:-.01em}
+.lede{color:var(--mute);max-width:60ch;margin:0 0 28px}
+.cast{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:28px}
+.who{border:1.5px solid var(--ink);border-radius:14px;padding:12px 14px;background:#f7f5ef}
+.who b{display:block}.who span{font:12px 'IBM Plex Mono',monospace;color:var(--mute)}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.step{counter-increment:s;display:grid;grid-template-columns:48px 1fr;gap:14px;padding:18px 0;border-top:1.5px solid var(--line)}
+.step::before{content:counter(s,decimal-leading-zero);font:500 14px 'IBM Plex Mono',monospace;padding-top:4px}
+.step h2{font-size:20px;margin:0 0 4px}.step p{margin:0 0 10px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:700;font-size:15px;border:1.5px solid var(--ink);background:var(--ink);color:var(--clay);border-radius:999px;min-height:42px;padding:8px 18px;cursor:pointer;line-height:1.2}
+button.ghost{background:transparent;color:var(--ink)}
+button:disabled{opacity:.35;cursor:not-allowed}
+button:focus-visible{outline:3px solid #8a7f5a;outline-offset:2px}
+.out{font:13px/1.5 'IBM Plex Mono',monospace;white-space:pre-wrap;background:#f7f5ef;border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;max-height:340px;overflow:auto}
+.out:empty{display:none}
+.ok{color:var(--ok)}.no{color:var(--no)}
+.state{font:500 12px 'IBM Plex Mono',monospace;border:1.5px solid currentColor;border-radius:999px;padding:3px 9px;margin-left:8px;vertical-align:middle}
+@media(max-width:640px){.cast{grid-template-columns:1fr}.step{grid-template-columns:34px 1fr}}
+</style>
+</head>
+<body>
+<div class="band">Prototype · données fictives · aucun compte, aucun accès, aucun paiement réels</div>
+<main>
+  <h1>Travailler avec un ami</h1>
+  <p class="lede">On partage une tâche et un projet, jamais un compte ni des crédits. L’ami travaille avec son propre Claude Code, puis rend une branche et une PR avec un aperçu protégé.</p>
+  <div class="cast">
+    <div class="who"><b>Proprio Démo</b><span>u-proprio · propriétaire</span></div>
+    <div class="who"><b>Lina Test</b><span>u-lina · GitHub lina-test</span></div>
+    <div class="who"><b>Sam Test</b><span>u-sam · non invité</span></div>
+  </div>
+  <ol class="steps" id="steps"></ol>
+</main>
+<script type="module" src="amis.js"></script>
+</body>
+</html>
