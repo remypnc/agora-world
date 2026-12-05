@@ -7,8 +7,11 @@
   var PAY_LINKS = {
     1: 'https://buy.stripe.com/fZu5kv9dXgCV0Xc4z19fW02', 2: 'https://buy.stripe.com/eVq9ALbm50DXfS6d5x9fW03',
     3: 'https://buy.stripe.com/cNi6ozcq95Yh49o3uX9fW04', 4: 'https://buy.stripe.com/aFa28j2Pz72l8pEe9B9fW05',
-    5: 'https://buy.stripe.com/fZu8wH89T86p35k5D59fW06'
+    5: 'https://buy.stripe.com/fZu8wH89T86p35k5D59fW06', 6: 'https://buy.stripe.com/28EcMX9dX5Yh6hw9Tl9fW07',
+    7: 'https://buy.stripe.com/bJe7sD0HraexfS62qT9fW08', 8: 'https://buy.stripe.com/00w4gr1LvcmFaxM1mP9fW09'
   };
+  var PLAZA_LINKS = ['https://buy.stripe.com/3cI14f2PzeuNeO22qT9fW0a', 'https://buy.stripe.com/bJe6ozeyhdqJbBQ9Tl9fW0b', 'https://buy.stripe.com/eVq6oz3TD86p7lA1mP9fW0c'];
+  var VIS = { private: 'Privée', friends: 'Amis', public: 'Publique' };
   var FREE = 3, A = 'assets/';
   var SRC = {
     ground: A + 'tile-ground.webp', road: A + 'tile-road.webp', ghost: A + 'plot-ghost.webp',
@@ -74,9 +77,9 @@
   var key = function (i, j) { return i + ',' + j; };
   var pos = function (x, y) { return { x: (x - y) * 106.066, y: (x + y) * 56.945 }; };
   var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
-  var viewerId = new URLSearchParams(location.search).get('ville');
+  var QS = new URLSearchParams(location.search), viewerId = QS.get('ville'), placeMode = QS.get('place') === '1';
 
-  var S = { city: null, user: null, admin: false, credits: 0, readOnly: !!viewerId, selected: null, selRes: null, hover: null, mode: 'idle', movingId: null, pan: { x: 0, y: 10 }, zoom: 1, people: [], fresh: {}, providers: [], works: {} };
+  var S = { city: null, user: null, admin: false, credits: 0, readOnly: !!viewerId || placeMode, place: placeMode, friends: [], loans: [], code: '', plazaSold: 0, selected: null, selRes: null, hover: null, mode: 'idle', movingId: null, pan: { x: 0, y: 10 }, zoom: 1, people: [], fresh: {}, providers: [], works: {} };
 
   /* ---------- data ---------- */
   function newResident(key, n, custom) {
@@ -117,11 +120,14 @@
   var saveT = null;
   function save() {
     if (S.readOnly) return;
-    try { localStorage.setItem('agora-city', JSON.stringify(S.city)); } catch (e) {}
+    var vis = S.city.visibility || (S.city.public ? 'public' : 'private');
+    S.city.public = vis === 'public';
+    var data = Object.assign({}, S.city, { residents: S.city.residents.filter(function (r) { return !r.loan; }) });
+    try { localStorage.setItem('agora-city', JSON.stringify(data)); } catch (e) {}
     if (!S.user || !supa) return;
     clearTimeout(saveT);
     saveT = setTimeout(function () {
-      supa.from('agora_cities').upsert({ owner: S.user.id, data: S.city, title: S.city.name, public: !!S.city.public }).then(function (r) { if (r.error) say('Sauvegarde impossible : ' + r.error.message); });
+      supa.from('agora_cities').upsert({ owner: S.user.id, data: data, title: S.city.name, public: vis === 'public', visibility: vis }).then(function (r) { if (r.error) say('Sauvegarde impossible : ' + r.error.message); });
     }, 600);
   }
   function loadLocal() { try { var c = JSON.parse(localStorage.getItem('agora-city')); if (c && c.parcels && c.parcels.length) return migrate(c); } catch (e) {} return null; }
@@ -175,7 +181,7 @@
     cells.forEach(function (c) { var p = pos(c.i, c.j); h += '<img class="tile" data-i="' + c.i + '" data-j="' + c.j + '" alt="" src="' + (g.roads.has(c.k) ? SRC.road : SRC.ground) + '" style="left:' + (p.x - 120) + 'px;top:' + (p.y - 95) + 'px;width:240px;height:190px;z-index:' + (c.i + c.j + 100) + '">'; });
     layer.tiles.innerHTML = h;
     h = '';
-    if (!S.readOnly) cells.forEach(function (c) {
+    if (!S.readOnly || S.place) cells.forEach(function (c) {
       if (parcelAt(c.k) || g.roads.has(c.k)) return;
       var p = pos(c.i, c.j);
       h += '<button class="hit" type="button" data-k="' + c.k + '" data-i="' + c.i + '" data-j="' + c.j + '" aria-label="Case libre : créer la parcelle ' + rank() + '" style="left:' + (p.x - 106) + 'px;top:' + (p.y - 57) + 'px;z-index:200"></button>';
@@ -210,7 +216,7 @@
     if (S.selected) h += diamond(S.selected, 'solid');
     var hov = S.hover, hovP = hov && parcelAt(hov);
     if (hov && hov !== S.selected) h += diamond(hov, hovP ? 'solid' : 'dash');
-    var gk = S.readOnly || S.mode === 'move' ? null : (hov && !hovP && !g.roads.has(hov) ? hov : (S.selected && !parcelAt(S.selected) ? S.selected : null));
+    var gk = (S.readOnly && !S.place) || S.mode === 'move' ? null : (hov && !hovP && !g.roads.has(hov) ? hov : (S.selected && !parcelAt(S.selected) ? S.selected : null));
     if (gk) {
       var a = gk.split(',').map(Number), p = pos(a[0], a[1]), k = rank();
       h += '<img class="ghost" alt="" src="' + SRC.ghost + '" style="left:' + (p.x - 120) + 'px;top:' + (p.y - 113) + 'px;width:240px;height:190px;z-index:250">';
@@ -236,7 +242,8 @@
     copy: '<svg class="ico" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
     trash: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
     ext: '<svg class="ico" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
-    key: '<svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>'
+    key: '<svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>',
+    people: '<svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5M15 15.2c2.6-.3 4.8 1 5.6 4"/></svg>'
   };
   function avatar(color) { return '<span class="avatar" style="background:' + color + '"><i></i><b></b></span>'; }
   function renderPanel() {
@@ -246,7 +253,8 @@
     $('cityDesc').classList.toggle('muted', !c.description);
     $('editCity').hidden = S.readOnly;
     $('stats').textContent = c.parcels.length + (c.parcels.length > 1 ? ' parcelles' : ' parcelle') + ' · ' + c.residents.length + ' Wonqs';
-    $('visBadge').innerHTML = '<span class="vdot"></span>' + (c.public ? 'Publique' : 'Privée'); $('visBadge').setAttribute('aria-pressed', !!c.public); $('visBadge').disabled = S.readOnly;
+    var vis = c.visibility || (c.public ? 'public' : 'private');
+    $('visBadge').innerHTML = '<span class="vdot"></span>' + VIS[vis]; $('visBadge').setAttribute('aria-pressed', vis !== 'private'); $('visBadge').hidden = S.readOnly;
     var sel = S.selected && parcelAt(S.selected), res = S.selRes && resById(S.selRes), h = '';
     if (S.mode === 'move') {
       var mv = byId(S.movingId);
@@ -257,10 +265,11 @@
         '<p class="ctx-text">' + esc(res.desc || (ROLE[res.roleId] || [0, 0, 'Spécialiste de la ville.'])[2]) + '</p>' + (S.readOnly ? '' : '<label class="field">Métier<input id="rRole" maxlength="50" value="' + esc(res.role) + '"></label>') +
         '<p class="note">' + (at ? 'Travaille à « ' + esc(at.name) + ' ».' : 'Libre : discute avec les autres Wonqs en attendant une mission.') + '</p>' +
         (S.readOnly ? '' :
-        '<label class="field">Nom<input id="rName" maxlength="30" value="' + esc(res.name) + '"></label>' +
+        (res.loan ? '' : '<label class="field">Nom<input id="rName" maxlength="30" value="' + esc(res.name) + '"></label>') +
         '<label class="field">Travaille à<select id="rParcel"><option value="">Libre</option>' + c.parcels.map(function (p) { return '<option value="' + p.id + '"' + (p.id === res.parcel ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></label>' +
         '<div class="field">Couleur<div class="swatches">' + PASTEL.map(function (col) { return '<button type="button" class="sw" data-rcolor="' + col + '" aria-label="Couleur" aria-pressed="' + (col === res.color) + '" style="background:' + col + '"></button>'; }).join('') + '</div></div>' +
-        '<div class="grid2"><button class="btn-ghost" type="button" data-act="cloneRes">' + I.copy + 'Dupliquer</button><button class="btn-ghost danger" type="button" data-act="delRes">' + I.trash + 'Retirer</button></div>');
+        (res.loan ? '<p class="note">Prêté par « ' + esc(res.from || 'un ami') + ' » : il travaille avec l’IA de son propriétaire.</p>' :
+        '<div class="grid2"><button class="btn-ghost" type="button" data-act="cloneRes">' + I.copy + 'Dupliquer</button><button class="btn-ghost danger" type="button" data-act="delRes">' + I.trash + 'Retirer</button></div>' + lendBox(res)));
     } else if (sel) {
       var links = (sel.links || []).map(function (id) { var o = byId(id); return o ? esc(o.name) : ''; }).filter(Boolean);
       var crew = c.residents.filter(function (r) { return r.parcel === sel.id; });
@@ -268,13 +277,21 @@
       h = '<div class="ctx-head"><div><h2>' + esc(sel.name) + '</h2><p class="mono muted" style="margin:6px 0 0">Parcelle ' + (c.parcels.indexOf(sel) + 1) + '</p></div><span class="status">' + (sel.status === 'ouvert' ? 'Ouverte' : sel.status === 'pause' ? 'En pause' : 'Chantier') + '</span></div>' +
         '<div class="kv"><div><small>Ventes</small><b>' + (sel.revenue || 0) + ' $</b></div><div><small>Équipe</small><b>' + crew.length + '</b></div><div><small>Liens</small><b>' + links.length + '</b></div></div>' +
         (sel.url ? '<a class="btn-ghost" href="' + esc(sel.url) + '" target="_blank" rel="noopener">' + I.ext + 'Voir ce qu’elle propose</a>' : '') +
-        (S.readOnly ? '<p class="ctx-text">' + esc(sel.brief) + '</p>' :
+        (S.readOnly ? '<p class="ctx-text">' + esc(sel.brief) + '</p><button class="btn-primary" type="button" data-act="copyProj">' + I.copy + 'Recopier dans ma ville</button>' :
         '<label class="field">Nom du projet<input id="pName" maxlength="60" value="' + esc(sel.name) + '"></label>' +
         '<label class="field">Ce qu’elle fait<textarea id="pBrief" maxlength="600">' + esc(sel.brief) + '</textarea></label>' +
         '<label class="field">Lien du site ou de l’appli<input id="pUrl" type="url" maxlength="300" placeholder="https://" value="' + esc(sel.url || '') + '"></label>' +
         '<div class="field">Couleur du bâtiment<div class="swatches">' + TINTS.map(function (col) { return '<button type="button" class="sw" data-pcolor="' + (col || '') + '" aria-label="' + (col ? 'Couleur' : 'Argile blanche') + '" aria-pressed="' + ((col || null) === (sel.color || null)) + '" style="background:' + (col || '#f2f2ef') + '"></button>'; }).join('') + '</div></div>' +
         '<div class="grid2"><button class="btn-ghost" type="button" data-act="fav">' + I.pin + (fav ? 'Retirer le point' : 'Ajouter un point') + '</button><button class="btn-ghost" type="button" data-act="move">' + I.move + 'Déplacer</button></div>' +
         linkPicker(sel) + agentBox(sel, crew));
+    } else if (S.selected && S.place) {
+      var pp = plazaPrice(S.plazaSold);
+      h = '<div class="ctx-head"><h2>Exposer sur la Grande Place</h2><span class="price">' + (S.admin ? 'admin' : pp + ' $') + '</span></div>' +
+        '<label class="field">Nom du projet<input id="fName" maxlength="60" placeholder="Mon projet"></label>' +
+        '<label class="field">Ce qu’il propose<textarea id="fBrief" maxlength="400"></textarea></label>' +
+        '<label class="field">Lien<input id="fUrl" type="url" maxlength="300" placeholder="https://"></label>' +
+        '<button class="btn-primary" type="button" data-act="buyPlaza">' + (S.admin ? I.build + 'Placer (admin)' : I.card + 'Payer ' + pp + ' $ et exposer') + '</button>' +
+        '<p class="note">100 $ la première parcelle, puis 10 $ de plus à chaque vente. Au-delà de 1 000 $, 100 $ de plus à chaque vente.</p>';
     } else if (S.selected && !S.readOnly) {
       var need = !canBuild(), pr = priceOf(k);
       h = '<div class="ctx-head"><h2>Nouveau projet</h2><span class="price">Parcelle ' + k + ' · ' + priceText(k) + '</span></div>' +
@@ -284,7 +301,7 @@
         '<button class="btn-primary" type="button" data-act="build">' + (need ? I.card + 'Payer ' + pr + ' $ et construire' : I.build + 'Construire (' + (S.admin && k > FREE ? 'admin' : 'gratuit') + ')') + '</button>' +
         '<p class="note">Les 3 premières parcelles sont gratuites, puis chacune coûte 1 $ de plus que la précédente.</p>';
     } else {
-      h = S.readOnly ? '<p class="ctx-text">Cliquez sur un bâtiment pour voir le projet.</p>' : '';
+      h = S.place ? '<p class="ctx-text">La carte publique commune. Cliquez sur un bâtiment pour le visiter, ou sur une case libre pour y exposer votre projet.</p>' : S.readOnly ? '<p class="ctx-text">Cliquez sur un bâtiment pour voir le projet.</p>' : '';
     }
     $('context').innerHTML = h; $('context').hidden = !h;
 
@@ -297,10 +314,52 @@
       return '<div class="row-wrap"><button class="row-btn" type="button" data-res="' + r.id + '" aria-current="' + (r.id === S.selRes) + '">' + avatar(r.color) + '<span class="row-main"><b>' + esc(r.name) + '</b><span>' + esc(r.role) + (at ? ' · ' + esc(at.name) : ' · libre') + '</span></span></button>' +
         (S.readOnly || r.loan ? '' : '<button class="row-del" type="button" data-delres="' + r.id + '" aria-label="Retirer ' + esc(r.name) + '">' + I.trash + '</button>') + '</div>';
     }).join('') || '<p class="note">Aucun Wonq. Utilisez le bouton Wonq en bas.</p>';
-    renderAi();
+    renderAi(); renderFriends();
     var acc = $('accountBtn');
     acc.innerHTML = '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-3.8 3.8-5.5 7-5.5s6 1.7 7 5.5"/></svg><span>' + (S.user ? esc(S.user.email.split('@')[0]) : 'Se connecter') + '</span>' + (S.admin ? '<span class="badge">Admin</span>' : '');
     acc.hidden = S.readOnly;
+  }
+  function plazaPrice(n) { return n <= 90 ? 100 + 10 * n : 1000 + 100 * (n - 90); }
+  function lendBox(res) {
+    var fr = S.friends.filter(function (f) { return f.status === 'accepted'; });
+    var lent = S.loans.find(function (l) { return l.mine && l.resident && l.resident.id === res.id; });
+    if (lent) return '<p class="note">Prêté à « ' + esc(lent.other_title) + ' ».</p><button class="btn-ghost" type="button" data-act="endLoan" data-loan="' + lent.id + '">Reprendre ' + esc(res.name) + '</button>';
+    if (!fr.length) return S.user ? '<p class="note">Ajoutez un ami (section Amis) pour lui prêter ce Wonq.</p>' : '';
+    return '<div class="grid2"><select id="lendTo" class="btn-ghost" style="padding:0 12px">' + fr.map(function (f) { return '<option value="' + f.other + '">' + esc(f.title) + '</option>'; }).join('') + '</select><button class="btn-ghost" type="button" data-act="lend">Prêter</button></div>';
+  }
+  function renderFriends() {
+    var box = $('friendSec');
+    if (S.readOnly || !S.user) { box.hidden = true; return; }
+    box.hidden = false;
+    var rows = S.friends.map(function (f) {
+      var act = f.status === 'accepted' ? '<a class="btn-ghost sm" href="app.html?ville=' + f.other + '">Visiter</a><button class="row-del" type="button" data-unfriend="' + f.other + '" aria-label="Retirer cet ami">' + I.trash + '</button>'
+        : f.incoming ? '<button class="btn-ghost sm" type="button" data-accept="' + f.other + '">Accepter</button><button class="row-del" type="button" data-unfriend="' + f.other + '" aria-label="Refuser">' + I.trash + '</button>'
+        : '<span class="mono muted">En attente</span>';
+      return '<div class="friend"><span class="row-main"><b>' + esc(f.status === 'accepted' ? f.title : 'Demande d’ami') + '</b><span>' + (f.status === 'accepted' ? VIS[f.visibility] || '' : f.incoming ? 'Veut vous ajouter' : 'Envoyée') + '</span></span>' + act + '</div>';
+    }).join('');
+    box.innerHTML = '<h2 class="sec-title">' + I.people + 'Amis</h2>' +
+      '<p class="note">Votre code ami : <b class="code">' + esc(S.code || '…') + '</b></p>' +
+      '<div class="grid2"><input id="friendCode" class="btn-ghost" style="padding:0 14px" maxlength="12" placeholder="Code d’un ami" autocomplete="off"><button class="btn-ghost" type="button" data-act="addFriend">Ajouter</button></div>' +
+      (rows ? '<div class="rows">' + rows + '</div>' : '');
+  }
+  function loadSocial() {
+    if (!S.user || !supa || S.readOnly) return;
+    Promise.all([supa.rpc('agora_my_profile'), supa.rpc('agora_friends_list'), supa.rpc('agora_loans_list')]).then(function (r) {
+      S.code = (r[0].data && r[0].data[0] && r[0].data[0].code) || '';
+      S.friends = r[1].data || []; S.loans = r[2].data || [];
+      S.city.residents = S.city.residents.filter(function (x) { return !x.loan; });
+      S.people.filter(function (p) { return p.r.loan; }).forEach(function (p) { p.el.remove(); });
+      S.people = S.people.filter(function (p) { return !p.r.loan; });
+      S.loans.filter(function (l) { return !l.mine; }).forEach(function (l) {
+        var r = Object.assign({}, l.resident, { id: 'loan-' + l.id, loan: l.id, from: l.other_title, parcel: l.parcel_id && byId(l.parcel_id) ? l.parcel_id : null });
+        S.city.residents.push(r);
+        var c = corners(r.parcel)[0] || [0.5, 0.5]; S.people.push(makePerson(r, c[0], c[1]));
+      });
+      renderPanel();
+    });
+  }
+  function rpcSay(name, args, ok) {
+    return supa.rpc(name, args).then(function (r) { if (r.error) { say('Action impossible : ' + r.error.message); return; } if (ok) say(ok); loadSocial(); return r.data; });
   }
   function removeResident(res) {
     if (!res || S.readOnly) return;
@@ -325,7 +384,7 @@
       '<label class="field">Wonq<select id="aRes">' + crew.map(function (r) { return '<option value="' + r.id + '">' + esc(r.name + ' · ' + r.role) + '</option>'; }).join('') + '</select></label>' +
       (prov ? '<label class="field">Avec mon IA' + prov + '</label>' : '<p class="note">' + (S.user ? 'Connectez votre IA plus bas, dans « Mes IA ».' : 'Connectez-vous puis votre IA pour faire travailler l’équipe.') + '</p>') +
       '<label class="field">Demande<textarea id="aReq" maxlength="4000" placeholder="Ex. écris 5 accroches pour la pub de lancement"></textarea></label>' +
-      '<button class="btn-primary" type="button" data-act="ask"' + (prov ? '' : ' disabled') + '><span class="spin"></span>' + I.send + '<span>Envoyer</span></button>' +
+      '<button class="btn-primary" type="button" data-act="ask"' + (prov || crew.some(function (r) { return r.loan; }) ? '' : ' disabled') + '><span class="spin"></span>' + I.send + '<span>Envoyer</span></button>' +
       '<div id="aOut"></div>' +
       (w.length ? '<div class="works">' + w.map(function (x) { return '<details><summary>' + esc(x.role || '') + ' — ' + esc(String(x.request).slice(0, 60)) + '</summary><p>' + esc(x.output) + '</p></details>'; }).join('') + '</div>' : '');
   }
@@ -432,7 +491,7 @@
 
   /* ---------- actions ---------- */
   function select(k) {
-    if (S.readOnly) { if (parcelAt(k)) { S.selected = k; S.selRes = null; openPanel(true); renderFx(); renderPanel(); } return; }
+    if (S.readOnly) { if (parcelAt(k) || S.place) { S.selected = k; S.selRes = null; openPanel(true); renderFx(); renderPanel(); } return; }
     if (S.mode === 'move') {
       if (parcelAt(k) || S.city.roads.indexOf(k) >= 0) return;
       var p = byId(S.movingId), a = k.split(',').map(Number);
@@ -491,7 +550,8 @@
     if (!req) { $('aOut').innerHTML = '<p class="note" role="alert">Écrivez d’abord une demande.</p>'; return; }
     btn.classList.add('busy'); btn.disabled = true; $('aOut').innerHTML = '<p class="note">L’Wonq travaille…</p>';
     var rres = resById($('aRes').value), full = req + (rres && rres.hint ? '\n\n' + rres.hint : '');
-    supa.functions.invoke('agora-agent', { body: { parcelId: sel.id, residentId: $('aRes').value, request: full, provider: $('aProv').value } }).then(function (r) {
+    var body = rres && rres.loan ? { parcelId: sel.id, loanId: rres.loan, request: full } : { parcelId: sel.id, residentId: $('aRes').value, request: full, provider: $('aProv') ? $('aProv').value : '' };
+    supa.functions.invoke('agora-agent', { body: body }).then(function (r) {
       btn.classList.remove('busy'); btn.disabled = false;
       var out = r.data && r.data.output, err = (r.data && r.data.error) || (r.error && r.error.message);
       if (err && !out) { $('aOut').innerHTML = '<p class="note" role="alert">' + esc(err) + '</p>'; return; }
@@ -633,15 +693,18 @@
 
   $('visBadge').addEventListener('click', function () {
     if (S.readOnly) return;
-    var goPublic = !S.city.public;
-    if (goPublic && !S.user) { openAuth('signup', 'Créez un compte pour rendre votre ville publique.'); return; }
-    $('visTitle').textContent = goPublic ? 'Rendre votre ville publique ?' : 'Repasser votre ville en privé ?';
-    $('visText').textContent = goPublic ? 'Tout le monde pourra la visiter et voir vos projets, sans pouvoir rien modifier. Vous pourrez la repasser en privé à tout moment.' : 'Plus personne d’autre que vous ne pourra la visiter.';
-    $('visOk').textContent = goPublic ? 'Oui, la rendre publique' : 'Oui, la rendre privée';
+    if (!S.user) { openAuth('signup', 'Créez un compte pour partager votre ville.'); return; }
+    var cur = S.city.visibility || (S.city.public ? 'public' : 'private');
+    [].forEach.call(document.querySelectorAll('input[name=vis]'), function (x) { x.checked = x.value === cur; });
     $('visDlg').showModal();
   });
   $('visCancel').addEventListener('click', function () { $('visDlg').close(); });
-  $('visForm').addEventListener('submit', function (e) { e.preventDefault(); S.city.public = !S.city.public; $('visDlg').close(); save(); renderPanel(); say(S.city.public ? 'Ville publique.' : 'Ville privée.'); });
+  $('visForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = (document.querySelector('input[name=vis]:checked') || {}).value || 'private';
+    if (v === 'public' && !confirm('Êtes-vous sûr ? Tout le monde pourra visiter votre ville, sans rien pouvoir modifier.')) return;
+    S.city.visibility = v; $('visDlg').close(); save(); renderPanel(); say('Ville : ' + VIS[v] + '.');
+  });
   function openPointPicker() {
     $('pointList').innerHTML = S.city.parcels.map(function (p) { var on = S.city.favs.indexOf(p.id) >= 0; return '<button class="row-btn" type="button" data-pickpt="' + p.id + '" aria-pressed="' + on + '"><span class="swdot" style="background:' + (p.color || '#f2f2ef') + '"></span><span class="row-main"><b>' + esc(p.name) + '</b><span>' + (on ? 'Point déjà ajouté' : esc(p.brief)) + '</span></span></button>'; }).join('');
     $('pointDlg').showModal();
@@ -697,6 +760,7 @@
       else {
         var pc = parcelAt(key(Math.round(p.x), Math.round(p.y)));
         if (pc) { p.r.parcel = pc.id; say(p.r.name + ' travaille maintenant à ' + pc.name + '.'); } else p.r.parcel = null;
+        if (p.r.loan) supa.rpc('agora_loan_place', { p_loan: p.r.loan, p_parcel: p.r.parcel });
         var c = corners(p.r.parcel)[0]; if (c) plan(p, c[0], c[1]);
         S.hover = null; dropKey = null; save(); renderFx(); renderPanel();
       }
@@ -723,7 +787,7 @@
     if (sel && id === 'pUrl') { var u = e.target.value.trim(); sel.url = /^https:\/\//.test(u) ? u : ''; save(); renderPanel(); }
     if (res && id === 'rRole') { var v2 = e.target.value.trim(); if (v2 && v2 !== res.role) { res.role = v2; res.roleId = 'custom'; res.desc = 'Wonq formé au métier de ' + v2.toLowerCase() + '.'; save(); renderPanel(); } }
     if (res && id === 'rName') { res.name = e.target.value.trim() || res.name; save(); renderPanel(); }
-    if (res && id === 'rParcel') { res.parcel = Number(e.target.value) || null; var p = S.people.find(function (x) { return x.r === res; }); var c = corners(res.parcel)[0]; if (p && c) plan(p, c[0], c[1]); save(); renderPanel(); }
+    if (res && id === 'rParcel') { res.parcel = Number(e.target.value) || null; if (res.loan) supa.rpc('agora_loan_place', { p_loan: res.loan, p_parcel: res.parcel }); var p = S.people.find(function (x) { return x.r === res; }); var c = corners(res.parcel)[0]; if (p && c) plan(p, c[0], c[1]); save(); renderPanel(); }
   });
   $('panel').addEventListener('click', function (e) {
     var row = e.target.closest('[data-row]');
@@ -736,6 +800,8 @@
     var rc = e.target.closest('[data-rcolor]'); if (rc) { var rr = resById(S.selRes); rr.color = rc.dataset.rcolor; S.people.forEach(function (x) { if (x.r === rr) paintPerson(x); }); save(); renderPanel(); return; }
     var ad = e.target.closest('[data-aiadd]'); if (ad) { connectAi(ad.dataset.aiadd); return; }
     var dl = e.target.closest('[data-aidel]'); if (dl) { supa.rpc('agora_del_ai_key', { p_provider: dl.dataset.aidel }).then(loadProviders); return; }
+    var acc = e.target.closest('[data-accept]'); if (acc) { rpcSay('agora_accept_friend', { p_other: acc.dataset.accept }, 'Ami ajouté.'); return; }
+    var uf = e.target.closest('[data-unfriend]'); if (uf) { if (confirm('Retirer cet ami ? Les Wonqs prêtés entre vous reviennent à leur propriétaire.')) rpcSay('agora_remove_friend', { p_other: uf.dataset.unfriend }, 'Ami retiré.'); return; }
     var b = e.target.closest('[data-act]'); if (!b) return;
     var act = b.dataset.act, sel = S.selected && parcelAt(S.selected), res = S.selRes && resById(S.selRes);
     if (act === 'build') build();
@@ -750,6 +816,11 @@
     else if (act === 'closeRes') { S.selRes = null; renderPanel(); }
     else if (act === 'cloneRes' && res) { var cl = JSON.parse(JSON.stringify(res)); cl.id = 'r' + Date.now().toString(36); cl.name = res.name + ' 2'; S.city.residents.push(cl); var p2 = S.people.find(function (x) { return x.r === res; }); S.people.push(makePerson(cl, (p2 ? p2.x : 0.5) + 0.3, p2 ? p2.y : 0.5)); S.selRes = cl.id; save(); renderPanel(); }
     else if (act === 'delRes' && res) removeResident(res);
+    else if (act === 'buyPlaza') buyPlaza();
+    else if (act === 'copyProj' && sel) { try { localStorage.setItem('agora-copy', JSON.stringify({ name: sel.name, brief: sel.brief })); } catch (x) {} location.href = 'app.html'; }
+    else if (act === 'addFriend') { var code = ($('friendCode').value || '').trim(); if (!code) return; supa.rpc('agora_add_friend', { p_code: code }).then(function (r) { var m = r.error ? r.error.message : r.data; say(m === 'sent' ? 'Demande envoyée.' : m === 'self' ? 'C’est votre propre code.' : m === 'unknown' ? 'Code inconnu.' : 'Action impossible : ' + m); loadSocial(); }); }
+    else if (act === 'lend' && res) { var to = $('lendTo').value; var copy = { id: res.id, name: res.name, roleId: res.roleId, role: res.role, desc: res.desc, hint: res.hint, color: res.color }; rpcSay('agora_lend', { p_friend: to, p_resident: copy }, res.name + ' est prêté.'); }
+    else if (act === 'endLoan') { rpcSay('agora_loan_end', { p_loan: b.dataset.loan }, 'Le Wonq est revenu.'); }
   });
   function connectAi(provider) {
     var label = (PROVIDERS.find(function (x) { return x[0] === provider; }) || [0, provider])[1];
@@ -779,10 +850,11 @@
   function fitZoom() { if (S.city.parcels.length > 8) { S.zoom = 0.6; } }
   function boot() {
     if (!supa) return;
+    if (placeMode) return loadPlaza();
     if (viewerId) {
-      supa.from('agora_cities').select('data,title').eq('owner', viewerId).eq('public', true).maybeSingle().then(function (r) {
+      supa.from('agora_cities').select('data,title,visibility').eq('owner', viewerId).maybeSingle().then(function (r) {
         if (!r.data) { $('viewerNote').hidden = false; $('viewerNote').textContent = 'Cette ville est privée ou n’existe pas.'; return; }
-        S.city = migrate(r.data.data); $('viewerNote').hidden = false; $('viewerNote').textContent = 'Visite de la ville publique « ' + (S.city.name || '') + ' »';
+        S.city = migrate(r.data.data); $('viewerNote').hidden = false; $('viewerNote').textContent = 'Visite de « ' + (S.city.name || '') + ' »';
         document.querySelector('.dock').hidden = true; fitZoom(); render(); spawnPeople();
       });
       return;
@@ -790,23 +862,64 @@
     supa.auth.getUser().then(function (r) {
       S.user = r.data && r.data.user || null;
       if (!S.user) { renderPanel(); return; }
-      return Promise.all([supa.rpc('agora_is_admin'), supa.from('agora_cities').select('data,credits,public').eq('owner', S.user.id).maybeSingle()]).then(function (res) {
+      return Promise.all([supa.rpc('agora_is_admin'), supa.from('agora_cities').select('data,credits,public,visibility').eq('owner', S.user.id).maybeSingle()]).then(function (res) {
         S.admin = !!res[0].data;
         var row = res[1].data; S.credits = row ? row.credits : 0;
-        if (row && row.data && row.data.parcels && row.data.parcels.length) { S.city = migrate(row.data); S.city.public = !!row.public; fitZoom(); render(); spawnPeople(); }
+        if (row && row.data && row.data.parcels && row.data.parcels.length) { S.city = migrate(row.data); S.city.public = !!row.public; S.city.visibility = row.visibility || (row.public ? 'public' : 'private'); fitZoom(); render(); spawnPeople(); }
         else if (S.admin) { return importAgora(); }
         else save();
       }).then(function () {
-        loadProviders();
+        loadProviders(); loadSocial();
         if (location.hash === '#nouveau') $('dockNew').click();
         if (/[?&]paid=/.test(location.search)) { history.replaceState(null, '', location.pathname); resumePending(); }
       });
     });
   }
-  S.city = viewerId ? starter() : (loadLocal() || starter());
-  if (viewerId) S.readOnly = true;
+  function loadPlaza() {
+    supa.auth.getUser().then(function (u) {
+      S.user = u.data && u.data.user || null;
+      return Promise.all([supa.from('agora_plaza').select('slot,i,j,project,owner').order('slot'), S.user ? supa.rpc('agora_is_admin') : Promise.resolve({ data: false })]);
+    }).then(function (res) {
+      var rows = res[0].data || []; S.admin = !!res[1].data; S.plazaSold = rows.length;
+      var island = new Set();
+      for (var a = -3; a <= 3; a++) for (var b = -3; b <= 3; b++) island.add(key(a, b));
+      var parcels = rows.map(function (r, n) {
+        var pr = r.project || {}; grow(island, r.i, r.j);
+        return { id: n + 1, i: r.i, j: r.j, name: String(pr.name || 'Projet').slice(0, 60), brief: String(pr.brief || '').slice(0, 400), url: /^https:\/\//.test(pr.url || '') ? pr.url : '', kind: KINDS[n % KINDS.length], status: 'ouvert', links: [], color: pr.color || null, revenue: 0, owner: r.owner };
+      });
+      S.city = { v: 2, name: 'La Grande Place', description: 'La carte publique commune : chacun peut y exposer un projet.', favs: [], nextId: parcels.length + 1, island: Array.from(island), roads: [], parcels: parcels, residents: [] };
+      $('viewerNote').hidden = false; $('viewerNote').textContent = 'La Grande Place · ' + rows.length + (rows.length > 1 ? ' projets exposés' : ' projet exposé');
+      document.querySelector('.dock').hidden = true; render(); renderPanel();
+      if (/[?&]paid=/.test(location.search)) say('Paiement reçu : votre projet apparaît sur la place dans quelques secondes.');
+    });
+  }
+  function buyPlaza() {
+    if (!S.user) { openAuth('signup', 'Créez votre compte pour exposer un projet sur la Grande Place.'); return; }
+    var a = S.selected.split(',').map(Number), url = ($('fUrl').value || '').trim();
+    var proj = { name: ($('fName').value || '').trim() || 'Mon projet', brief: ($('fBrief').value || '').trim(), url: /^https:\/\//.test(url) ? url : '' };
+    if (S.admin) return supa.rpc('agora_plaza_admin_place', { p_i: a[0], p_j: a[1], p_project: proj }).then(function (r) { if (r.error) say('Placement impossible : ' + r.error.message); else loadPlaza(); });
+    supa.rpc('agora_plaza_hold', { p_i: a[0], p_j: a[1], p_project: proj }).then(function (r) {
+      if (r.error) { say(r.error.message === 'taken' ? 'Cette case vient d’être prise.' : 'Réservation impossible : ' + r.error.message); return; }
+      var link = PLAZA_LINKS[r.data];
+      if (!link) { say('Cette parcelle sera bientôt en vente.'); return; }
+      location.href = link + '?client_reference_id=' + encodeURIComponent(S.user.id) + '&prefilled_email=' + encodeURIComponent(S.user.email || '');
+    });
+  }
+  function resumeCopy() {
+    var c; try { c = JSON.parse(localStorage.getItem('agora-copy')); localStorage.removeItem('agora-copy'); } catch (e) {}
+    if (!c || S.readOnly) return;
+    var g = sets(), best = null;
+    S.city.island.forEach(function (k) { if (!best && !parcelAt(k) && !g.roads.has(k)) best = k; });
+    if (!best) return;
+    S.selected = best; openPanel(true); render();
+    setTimeout(function () { if ($('fName')) { $('fName').value = c.name; $('fBrief').value = c.brief; } }, 50);
+    say('Projet recopié : choisissez sa case puis construisez.');
+  }
+  S.city = viewerId || placeMode ? starter() : (loadLocal() || starter());
+  if (viewerId || placeMode) { S.readOnly = true; S.city.residents = []; }
   fitZoom(); render(); spawnPeople(); requestAnimationFrame(tick);
   if (window.matchMedia('(max-width: 820px)').matches) openPanel(false);
   boot();
+  if (!viewerId && !placeMode) setTimeout(resumeCopy, 900);
 })();
 

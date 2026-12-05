@@ -219,3 +219,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,t
 #pointList{max-height:50vh;overflow:auto}
 #accountBtn{border:1.5px solid #111;background:#fff}
 #accountBtn:hover{background:#111;color:#fff}
+
+.visopts{display:flex;flex-direction:column;gap:10px;margin:6px 0 4px}
+.visopt{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:16px;border:1.5px solid var(--line,#e4e1db);cursor:pointer}
+.visopt:has(input:checked){border-color:var(--ink);background:var(--soft)}
+.visopt input{margin-top:4px;accent-color:#121212}
+.visopt span{display:flex;flex-direction:column;gap:4px}.visopt small{color:#6b6862;font-size:13px;line-height:1.4}
+.friend{display:flex;align-items:center;gap:8px;padding:8px 4px 8px 12px;border-radius:14px;background:#fff}
+.friend .row-main{flex:1;min-width:0}
+.btn-ghost.sm{height:38px;padding:0 14px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.code{font-family:'Familjen Grotesk',sans-serif;letter-spacing:.12em;font-size:15px;color:var(--ink)}

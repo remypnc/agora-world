@@ -68,6 +68,7 @@
       <p class="note">Glissez un Wonq sur une parcelle pour l’y faire travailler.</p>
       <div id="people" class="people"></div>
     </section>
+    <section id="friendSec" class="panel-sec" hidden></section>
     <section id="aiSec" class="panel-sec"></section>
     <footer class="panel-foot"><span class="foot-brand">© 2026 OKEYSHO</span><a href="mentions.html">Mentions légales</a></footer>
     <p id="live" class="sr" role="status" aria-live="polite"></p>
@@ -100,9 +101,13 @@
 
   <dialog id="visDlg" class="dlg">
     <form id="visForm">
-      <h2 id="visTitle"></h2>
-      <p id="visText" class="muted"></p>
-      <div class="row2"><button class="btn-ghost" type="button" id="visCancel">Annuler</button><button class="btn-primary" type="submit" id="visOk"></button></div>
+      <h2>Qui peut visiter votre ville ?</h2>
+      <div class="visopts">
+        <label class="visopt"><input type="radio" name="vis" value="private"><span><b>Privée</b><small>Vous seul voyez vos projets et vos Wonqs.</small></span></label>
+        <label class="visopt"><input type="radio" name="vis" value="friends"><span><b>Amis</b><small>Vos amis la visitent et peuvent vous prêter des Wonqs.</small></span></label>
+        <label class="visopt"><input type="radio" name="vis" value="public"><span><b>Publique</b><small>Tout le monde la visite, personne ne la modifie.</small></span></label>
+      </div>
+      <div class="row2"><button class="btn-ghost" type="button" id="visCancel">Annuler</button><button class="btn-primary" type="submit">Enregistrer</button></div>
     </form>
   </dialog>
 
