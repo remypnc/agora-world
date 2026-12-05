@@ -1,0 +1,20 @@
+import { fake as f, fixture } from "./fixture.mjs";
+const {proof:p,observeRepo}=fixture();
+const m=p.invite(f.owner,f.friend);
+console.log("AGORA invitation:",m.state);
+p.decideInvite(f.friend,m.id,"accept");
+console.log("AGORA invitation:",p.invitationStatus(f.owner,m.id).state);
+console.log("Repo permission:",await p.repoState(f.friend));
+const t=p.createTask(f.owner,f.friend,{templateId:"review-demo",resourceIds:["demo-readme"]});
+observeRepo(f.friend,"pending");
+console.log("Pending GitHub:",await p.workspaceRoute(f.friend,t.id));
+observeRepo(f.friend,"accepted");
+console.log("Accepted GitHub:",await p.workspaceRoute(f.friend,t.id));
+p.bindAgent(f.friend,t.id,f.friendAgent);
+const r=p.beginNativeWork(f.friend,t.id,f.friendAgent);
+p.recordOwnUsage(f.friend,r.id,4);
+console.log("Shared packet:",p.handoff(f.friend,t.id).title);
+console.log("Own synthetic ledgers:",p.ownUsage(f.friend).length,p.ownUsage(f.owner).length);
+p.revoke(f.owner,m.id);
+console.log("Revoke:",p.invitationStatus(f.owner,m.id).state);
+try{p.handoff(f.friend,t.id)}catch(e){console.log("Further handoff blocked:",e.code)}

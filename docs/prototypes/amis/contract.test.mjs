@@ -1,0 +1,72 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {fake,fixture} from "./fixture.mjs";
+const a=(p)=>p.invite(fake.owner,fake.friend);
+const accept=(p)=>p.decideInvite(fake.friend,a(p).id,"accept");
+const taskInput={templateId:"review-demo",resourceIds:["demo-readme"]};
+test("owner-only invite and explicit, recipient-only decision",()=>{
+ const {proof:p}=fixture();
+ assert.throws(()=>p.invite(fake.friend,fake.outsider),{code:"OWNER_ONLY"});
+ const m=a(p);
+ assert.equal(m.state,"pending");
+ assert.throws(()=>p.decideInvite(fake.outsider,m.id,"accept"),{code:"WRONG_INVITEE"});
+ assert.throws(()=>p.invitationStatus(fake.outsider,m.id),{code:"INVITE_ACCESS_REQUIRED"});
+ assert.throws(()=>p.createTask(fake.owner,fake.friend,taskInput),{code:"PROJECT_ACCESS_REQUIRED"});
+ assert.equal(p.decideInvite(fake.friend,m.id,"accept").state,"accepted");
+});
+test("decline does not confer access",async()=>{
+ const {proof:p}=fixture();const m=a(p);
+ assert.equal(p.decideInvite(fake.friend,m.id,"decline").state,"declined");
+ assert.throws(()=>p.createTask(fake.owner,fake.friend,taskInput),{code:"PROJECT_ACCESS_REQUIRED"});
+ await assert.rejects(p.repoState(fake.friend),{code:"PROJECT_ACCESS_REQUIRED"});
+});
+test("AGORA acceptance is independent of verified GitHub permission",async()=>{
+ const {proof:p,observeRepo}=fixture();accept(p);
+ const t=p.createTask(fake.owner,fake.friend,taskInput);
+ assert.deepEqual(await p.repoState(fake.friend),{repo:fake.repo,status:"unverified"});
+ observeRepo(fake.friend,"pending");
+ assert.equal((await p.workspaceRoute(fake.friend,t.id)).canProposePR,false);
+ observeRepo(fake.friend,"accepted",{repo:"unrelated/repository"});
+ assert.equal((await p.repoState(fake.friend)).status,"unverified");
+ observeRepo(fake.friend,"accepted");
+ const route=await p.workspaceRoute(fake.friend,t.id);
+ assert.equal(route.canProposePR,true);assert.match(route.branch,/^work\/task_/);assert.equal(route.canPushMain,false);assert.equal(route.productionOwnerOnly,true);
+});
+test("project-scoped task and strict handoff allowlist",()=>{
+ const {proof:p}=fixture();accept(p);
+ assert.throws(()=>p.createTask(fake.owner,fake.friend,{...taskInput,privateBrief:"fixture"}),{code:"FIELDS_NOT_ALLOWED"});
+ assert.throws(()=>p.createTask(fake.owner,fake.friend,{...taskInput,resourceIds:["unapproved-fixture"]}),{code:"RESOURCE_NOT_SHAREABLE"});
+ const t=p.createTask(fake.owner,fake.friend,taskInput);
+ assert.throws(()=>p.handoff(fake.outsider,t.id),{code:"PROJECT_ACCESS_REQUIRED"});
+ const packet=p.handoff(fake.friend,t.id);
+ assert.equal(packet.projectId,fake.project);assert.deepEqual(packet.checks,["Mobile","Clavier","Capture"]);
+ assert.deepEqual(packet.resources,[{id:"demo-readme",label:"Notice publique de la démo",path:"docs/demo.md"}]);
+ assert.ok(!JSON.stringify(packet).includes("fixture privée"));
+});
+test("only assignee's agent runs, usage is isolated and is not provider billing",()=>{
+ const {proof:p}=fixture();accept(p);
+ const tf=p.createTask(fake.owner,fake.friend,taskInput),to=p.createTask(fake.owner,fake.owner,taskInput);
+ assert.throws(()=>p.bindAgent(fake.friend,tf.id,fake.ownerAgent),{code:"AGENT_MUST_BELONG_TO_ASSIGNEE"});
+ p.bindAgent(fake.friend,tf.id,fake.friendAgent);p.bindAgent(fake.owner,to.id,fake.ownerAgent);
+ const rf=p.beginNativeWork(fake.friend,tf.id,fake.friendAgent),ro=p.beginNativeWork(fake.owner,to.id,fake.ownerAgent);
+ assert.equal(rf.mode,"native-own-account");
+ assert.throws(()=>p.recordOwnUsage(fake.owner,rf.id,4),{code:"RUN_ACCESS_REQUIRED"});
+ p.recordOwnUsage(fake.friend,rf.id,4);p.recordOwnUsage(fake.owner,ro.id,11);
+ assert.throws(()=>p.recordOwnUsage(fake.friend,rf.id,4),{code:"USAGE_ALREADY_REPORTED"});
+ assert.deepEqual(p.ownUsage(fake.friend).map(x=>x.units),[4]);
+ assert.deepEqual(p.ownUsage(fake.owner).map(x=>x.units),[11]);
+ assert.deepEqual(p.ownUsage(fake.outsider),[]);
+});
+test("owner is the only production reviewer; privilege removal blocks further work",async()=>{
+ const {proof:p,observeRepo}=fixture();const m=accept(p);observeRepo(fake.friend,"accepted");
+ const t=p.createTask(fake.owner,fake.friend,taskInput);
+ p.bindAgent(fake.friend,t.id,fake.friendAgent);
+ const run=p.beginNativeWork(fake.friend,t.id,fake.friendAgent);
+ assert.throws(()=>p.productionReview(fake.friend,t.id),{code:"OWNER_ONLY"});
+ assert.equal(p.productionReview(fake.owner,t.id).ownerReviewRequired,true);
+ assert.equal(p.revoke(fake.owner,m.id).state,"revoked");
+ assert.throws(()=>p.handoff(fake.friend,t.id),{code:"PROJECT_ACCESS_REQUIRED"});
+ assert.throws(()=>p.beginNativeWork(fake.friend,t.id,fake.friendAgent),{code:"PROJECT_ACCESS_REQUIRED"});
+ assert.throws(()=>p.recordOwnUsage(fake.friend,run.id,4),{code:"TASK_CLOSED"});
+ await assert.rejects(p.workspaceRoute(fake.friend,t.id),{code:"PROJECT_ACCESS_REQUIRED"});
+});
