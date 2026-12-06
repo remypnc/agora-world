@@ -18,6 +18,7 @@ grant anon, authenticated, service_role to current_user;
 create schema auth;
 create table auth.users (id uuid primary key, email text);
 insert into auth.users values ('a0000000-0000-0000-0000-000000000000', 'a@test.local'), ('b0000000-0000-0000-0000-000000000000', 'b@test.local'), ('c0000000-0000-0000-0000-000000000000', 'c@test.local');
+create table auth.identities (user_id uuid not null, provider text not null, identity_data jsonb);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to anon, authenticated, service_role; grant execute on function auth.uid() to anon, authenticated, service_role;
 SQL
@@ -36,3 +37,6 @@ echo "  concurrence : $oks réservations acceptées sur 40 ; appels=$calls jeton
 echo "  OK  plafond atomique tenu sous concurrence"
 echo "PASS: agora_gift"
 node "$here/worker-db-test.mjs"
+P -f "$here/../migrations/20261206200000_agora_relay.sql"
+P -o /dev/null -f "$here/agora_relay_test.sql" 2>&1 | sed 's/^psql:[^ ]* NOTICE:  /  /'
+echo "PASS: agora_relay"

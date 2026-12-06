@@ -1,0 +1,16 @@
+{
+  "repo": { "fullName": "OWNER/agora-relais-test", "private": true },
+  "brief": { "project": "atelier-brume", "version": 1 },
+  "briefText": "Boutique fictive de bougies. Ajouter un état vide lisible quand il n'y a aucun produit.",
+  "constraints": ["Aucune dépendance ajoutée.", "Données fictives uniquement."],
+  "design": { "keep": ["Fond argile #e9e6df, encre #151515.", "Titres en serif, rayon 18 px.", "Pas d'émojis."] },
+  "lastVerifiedStep": { "label": "Liste des produits rendue et formatée en euros", "evidence": "node --test : 2 tests passés" },
+  "nextAction": "Afficher un état vide « Aucune bougie pour l'instant » quand PRODUCTS est vide, avec un test.",
+  "files": { "allowed": ["shop.js", "style.css", "test/shop.test.mjs"], "touched": ["index.html", "shop.js", "style.css"] },
+  "tests": [
+    { "name": "Tests unitaires", "command": "node --test", "status": "passed" },
+    { "name": "Rendu mobile 390 px", "status": "not_run" }
+  ],
+  "profile": { "id": "developpeur-web", "version": 1 },
+  "mode": "claude-code"
+}

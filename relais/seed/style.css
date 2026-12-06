@@ -1,0 +1,9 @@
+:root{--clay:#e9e6df;--ink:#151515;--mute:#6b675f;--radius:18px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--clay);color:var(--ink);font:16px/1.5 Georgia,serif}
+.shop{max-width:720px;margin:0 auto;padding:40px 20px}
+.kicker{font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+h1{font-size:44px;line-height:1;margin:8px 0}
+.lede{color:var(--mute);margin:0 0 24px}
+.products{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.products li{background:#f6f4ef;border-radius:var(--radius);padding:16px;display:flex;justify-content:space-between}
