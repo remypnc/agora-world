@@ -4,13 +4,14 @@
 
   var SUPA_URL = 'https://kkcbmbfxuwzpptsgqjin.supabase.co';
   var SUPA_KEY = 'sb_publishable_mhRZm1xU_qgXjvEZfKuPJA_Y5svfBsX';
-  var PAY_LINKS = {
+  var ENV = window.AgoraEnv || { test: false, storePrefix: '' }, PJ = window.AgoraProjet;
+  var PAY_LINKS = ENV.test ? {} : {
     1: 'https://buy.stripe.com/fZu5kv9dXgCV0Xc4z19fW02', 2: 'https://buy.stripe.com/eVq9ALbm50DXfS6d5x9fW03',
     3: 'https://buy.stripe.com/cNi6ozcq95Yh49o3uX9fW04', 4: 'https://buy.stripe.com/aFa28j2Pz72l8pEe9B9fW05',
     5: 'https://buy.stripe.com/fZu8wH89T86p35k5D59fW06', 6: 'https://buy.stripe.com/28EcMX9dX5Yh6hw9Tl9fW07',
     7: 'https://buy.stripe.com/bJe7sD0HraexfS62qT9fW08', 8: 'https://buy.stripe.com/00w4gr1LvcmFaxM1mP9fW09'
   };
-  var PLAZA_LINKS = ['https://buy.stripe.com/3cI14f2PzeuNeO22qT9fW0a', 'https://buy.stripe.com/bJe6ozeyhdqJbBQ9Tl9fW0b', 'https://buy.stripe.com/eVq6oz3TD86p7lA1mP9fW0c'];
+  var PLAZA_LINKS = ENV.test ? [] : ['https://buy.stripe.com/3cI14f2PzeuNeO22qT9fW0a', 'https://buy.stripe.com/bJe6ozeyhdqJbBQ9Tl9fW0b', 'https://buy.stripe.com/eVq6oz3TD86p7lA1mP9fW0c'];
   var VIS = { private: 'Privée', friends: 'Amis', public: 'Publique' };
   var FREE = 3, A = 'assets/';
   var SRC = {
@@ -71,7 +72,8 @@
   var PROVIDERS = [['openai', 'OpenAI (ChatGPT)'], ['anthropic', 'Anthropic (Claude)'], ['gemini', 'Google Gemini'], ['mistral', 'Mistral'], ['openrouter', 'OpenRouter'], ['huggingface', 'Hugging Face'], ['deepseek', 'DeepSeek']];
 
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var supa = window.supabase ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
+  // En test, le backend simulé remplace Supabase : aucune requête ne part vers la production.
+  var supa = ENV.test ? ENV.backend : (window.supabase ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null);
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var key = function (i, j) { return i + ',' + j; };
@@ -113,24 +115,32 @@
   function byId(id) { return S.city.parcels.find(function (p) { return p.id === id; }); }
   function resById(id) { return S.city.residents.find(function (r) { return r.id === id; }); }
   function rank() { return S.city.parcels.length + 1; }
-  function priceOf(k) { return (S.admin || k <= FREE) ? 0 : k - FREE; }
+  function priceOf(k) { return (S.admin || S.owner || k <= FREE) ? 0 : k - FREE; }
   function priceText(k) { var p = priceOf(k); return p ? p + ' $' : 'gratuite'; }
-  function canBuild() { return S.admin || S.city.parcels.length < FREE + S.credits; }
+  function canBuild() { return S.admin || S.owner || S.city.parcels.length < FREE + S.credits; }
 
   var saveT = null;
   function save() {
     if (S.readOnly) return;
     var vis = S.city.visibility || (S.city.public ? 'public' : 'private');
     S.city.public = vis === 'public';
+    S.city.savedAt = Date.now();
     var data = Object.assign({}, S.city, { residents: S.city.residents.filter(function (r) { return !r.loan; }) });
-    try { localStorage.setItem('agora-city', JSON.stringify(data)); } catch (e) {}
+    try { localStorage.setItem(cacheKey(), JSON.stringify(data)); } catch (e) {}
     if (!S.user || !supa) return;
     clearTimeout(saveT);
-    saveT = setTimeout(function () {
+    pendingSave = function () {
+      pendingSave = null;
       supa.from('agora_cities').upsert({ owner: S.user.id, data: data, title: S.city.name, public: vis === 'public', visibility: vis }).then(function (r) { if (r.error) say('Sauvegarde impossible : ' + r.error.message); });
-    }, 600);
+    };
+    saveT = setTimeout(pendingSave, 600);
   }
-  function loadLocal() { try { var c = JSON.parse(localStorage.getItem('agora-city')); if (c && c.parcels && c.parcels.length) return migrate(c); } catch (e) {} return null; }
+  var pendingSave = null;
+  // Ne pas perdre la dernière modification si la page se ferme pendant le délai d'envoi.
+  window.addEventListener('pagehide', function () { if (pendingSave) { clearTimeout(saveT); pendingSave(); } });
+  // Brouillon local séparé par compte : « agora-city » (anonyme) et « agora-city:<id> » (connecté).
+  function cacheKey(id) { id = id === undefined ? (S.user && S.user.id) : id; return ENV.storePrefix + 'agora-city' + (id ? ':' + id : ''); }
+  function loadLocal(id) { try { var c = JSON.parse(localStorage.getItem(cacheKey(id))); if (c && c.parcels && c.parcels.length) return migrate(c); } catch (e) {} return null; }
 
   /* ---------- geometry ---------- */
   function grow(island, i, j) { for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) island.add(key(i + a, j + b)); }
@@ -275,15 +285,15 @@
       var crew = c.residents.filter(function (r) { return r.parcel === sel.id; });
       var fav = c.favs.indexOf(sel.id) >= 0;
       h = '<div class="ctx-head"><div><h2>' + esc(sel.name) + '</h2><p class="mono muted" style="margin:6px 0 0">Parcelle ' + (c.parcels.indexOf(sel) + 1) + '</p></div><span class="status">' + (sel.status === 'ouvert' ? 'Ouverte' : sel.status === 'pause' ? 'En pause' : 'Chantier') + '</span></div>' +
-        '<div class="kv"><div><small>Ventes</small><b>' + (sel.revenue || 0) + ' $</b></div><div><small>Équipe</small><b>' + crew.length + '</b></div><div><small>Liens</small><b>' + links.length + '</b></div></div>' +
+        '<div class="kv"><div><small>Ventes</small><b' + (sel.revenue ? '>' + sel.revenue + ' $' : ' title="Aucune source de ventes connectée">—') + '</b></div><div><small>Équipe</small><b>' + crew.length + '</b></div><div><small>Liens</small><b>' + links.length + '</b></div></div>' +
         (sel.url ? '<a class="btn-ghost" href="' + esc(sel.url) + '" target="_blank" rel="noopener">' + I.ext + 'Voir ce qu’elle propose</a>' : '') +
-        (S.readOnly ? '<p class="ctx-text">' + esc(sel.brief) + '</p><button class="btn-primary" type="button" data-act="copyProj">' + I.copy + 'Recopier dans ma ville</button>' :
+        (S.readOnly ? '<p class="ctx-text">' + esc(sel.brief) + '</p>' + (sel.spec && PJ && PJ.specComplete(sel.spec) ? '<a class="btn-ghost" href="vitrine.html?parcel=' + sel.id + (viewerId ? '&ville=' + encodeURIComponent(viewerId) : '') + '">' + I.ext + 'Voir la vitrine</a>' : '') + '<button class="btn-primary" type="button" data-act="copyProj">' + I.copy + 'Recopier dans ma ville</button>' :
         '<label class="field">Nom du projet<input id="pName" maxlength="60" value="' + esc(sel.name) + '"></label>' +
         '<label class="field">Ce qu’elle fait<textarea id="pBrief" maxlength="600">' + esc(sel.brief) + '</textarea></label>' +
         '<label class="field">Lien du site ou de l’appli<input id="pUrl" type="url" maxlength="300" placeholder="https://" value="' + esc(sel.url || '') + '"></label>' +
         '<div class="field">Couleur du bâtiment<div class="swatches">' + TINTS.map(function (col) { return '<button type="button" class="sw" data-pcolor="' + (col || '') + '" aria-label="' + (col ? 'Couleur' : 'Argile blanche') + '" aria-pressed="' + ((col || null) === (sel.color || null)) + '" style="background:' + (col || '#f2f2ef') + '"></button>'; }).join('') + '</div></div>' +
         '<div class="grid2"><button class="btn-ghost" type="button" data-act="fav">' + I.pin + (fav ? 'Retirer le point' : 'Ajouter un point') + '</button><button class="btn-ghost" type="button" data-act="move">' + I.move + 'Déplacer</button></div>' +
-        linkPicker(sel) + agentBox(sel, crew));
+        linkPicker(sel) + projetBox(sel) + agentBox(sel, crew));
     } else if (S.selected && S.place) {
       var pp = plazaPrice(S.plazaSold);
       h = '<div class="ctx-head"><h2>Exposer sur la Grande Place</h2><span class="price">' + (S.admin ? 'admin' : pp + ' $') + '</span></div>' +
@@ -303,7 +313,9 @@
     } else {
       h = S.place ? '<p class="ctx-text">La carte publique commune. Cliquez sur un bâtiment pour le visiter, ou sur une case libre pour y exposer votre projet.</p>' : S.readOnly ? '<p class="ctx-text">Cliquez sur un bâtiment pour voir le projet.</p>' : '';
     }
+    var fid = document.activeElement && document.activeElement.id;
     $('context').innerHTML = h; $('context').hidden = !h;
+    if (fid && $(fid) && $(fid) !== document.activeElement && $('context').contains($(fid))) $(fid).focus();
 
     $('rows').innerHTML = c.parcels.map(function (p, idx) {
       var fav = c.favs.indexOf(p.id) >= 0;
@@ -314,10 +326,46 @@
       return '<div class="row-wrap"><button class="row-btn" type="button" data-res="' + r.id + '" aria-current="' + (r.id === S.selRes) + '">' + avatar(r.color) + '<span class="row-main"><b>' + esc(r.name) + '</b><span>' + esc(r.role) + (at ? ' · ' + esc(at.name) : ' · libre') + '</span></span></button>' +
         (S.readOnly || r.loan ? '' : '<button class="row-del" type="button" data-delres="' + r.id + '" aria-label="Retirer ' + esc(r.name) + '">' + I.trash + '</button>') + '</div>';
     }).join('') || '<p class="note">Aucun Wonq. Utilisez le bouton Wonq en bas.</p>';
-    renderAi(); renderFriends();
+    renderAi(); renderFriends(); renderBank();
     var acc = $('accountBtn');
     acc.innerHTML = '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-3.8 3.8-5.5 7-5.5s6 1.7 7 5.5"/></svg><span>' + (S.user ? esc(S.user.email.split('@')[0]) : 'Se connecter') + '</span>' + (S.admin ? '<span class="badge">Admin</span>' : '');
     acc.hidden = S.readOnly;
+  }
+  /* ---------- vitrine : brief structuré, contrôle, Banque ---------- */
+  S.catalogs = {};
+  function loadCatalog(id) {
+    if (!PJ || !id || !PJ.CATALOGS[id] || S.catalogs[id]) return;
+    S.catalogs[id] = 'loading';
+    fetch(PJ.CATALOGS[id].file, { cache: 'no-store' }).then(function (r) { return r.json(); })
+      .then(function (c) { S.catalogs[id] = c; renderPanel(); }, function () { S.catalogs[id] = null; renderPanel(); });
+  }
+  function catalogOf(spec) { var c = spec && spec.catalog && S.catalogs[spec.catalog]; return c && c !== 'loading' ? c : null; }
+  var CTRL = { ok: 'Vérifié', todo: 'À faire', off: 'Non connecté' };
+  function projetBox(sel) {
+    if (!PJ) return '';
+    var spec = sel.spec, tpl = !spec && PJ.templateFor(sel), sp = spec || PJ.blankSpec();
+    if (sp.catalog) loadCatalog(sp.catalog);
+    var ready = PJ.specComplete(spec);
+    return '<div class="projet"><h2 class="sec-title" style="margin-top:6px">' + I.build + 'Vitrine du projet</h2>' +
+      (tpl ? '<button class="btn-ghost" type="button" data-act="specTpl">Remplir avec le modèle « Studio Roblox »</button>' : '') +
+      '<label class="field">Objectif<input id="sGoal" maxlength="140" value="' + esc(sp.goal) + '" placeholder="Ce que la vitrine doit obtenir"></label>' +
+      '<label class="field">Pour qui<input id="sAud" maxlength="140" value="' + esc(sp.audience) + '" placeholder="Le public visé"></label>' +
+      '<label class="field">Action principale<input id="sCta" maxlength="40" value="' + esc(sp.cta) + '" placeholder="Ex. Jouer sur Roblox"></label>' +
+      '<label class="field">Catalogue relié<select id="sCat"><option value="">Aucun</option>' + Object.keys(PJ.CATALOGS).map(function (k) { return '<option value="' + k + '"' + (sp.catalog === k ? ' selected' : '') + '>' + esc(PJ.CATALOGS[k].label) + '</option>'; }).join('') + '</select></label>' +
+      '<ul class="checks">' + PJ.controls(Object.assign({}, sel, { spec: spec }), catalogOf(sp)).map(function (c) { return '<li data-state="' + c.state + '"><span class="ck"></span><span>' + esc(c.label) + (c.note ? '<small>' + esc(c.note) + '</small>' : '') + '</span><em>' + CTRL[c.state] + '</em></li>'; }).join('') + '</ul>' +
+      (ready ? '<a class="btn-primary" href="vitrine.html?parcel=' + sel.id + '">' + I.ext + 'Ouvrir la vitrine</a>' : '<p class="note">Remplissez l’objectif, le public et l’action pour ouvrir la vitrine.</p>') + '</div>';
+  }
+  function renderBank() {
+    var box = $('bankSec'); if (!box) return;
+    if (S.readOnly || !S.user || !PJ) { box.hidden = true; return; }
+    box.hidden = false;
+    var hasRoblox = S.city.parcels.some(function (p) { return p.spec && p.spec.catalog === 'studio-roblox'; });
+    if (hasRoblox) loadCatalog('studio-roblox');
+    var cats = {}; if (hasRoblox && catalogOf({ catalog: 'studio-roblox' })) cats['studio-roblox'] = catalogOf({ catalog: 'studio-roblox' });
+    box.innerHTML = '<h2 class="sec-title">' + I.card + 'Banque</h2><p class="note">Recettes par source, en lecture seule. Rien n’est estimé : une source non reliée reste vide.</p>' +
+      '<table class="bank"><thead><tr><th scope="col">Source</th><th scope="col">Montant</th><th scope="col">État</th></tr></thead><tbody>' +
+      PJ.bank(cats).map(function (r) { return '<tr data-state="' + r.state + '"><th scope="row">' + esc(r.label) + '<small>' + esc(r.what) + (r.at ? ' · ' + PJ.frDate(r.at) : '') + '</small></th><td>' + (r.amount ? esc(r.amount.value + ' ' + r.amount.unit) : '—') + '</td><td><span class="pill">' + PJ.STATE[r.state] + '</span></td></tr>'; }).join('') +
+      '</tbody></table>';
   }
   function plazaPrice(n) { return n <= 90 ? 100 + 10 * n : 1000 + 100 * (n - 90); }
   function lendBox(res) {
@@ -509,7 +557,9 @@
     var name = ($('fName').value || '').trim() || ('Projet ' + k), brief = ($('fBrief').value || '').trim() || 'Brief à préciser.';
     var link = $('fLink') ? Number($('fLink').value) || null : null;
     if (!canBuild()) {
+      if (S.owner) { place(a[0], a[1], name, brief, link); return; } // ville du propriétaire : jamais d'achat
       if (!S.user) { openAuth('signup', 'Créez votre compte pour acheter la parcelle ' + k + '.'); return; }
+      if (ENV.test) { say('Paiement désactivé dans l’environnement de test.'); $('live').textContent = 'Paiement désactivé dans l’environnement de test.'; return; }
       var url = PAY_LINKS[pr];
       if (!url) { say('Cette parcelle sera bientôt en vente.'); return; }
       try { localStorage.setItem('agora-pending', JSON.stringify({ i: a[0], j: a[1], name: name, brief: brief, link: link })); } catch (e) {}
@@ -564,6 +614,7 @@
   var authMode = 'login';
   function setAuthMode(m) {
     authMode = m;
+    if (ENV.test) { $('authMsg').textContent = ''; return; }
     $('tabLogin').setAttribute('aria-selected', m === 'login'); $('tabSignup').setAttribute('aria-selected', m === 'signup');
     $('authLead').textContent = m === 'login' ? 'Connectez-vous pour retrouver votre ville.' : 'Créez votre compte : votre ville et vos 3 parcelles gratuites sont sauvegardées.';
     $('authSubmit').querySelector('.lbl').textContent = m === 'login' ? 'Se connecter' : 'Créer mon compte';
@@ -574,8 +625,40 @@
   $('tabLogin').addEventListener('click', function () { setAuthMode('login'); });
   $('tabSignup').addEventListener('click', function () { setAuthMode('signup'); });
   $('authCancel').addEventListener('click', function () { $('authDlg').close(); });
+  /* En test : connexion par code e-mail simulé ; Google affiché mais non connecté. */
+  var otpSent = null;
+  if (ENV.test) {
+    $('authForm').classList.add('otp');
+    $('authPass').required = false;
+    $('authLead').textContent = 'Environnement de test : recevez un code à 6 chiffres (simulé, affiché à l’écran).';
+    $('authSubmit').querySelector('.lbl').textContent = 'Recevoir un code';
+    $('googleBtn').hidden = false;
+    $('googleBtn').addEventListener('click', function () {
+      supa.auth.signInWithOAuth({ provider: 'google' }).then(function (r) { if (r.error) $('authMsg').textContent = 'Google : non connecté dans cet environnement de test.'; });
+    });
+    window.addEventListener('agora-test-mail', function (ev) {
+      var box = $('testInbox'); box.hidden = false;
+      box.innerHTML = '<b>Boîte de réception de test</b><span>Code pour ' + esc(ev.detail.email) + ' : <code>' + esc(ev.detail.code) + '</code></span>';
+    });
+  }
   $('authForm').addEventListener('submit', function (e) {
     e.preventDefault();
+    if (ENV.test) {
+      var em = $('authEmail').value.trim(), sb = $('authSubmit');
+      if (!otpSent || otpSent !== em) {
+        supa.auth.signInWithOtp({ email: em }).then(function (r) {
+          if (r.error) { $('authMsg').textContent = r.error.message; return; }
+          otpSent = em; $('otpRow').hidden = false; $('authCode').focus();
+          sb.querySelector('.lbl').textContent = 'Valider le code'; $('authMsg').textContent = '';
+        });
+        return;
+      }
+      supa.auth.verifyOtp({ email: em, token: $('authCode').value, type: 'email' }).then(function (r) {
+        if (r.error) { $('authMsg').textContent = r.error.message; return; }
+        $('authDlg').close(); $('testInbox').hidden = true; boot();
+      });
+      return;
+    }
     var btn = $('authSubmit'), email = $('authEmail').value.trim(), pass = $('authPass').value;
     btn.classList.add('busy'); btn.disabled = true; $('authMsg').textContent = '';
     var p = authMode === 'signup'
@@ -784,6 +867,13 @@
     var sel = S.selected && parcelAt(S.selected), res = S.selRes && resById(S.selRes), id = e.target.id;
     if (sel && id === 'pName') { sel.name = e.target.value.trim() || sel.name; save(); render(); }
     if (sel && id === 'pBrief') { sel.brief = e.target.value.trim(); save(); renderPanel(); }
+    if (sel && /^s(Goal|Aud|Cta|Cat)$/.test(id)) {
+      sel.spec = sel.spec || PJ.blankSpec();
+      var f = { sGoal: 'goal', sAud: 'audience', sCta: 'cta', sCat: 'catalog' }[id];
+      sel.spec[f] = e.target.value.trim(); sel.spec.updatedAt = new Date().toISOString();
+      // rendu différé : le focus a déjà rejoint le champ suivant, il est conservé
+      save(); setTimeout(renderPanel, 0); return;
+    }
     if (sel && id === 'pUrl') { var u = e.target.value.trim(); sel.url = /^https:\/\//.test(u) ? u : ''; save(); renderPanel(); }
     if (res && id === 'rRole') { var v2 = e.target.value.trim(); if (v2 && v2 !== res.role) { res.role = v2; res.roleId = 'custom'; res.desc = 'Wonq formé au métier de ' + v2.toLowerCase() + '.'; save(); renderPanel(); } }
     if (res && id === 'rName') { res.name = e.target.value.trim() || res.name; save(); renderPanel(); }
@@ -812,6 +902,7 @@
     else if (act === 'move' && sel) { S.mode = 'move'; S.movingId = sel.id; render(); }
     else if (act === 'fav' && sel) { var i = S.city.favs.indexOf(sel.id); if (i >= 0) S.city.favs.splice(i, 1); else S.city.favs.push(sel.id); save(); render(); }
     else if (act === 'link' && sel) { var v = Number($('linkSel').value); if (v) { sel.links = (sel.links || []).concat([v]); save(); render(); } }
+    else if (act === 'specTpl' && sel) { sel.spec = PJ.templateFor(sel); sel.spec.updatedAt = new Date().toISOString(); save(); renderPanel(); say('Brief de la vitrine rempli : relisez-le puis ouvrez la vitrine.'); }
     else if (act === 'tuto') { S.city.tutoDone = true; save(); renderPanel(); }
     else if (act === 'closeRes') { S.selRes = null; renderPanel(); }
     else if (act === 'cloneRes' && res) { var cl = JSON.parse(JSON.stringify(res)); cl.id = 'r' + Date.now().toString(36); cl.name = res.name + ' 2'; S.city.residents.push(cl); var p2 = S.people.find(function (x) { return x.r === res; }); S.people.push(makePerson(cl, (p2 ? p2.x : 0.5) + 0.3, p2 ? p2.y : 0.5)); S.selRes = cl.id; save(); renderPanel(); }
@@ -863,11 +954,19 @@
       S.user = r.data && r.data.user || null;
       if (!S.user) { renderPanel(); return; }
       return Promise.all([supa.rpc('agora_is_admin'), supa.from('agora_cities').select('data,credits,public,visibility').eq('owner', S.user.id).maybeSingle()]).then(function (res) {
-        S.admin = !!res[0].data;
+        S.admin = !!res[0].data; S.owner = S.admin;
         var row = res[1].data; S.credits = row ? row.credits : 0;
+        var cached = loadLocal(S.user.id);
+        // Le brouillon local de CE compte gagne s'il est plus récent que la copie serveur (envoi interrompu).
+        if (row && row.data && cached && (cached.savedAt || 0) > (row.data.savedAt || 0)) { row.data = cached; setTimeout(save, 0); }
         if (row && row.data && row.data.parcels && row.data.parcels.length) { S.city = migrate(row.data); S.city.public = !!row.public; S.city.visibility = row.visibility || (row.public ? 'public' : 'private'); fitZoom(); render(); spawnPeople(); }
         else if (S.admin) { return importAgora(); }
-        else save();
+        else {
+          // La ville suit l'identité : brouillon de ce compte, sinon le brouillon anonyme est rattaché puis effacé.
+          var mine = loadLocal(S.user.id);
+          if (mine) { S.city = mine; } else { try { localStorage.removeItem(cacheKey(null)); } catch (e) {} }
+          save(); render(); spawnPeople();
+        }
       }).then(function () {
         loadProviders(); loadSocial();
         if (location.hash === '#nouveau') $('dockNew').click();
@@ -915,6 +1014,7 @@
     setTimeout(function () { if ($('fName')) { $('fName').value = c.name; $('fBrief').value = c.brief; } }, 50);
     say('Projet recopié : choisissez sa case puis construisez.');
   }
+  if (ENV.test) $('envNote').hidden = false;
   S.city = viewerId || placeMode ? starter() : (loadLocal() || starter());
   if (viewerId || placeMode) { S.readOnly = true; S.city.residents = []; }
   fitZoom(); render(); spawnPeople(); requestAnimationFrame(tick);

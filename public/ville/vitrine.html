@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vitrine — AGORA</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="vitrine/vitrine.css">
+</head>
+<body>
+<a class="skip" href="#jeux">Aller aux jeux</a>
+<header class="bar">
+  <a class="back" href="app.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Ma ville</span></a>
+  <p id="mode" class="mode">Aperçu privé</p>
+</header>
+<main id="root" class="root" aria-busy="true">
+  <p class="loading">Chargement de la vitrine…</p>
+</main>
+<dialog id="sheet" class="sheet" aria-labelledby="sheetTitle"></dialog>
+<p id="live" class="sr" role="status" aria-live="polite"></p>
+<script src="env.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="projet.js"></script>
+<script src="vitrine/vitrine.js"></script>
+</body>
+</html>

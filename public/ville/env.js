@@ -1,0 +1,97 @@
+/* AGORA — environnement d'exécution.
+   Par défaut : production (Supabase + Stripe, comportement inchangé).
+   Environnement de test : ouvrir n'importe quelle page avec ?env=test. Le choix reste actif dans l'onglet
+   (sessionStorage) ; ?env=prod le retire. En test, aucune requête n'est envoyée à Supabase ni à Stripe :
+   comptes, villes et codes e-mail sont simulés dans le navigateur, sous des clés « agora-test: ». */
+(function () {
+  'use strict';
+  var qs = new URLSearchParams(location.search), flag = qs.get('env');
+  try {
+    if (flag === 'test') sessionStorage.setItem('agora-env', 'test');
+    if (flag === 'prod') sessionStorage.removeItem('agora-env');
+  } catch (e) {}
+  var test = flag === 'test';
+  try { test = test || sessionStorage.getItem('agora-env') === 'test'; } catch (e) {}
+
+  var Env = { test: test, name: test ? 'test' : 'prod', backend: null, storePrefix: test ? 'agora-test:' : '' };
+  window.AgoraEnv = Env;
+  if (!test) return;
+
+  /* ---------- backend de test, compatible avec le sous-ensemble du client Supabase utilisé par la ville ---------- */
+  var DBK = 'agora-test:db';
+  var OWNERS = ['proprietaire@agora.test']; // propriétaire fictif : sa ville ne déclenche aucun achat
+  function load() { try { return JSON.parse(localStorage.getItem(DBK)) || null; } catch (e) { return null; } }
+  function db() { var d = load() || {}; d.users = d.users || {}; d.cities = d.cities || {}; d.otp = d.otp || {}; d.session = d.session || null; return d; }
+  function put(d) { localStorage.setItem(DBK, JSON.stringify(d)); }
+  function uid(email) { var h = 0; for (var i = 0; i < email.length; i++) h = (h * 31 + email.charCodeAt(i)) >>> 0; return 'test-' + h.toString(16); }
+  function ok(data) { return Promise.resolve({ data: data, error: null }); }
+  function ko(msg) { return Promise.resolve({ data: null, error: { message: msg } }); }
+  function me() { var d = db(); var e = d.session && d.users[d.session]; return e ? { id: d.session, email: e.email } : null; }
+  var listeners = [];
+  function emit() { listeners.forEach(function (f) { try { f(); } catch (e) {} }); }
+
+  function Query(table) { this.t = table; this.f = []; this.single = false; this.lim = null; }
+  Query.prototype.select = function () { return this; };
+  Query.prototype.eq = function (c, v) { this.f.push([c, v]); return this; };
+  Query.prototype.order = function () { return this; };
+  Query.prototype.limit = function (n) { this.lim = n; return this; };
+  Query.prototype.maybeSingle = function () { this.single = true; return this; };
+  Query.prototype.then = function (res, rej) { return this.run().then(res, rej); };
+  Query.prototype.run = function () {
+    var u = me(), d = db();
+    if (this.t === 'agora_cities') {
+      var owner = (this.f.find(function (x) { return x[0] === 'owner'; }) || [])[1];
+      var row = owner ? d.cities[owner] : null;
+      // même règle que la RLS : on ne lit que sa propre ville, ou une ville publique/amis
+      if (row && (!u || u.id !== owner) && row.visibility === 'private') row = null;
+      return ok(this.single ? (row || null) : (row ? [row] : []));
+    }
+    return ok(this.single ? null : []);
+  };
+  Query.prototype.upsert = function (row) {
+    var u = me();
+    if (this.t !== 'agora_cities') return ko('test: table non simulée');
+    if (!u || row.owner !== u.id) return ko('test: écriture refusée (pas votre ville)');
+    var d = db(), prev = d.cities[u.id] || { credits: 0 };
+    d.cities[u.id] = Object.assign({}, prev, row, { credits: prev.credits || 0, updated_at: new Date().toISOString() });
+    put(d); return ok(null);
+  };
+
+  Env.backend = {
+    test: true,
+    auth: {
+      getUser: function () { return ok({ user: me() }); },
+      onAuthStateChange: function (f) { listeners.push(f); return { data: { subscription: { unsubscribe: function () {} } } }; },
+      signInWithOtp: function (o) {
+        var email = String(o && o.email || '').trim().toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ko('E-mail invalide.');
+        var d = db(), code = String(Math.floor(100000 + Math.random() * 900000));
+        d.otp[email] = { code: code, at: Date.now() }; put(d);
+        window.dispatchEvent(new CustomEvent('agora-test-mail', { detail: { email: email, code: code } }));
+        return ok({});
+      },
+      verifyOtp: function (o) {
+        var email = String(o && o.email || '').trim().toLowerCase(), d = db(), rec = d.otp[email];
+        if (!rec || rec.code !== String(o.token || '').trim()) return ko('Code incorrect.');
+        if (Date.now() - rec.at > 10 * 60 * 1000) return ko('Code expiré.');
+        delete d.otp[email];
+        var id = uid(email); d.users[id] = { email: email }; d.session = id; put(d); emit();
+        return ok({ user: { id: id, email: email }, session: { user: { id: id } } });
+      },
+      signInWithOAuth: function () { return ko('google_not_connected'); },
+      signInWithPassword: function () { return ko('En test, utilisez le code e-mail.'); },
+      signUp: function () { return ko('En test, utilisez le code e-mail.'); },
+      signOut: function () { var d = db(); d.session = null; put(d); emit(); return ok(null); }
+    },
+    from: function (t) { return new Query(t); },
+    rpc: function (name) {
+      var u = me();
+      if (name === 'agora_is_admin') return ok(!!u && OWNERS.indexOf(u.email) >= 0);
+      if (name === 'agora_my_profile') return ok(u ? [{ code: 'TEST-' + u.id.slice(-4).toUpperCase() }] : []);
+      if (name === 'agora_friends_list' || name === 'agora_loans_list' || name === 'agora_ai_providers') return ok([]);
+      return ko('Non disponible dans l’environnement de test.');
+    },
+    functions: { invoke: function () { return ko('Les IA ne sont pas appelées dans l’environnement de test.'); } },
+    _reset: function () { localStorage.removeItem(DBK); }
+  };
+})();

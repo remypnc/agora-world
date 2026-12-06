@@ -21,6 +21,8 @@
     <a class="brand" href="./" aria-label="Accueil AGORA"><svg height="24" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 304 64"><g fill="#121212"><path d="M9 44.2 24.1 15.1c3.3-6.4 12.4-6.4 15.7 0L55 44.2c2.3 4.4-.8 9.8-5.9 9.8h-2.6c-2.4 0-4.6-1.4-5.7-3.6L32 32.5l-8.8 17.9c-1.1 2.2-3.3 3.6-5.7 3.6h-2.6c-5.1 0-8.2-5.4-5.9-9.8Z"/><circle cx="32" cy="50.2" r="5.6"/></g><g transform="translate(67 8) scale(.94)"><g fill="none" stroke="#121212" stroke-width="9.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 46 23.5 10.4c.8-1.8 3.2-1.8 4 0L44 46M15 33.5h21"/><path d="M90 15.1c-4.1-4.1-9.3-6.2-15.3-6.2-11.8 0-20 7.6-20 19s8.2 19 20 19c6.3 0 11.8-2.2 16-6.6V29.2H78"/><path d="M142 27.9c0 11.1-8.2 19-20 19s-20-7.9-20-19 8.2-19 20-19 20 7.9 20 19Z"/><path d="M155 46V9.5h20c7.6 0 12.8 4.6 12.8 11.2s-5.2 11-12.8 11H155m18.5 0L186.5 46"/><path d="M202 46 218.5 10.4c.8-1.8 3.2-1.8 4 0L239 46m-29-12.5h21"/></g></g></svg>
 </a>
     <p id="viewerNote" class="viewer-note" hidden></p>
+    <p id="envNote" class="env-note" hidden>Environnement de test · comptes fictifs · aucun paiement</p>
+    <div id="testInbox" class="test-inbox" role="status" hidden></div>
 
     <div class="topright">
       <button id="accountBtn" class="chip" type="button"></button>
@@ -67,6 +69,7 @@
       <p class="note">Glissez un Wonq sur une parcelle pour l’y faire travailler.</p>
       <div id="people" class="people"></div>
     </section>
+    <section id="bankSec" class="panel-sec" hidden></section>
     <section id="friendSec" class="panel-sec" hidden></section>
     <section id="aiSec" class="panel-sec"></section>
     <footer class="panel-foot"><span class="foot-brand">© 2026 OKEYSHO</span><a href="mentions.html">Mentions légales</a></footer>
@@ -82,7 +85,9 @@
       </div>
       <p id="authLead" class="muted">Connectez-vous pour retrouver votre ville.</p>
       <label>E-mail<input id="authEmail" type="email" required autocomplete="email"></label>
-      <label>Mot de passe<input id="authPass" type="password" required minlength="8" autocomplete="current-password"><span class="hintline">8 caractères minimum</span></label>
+      <label class="pass-row">Mot de passe<input id="authPass" type="password" required minlength="8" autocomplete="current-password"><span class="hintline">8 caractères minimum</span></label>
+      <label id="otpRow" hidden>Code reçu par e-mail<input id="authCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>
+      <button id="googleBtn" class="btn-ghost wide" type="button" hidden>Continuer avec Google</button>
       <p id="authMsg" class="msg" role="alert"></p>
       <button id="authSubmit" class="btn-primary wide" type="submit"><span class="spin" aria-hidden="true"></span><span class="lbl">Se connecter</span></button>
       <button class="link" type="button" id="authCancel">Plus tard</button>
@@ -119,7 +124,9 @@
     </form>
   </dialog>
 </div>
+<script src="env.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="projet.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

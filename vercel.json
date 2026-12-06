@@ -1,0 +1,7 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "claude/ville-privee-studio-roblox": false
+    }
+  }
+}
