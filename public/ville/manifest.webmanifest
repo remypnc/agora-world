@@ -1,0 +1,14 @@
+{
+  "name": "AGORA — Ma ville",
+  "short_name": "AGORA",
+  "description": "Votre ville de projets, où des Wonqs travaillent pour vous.",
+  "lang": "fr",
+  "start_url": "/ville/app.html",
+  "scope": "/ville/",
+  "display": "standalone",
+  "background_color": "#e4e4e0",
+  "theme_color": "#111111",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

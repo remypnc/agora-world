@@ -2,8 +2,10 @@
 (function () {
   'use strict';
 
-  var SUPA_URL = 'https://kkcbmbfxuwzpptsgqjin.supabase.co';
-  var SUPA_KEY = 'sb_publishable_mhRZm1xU_qgXjvEZfKuPJA_Y5svfBsX';
+  // Si don-config.js désigne un projet de TEST, la ville l'utilise (comptes de test). Sinon, rien ne change.
+  var TEST = window.AGORA_TEST && window.AGORA_TEST.url && window.AGORA_TEST.key ? window.AGORA_TEST : null;
+  var SUPA_URL = TEST ? TEST.url : 'https://kkcbmbfxuwzpptsgqjin.supabase.co';
+  var SUPA_KEY = TEST ? TEST.key : 'sb_publishable_mhRZm1xU_qgXjvEZfKuPJA_Y5svfBsX';
   var PAY_LINKS = {
     1: 'https://buy.stripe.com/fZu5kv9dXgCV0Xc4z19fW02', 2: 'https://buy.stripe.com/eVq9ALbm50DXfS6d5x9fW03',
     3: 'https://buy.stripe.com/cNi6ozcq95Yh49o3uX9fW04', 4: 'https://buy.stripe.com/aFa28j2Pz72l8pEe9B9fW05',
@@ -36,6 +38,7 @@
   var ROLE = {}; ROLES.forEach(function (r) { ROLE[r[0]] = r; });
   // Modèles de Wonqs, inspirés des agents de notre AGORA : [id, prénom, métier, ce qu'il fait, consigne de base, précision ajoutée à chaque demande]
   var TPL = [
+    ['scripteur', 'Scripteur', 'Scénariste de vidéos courtes', 'Écrit des scripts verticaux de 15 à 45 s : accroche, plans, texte à l’écran.', 'realisateur', 'Rends exactement : Accroche, Script, Texte à l’écran, Variante, À vérifier. Accroche lisible en 1,5 s sans le son, durée totale entre 15 et 45 s, une seule action à la fin.'],
     ['plume', 'Plume', 'Rédacteur', 'Réécrit textes et titres. Propose plusieurs versions : vous choisissez, ou il recommence.', 'copy', 'Propose 3 versions vraiment différentes, numérotées, puis dis laquelle tu recommandes et pourquoi.'],
     ['encre', 'Encre', 'Graphiste et créateur de noms', 'Trouve des noms, logos et visuels, en plusieurs pistes.', 'graphiste', 'Donne au moins 3 pistes distinctes.'],
     ['ocre', 'Ocre', 'Directeur artistique', 'Fixe la direction visuelle propre à chaque projet.', 'graphiste', ''],
@@ -68,6 +71,8 @@
   var PROVIDERS = [['openai', 'OpenAI (ChatGPT)'], ['anthropic', 'Anthropic (Claude)'], ['gemini', 'Google Gemini'], ['mistral', 'Mistral'], ['openrouter', 'OpenRouter'], ['huggingface', 'Hugging Face'], ['deepseek', 'DeepSeek']];
 
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (TEST) { var dl0 = document.getElementById('donLink'); if (dl0) dl0.hidden = false; }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   var supa = window.supabase ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -240,6 +245,7 @@
   };
   function avatar(color) { return '<span class="avatar" style="background:' + color + '"><i></i><b></b></span>'; }
   function renderPanel() {
+    setTimeout(function () { if (window.AgoraDictee) { AgoraDictee.attach($('fBrief')); AgoraDictee.attach($('pBrief')); } }, 0);
     var c = S.city, k = rank();
     $('cityTitle').textContent = c.name || 'Ma ville';
     $('cityDesc').textContent = c.description || (S.readOnly ? '' : 'Ajoutez une description pour présenter votre ville.');

@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AGORA — Ma ville</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111111">
 <meta name="description" content="Votre ville AGORA : chaque parcelle est un projet confié à des IA, et vos projets travaillent ensemble.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -69,7 +71,7 @@
       <div id="people" class="people"></div>
     </section>
     <section id="aiSec" class="panel-sec"></section>
-    <footer class="panel-foot"><span class="foot-brand">© 2026 OKEYSHO</span><a href="mentions.html">Mentions légales</a></footer>
+    <footer class="panel-foot"><span class="foot-brand">© 2026 OKEYSHO</span><a href="don.html" id="donLink" hidden>Don de travail</a><a href="mentions.html">Mentions légales</a></footer>
     <p id="live" class="sr" role="status" aria-live="polite"></p>
   </aside>
 
@@ -116,6 +118,8 @@
   </dialog>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="don-config.js"></script>
+<script src="dictee.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

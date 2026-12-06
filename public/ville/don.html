@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>AGORA — Don de travail</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111111">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Calistoga&family=Familjen+Grotesk:wght@500;600;700&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+html,body{height:auto;min-height:100%}
+body{background:linear-gradient(180deg,var(--bg1),var(--bg2))}
+.don{max-width:760px;margin:0 auto;padding:22px 16px 60px;display:flex;flex-direction:column;gap:16px}
+.don .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.don .brand{position:static}
+.don h1{font-family:'Calistoga',serif;font-weight:400;font-size:clamp(30px,6vw,44px);line-height:1.05;margin:8px 0 0}
+.sheet{background:var(--paper);border-radius:26px;box-shadow:0 20px 60px rgba(0,0,0,.08);overflow:hidden}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;background:var(--soft);border-radius:999px}
+.tabs button{height:44px;border:0;border-radius:999px;background:transparent;font-weight:600;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+.job{border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.job h3{margin:0;font-size:16px}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--soft)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}
+.dictee{height:40px;align-self:flex-start;font-size:14px}
+.dictee[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.budgets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.budgets label{border:1px solid #cfcfcb;border-radius:14px;padding:10px;font-size:13px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.budgets input{position:absolute;opacity:0}
+.budgets label:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.budgets b{font-family:'Familjen Grotesk',sans-serif;font-size:18px}
+@media(max-width:560px){.budgets{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="don">
+  <div class="top">
+    <a class="brand" href="app.html" aria-label="Retour à ma ville">
+      <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#111"/><path d="M32 7 C32.8 10.6 34.4 12.2 38 13 C34.4 13.8 32.8 15.4 32 19 C31.2 15.4 29.6 13.8 26 13 C29.6 12.2 31.2 10.6 32 7 Z" fill="#fff"/><rect x="29.5" y="22" width="5" height="5.5" rx="1.5" fill="#fff"/><path d="M17 41 A15 15 0 0 1 47 41 Z" fill="#fff"/><rect x="14" y="43.5" width="36" height="4" rx="2" fill="#fff"/><rect x="11" y="49.5" width="42" height="4" rx="2" fill="#fff"/></svg>
+      <span>AGORA</span>
+    </a>
+    <span class="chip" id="envChip">Test</span>
+  </div>
+  <h1>Don de travail</h1>
+  <p class="note">Un ami prête son Wonq pour <b>une</b> tâche de votre projet, avec un budget qu’il fixe. Votre brief et le résultat restent à vous ; il ne voit que l’état et ce que la tâche a consommé.</p>
+  <div id="off" class="sheet panel-sec" hidden>
+    <h2 class="sec-title">Environnement de test non configuré</h2>
+    <p class="note">Cette page ne contacte aucun serveur tant que <code>don-config.js</code> ne désigne pas un projet de test.</p>
+  </div>
+  <div id="login" class="sheet panel-sec" hidden>
+    <h2 class="sec-title">Connexion (compte de test)</h2>
+    <form id="loginForm" class="grid2">
+      <label class="field">E-mail<input id="lEmail" type="email" autocomplete="username" required></label>
+      <label class="field">Mot de passe<input id="lPass" type="password" autocomplete="current-password" required minlength="8"></label>
+      <button class="btn-primary wide" type="submit">Se connecter</button>
+    </form>
+    <p class="note" id="loginMsg" role="status"></p>
+  </div>
+  <div id="main" hidden>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabAsk" aria-selected="true" type="button">Mes projets</button>
+      <button role="tab" id="tabGive" aria-selected="false" type="button">Mes dons</button>
+    </div>
+    <section id="ask" class="sheet" style="margin-top:14px">
+      <div class="panel-sec">
+        <h2 class="sec-title">Brief du projet</h2>
+        <label class="field">Projet<input id="bProject" maxlength="80" placeholder="Ex. boutique-ceramique" required></label>
+        <label class="field">Brief (écrit ou dicté, modifiable avant d’enregistrer)<textarea id="bBody" maxlength="8000" rows="5"></textarea></label>
+        <button class="btn-primary" id="bSave" type="button">Enregistrer une version</button>
+        <p class="note" id="bMsg" role="status"></p>
+      </div>
+      <div class="panel-sec" id="inviteSec" hidden>
+        <h2 class="sec-title">Inviter un ami pour une tâche</h2>
+        <label class="field">E-mail de son compte AGORA<input id="iEmail" type="email" autocomplete="off"></label>
+        <label class="field">Ce que vous lui demandez (il ne verra que cette phrase)<input id="iTitle" maxlength="120" placeholder="Script d’une vidéo de 20 s pour la boutique"></label>
+        <button class="btn-ghost" id="iSend" type="button">Inviter</button>
+        <p class="note">Aucun message n’est envoyé : il verra l’invitation dans « Mes dons ».</p>
+      </div>
+      <div class="panel-sec"><h2 class="sec-title">Tâches</h2><div id="jobsB" class="rows"></div></div>
+    </section>
+    <section id="give" class="sheet" style="margin-top:14px" hidden>
+      <div class="panel-sec"><h2 class="sec-title">Invitations reçues</h2><div id="jobsA" class="rows"></div>
+        <p class="note">Le travail utilise <b>votre</b> clé IA, dans la limite du budget choisi. Vous ne voyez ni le projet ni le résultat.</p>
+      </div>
+    </section>
+  </div>
+</div>
+<script src="don-config.js"></script>
+<script src="dictee.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="don.js"></script>
+</body>
+</html>
