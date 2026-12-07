@@ -293,7 +293,7 @@
         '<label class="field">Lien du site ou de l’appli<input id="pUrl" type="url" maxlength="300" placeholder="https://" value="' + esc(sel.url || '') + '"></label>' +
         '<div class="field">Couleur du bâtiment<div class="swatches">' + TINTS.map(function (col) { return '<button type="button" class="sw" data-pcolor="' + (col || '') + '" aria-label="' + (col ? 'Couleur' : 'Argile blanche') + '" aria-pressed="' + ((col || null) === (sel.color || null)) + '" style="background:' + (col || '#f2f2ef') + '"></button>'; }).join('') + '</div></div>' +
         '<div class="grid2"><button class="btn-ghost" type="button" data-act="fav">' + I.pin + (fav ? 'Retirer le point' : 'Ajouter un point') + '</button><button class="btn-ghost" type="button" data-act="move">' + I.move + 'Déplacer</button></div>' +
-        linkPicker(sel) + projetBox(sel) + agentBox(sel, crew));
+        linkPicker(sel) + scripteurBox(sel) + projetBox(sel) + agentBox(sel, crew));
     } else if (S.selected && S.place) {
       var pp = plazaPrice(S.plazaSold);
       h = '<div class="ctx-head"><h2>Exposer sur la Grande Place</h2><span class="price">' + (S.admin ? 'admin' : pp + ' $') + '</span></div>' +
@@ -341,6 +341,92 @@
   }
   function catalogOf(spec) { var c = spec && spec.catalog && S.catalogs[spec.catalog]; return c && c !== 'loading' ? c : null; }
   var CTRL = { ok: 'Vérifié', todo: 'À faire', off: 'Non connecté' };
+  /* ---------- commande au Wonq Scripteur (V1) ---------- */
+  var SC = window.AgoraScripteur, SCRIPTEUR = null;
+  function loadScripteur() {
+    if (SCRIPTEUR || !SC) return;
+    SCRIPTEUR = 'loading';
+    fetch('wonqs/scripteur.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) { SCRIPTEUR = c; renderPanel(); }, function () { SCRIPTEUR = null; });
+  }
+  var BLOCKER = 'Aucun accès IA autorisé n’est branché dans la ville. Pour un vrai rendu, sans facturation en plus : téléchargez la commande, lancez-la avec votre Claude Code (abonnement), puis importez le rendu ici.';
+  // Fixture : uniquement en environnement de test, et toujours affichée comme telle.
+  function testFixture() { return ENV.test && window.AgoraTestFixture && typeof window.AgoraTestFixture.text === 'string' ? window.AgoraTestFixture : null; }
+  function mdLite(t) {
+    return esc(t).split(/\n{2,}/).map(function (b) {
+      var m = /^##\s+(.+)$/m.exec(b);
+      if (m && b.trim().indexOf('##') === 0) { var rest = b.replace(/^##\s+.+\n?/, ''); return '<h4>' + m[1] + '</h4>' + (rest ? '<p>' + rest.replace(/\n/g, '<br>') + '</p>' : ''); }
+      return '<p>' + b.replace(/\n/g, '<br>') + '</p>';
+    }).join('');
+  }
+  function lastJob(sel) { return sel.jobs && sel.jobs.length ? sel.jobs[sel.jobs.length - 1] : null; }
+  function scripteurBox(sel) {
+    if (!SC || S.readOnly) return '';
+    loadScripteur();
+    var job = lastJob(sel), older = sel.jobs ? sel.jobs.length - 1 : 0, h = '<div class="scr" id="scrBox"><h2 class="sec-title" style="margin-top:6px">' + I.send + 'Scripteur</h2>';
+    if (!S.user) return h + '<p class="note">Connectez-vous : une commande appartient à votre compte et reste dans votre ville.</p></div>';
+    var canNew = !job || job.status === 'refuse' || job.status === 'accepte';
+    if (job) {
+      h += '<div class="job" data-status="' + job.status + '"><div class="job-head"><span class="pill">' + SC.STATUS[job.status] + '</span><small>' + esc(job.request) + '</small></div>';
+      if (job.status === 'bloque') {
+        h += '<p class="job-block">' + esc(job.blocker || BLOCKER) + '</p>' +
+          '<div class="row-actions"><button class="btn-ghost" type="button" data-act="jobExport">' + I.copy + 'Télécharger la commande</button>' +
+          '<label class="btn-ghost file">Importer le rendu<input id="jFile" type="file" accept="application/json,.json"></label></div>';
+      } else {
+        var o = job.output, src = SC.SOURCES[o.source];
+        h += '<p class="job-src" data-ai="' + (o.ai ? '1' : '0') + '">' + esc(src ? src.label : o.source) + (o.provider ? ' · ' + esc(o.provider) : '') + '</p>' +
+          (o.sectionsOk ? '' : '<p class="job-warn">Sections manquantes : ' + esc(o.missing.join(', ')) + '</p>') +
+          '<div class="job-out">' + mdLite(o.text) + '</div>';
+        if (job.status === 'rendu') {
+          h += '<label class="field">Motif du refus (facultatif)<input id="jNote" maxlength="280" placeholder="Ce qui ne va pas"></label>' +
+            '<div class="row-actions decide"><button class="btn-primary" type="button" data-act="jobAccept">Accepter ce script</button><button class="btn-ghost" type="button" data-act="jobRefuse">Refuser</button></div>';
+        } else {
+          var d = job.decision;
+          h += '<p class="job-decision">' + (d.verdict === 'accepte' ? 'Accepté' : 'Refusé') + ' le ' + esc(new Date(d.at).toLocaleString('fr-FR')) + (d.note ? ' · « ' + esc(d.note) + ' »' : '') + '</p>' +
+            (d.verdict === 'accepte' ? '<button class="btn-ghost" type="button" data-act="jobCopy">' + I.copy + 'Copier le script</button>' : '');
+        }
+      }
+      h += '</div>';
+    }
+    if (canNew) {
+      h += '<label class="field">' + (job ? 'Nouvelle commande' : 'Demande au Scripteur') + '<textarea id="jReq" maxlength="400">Script d’un Reel vertical de 30 s pour présenter la boutique.</textarea></label>' +
+        '<details class="sent"><summary>Ce qui sera transmis</summary><p>Uniquement le nom de la boutique, son brief et cette demande. Ni compte, ni e-mail, ni autre parcelle.</p></details>' +
+        '<button class="btn-primary" type="button" data-act="jobNew"' + (sel.brief ? '' : ' disabled') + '>' + I.send + 'Confier au Scripteur</button>' +
+        (sel.brief ? '' : '<p class="note">Écrivez d’abord le brief de la boutique.</p>');
+    }
+    if (older > 0) h += '<p class="note">' + older + ' commande' + (older > 1 ? 's' : '') + ' précédente' + (older > 1 ? 's' : '') + ' conservée' + (older > 1 ? 's' : '') + '.</p>';
+    return h + '</div>';
+  }
+  function jobNew(sel) {
+    if (!SCRIPTEUR || SCRIPTEUR === 'loading') { say('Fiche du Scripteur en cours de chargement.'); return; }
+    var job;
+    try { job = SC.createJob({ owner: S.user.id, parcelId: sel.id, shop: sel.name, brief: sel.brief, request: ($('jReq') || {}).value }); }
+    catch (e) { say(e.message); $('live').textContent = e.message; return; }
+    var fx = testFixture();
+    if (fx) SC.deliver(job, SCRIPTEUR, { text: fx.text, source: 'fixture-test', provider: 'fixture' });
+    else SC.block(job, BLOCKER);
+    sel.jobs = (sel.jobs || []).concat([job]);
+    save(); renderPanel();
+    $('live').textContent = job.status === 'rendu' ? 'Rendu reçu.' : 'Commande enregistrée, en attente d’une IA.';
+  }
+  function jobDecide(sel, verdict) {
+    var job = lastJob(sel); if (!job) return;
+    try { SC.decide(job, verdict, S.user && S.user.id, verdict === 'refuse' ? ($('jNote') || {}).value : ''); }
+    catch (e) { say(e.message); return; }
+    save(); renderPanel(); $('live').textContent = verdict === 'accepte' ? 'Script accepté.' : 'Script refusé.';
+  }
+  function jobExport(sel) {
+    var job = lastJob(sel); if (!job) return;
+    var blob = new Blob([JSON.stringify(SC.exportJob(job), null, 2)], { type: 'application/json' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'commande-' + job.id + '.json';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  }
+  function jobImport(sel, file) {
+    var job = lastJob(sel); if (!job || !file) return;
+    file.text().then(function (t) {
+      try { SC.importResult(job, SCRIPTEUR, JSON.parse(t)); save(); renderPanel(); $('live').textContent = 'Rendu importé.'; }
+      catch (e) { say(e.message); $('live').textContent = e.message; }
+    });
+  }
   function projetBox(sel) {
     if (!PJ) return '';
     var spec = sel.spec, tpl = !spec && PJ.templateFor(sel), sp = spec || PJ.blankSpec();
@@ -874,6 +960,7 @@
       // rendu différé : le focus a déjà rejoint le champ suivant, il est conservé
       save(); setTimeout(renderPanel, 0); return;
     }
+    if (sel && id === 'jFile') { jobImport(sel, e.target.files[0]); return; }
     if (sel && id === 'pUrl') { var u = e.target.value.trim(); sel.url = /^https:\/\//.test(u) ? u : ''; save(); renderPanel(); }
     if (res && id === 'rRole') { var v2 = e.target.value.trim(); if (v2 && v2 !== res.role) { res.role = v2; res.roleId = 'custom'; res.desc = 'Wonq formé au métier de ' + v2.toLowerCase() + '.'; save(); renderPanel(); } }
     if (res && id === 'rName') { res.name = e.target.value.trim() || res.name; save(); renderPanel(); }
@@ -902,6 +989,11 @@
     else if (act === 'move' && sel) { S.mode = 'move'; S.movingId = sel.id; render(); }
     else if (act === 'fav' && sel) { var i = S.city.favs.indexOf(sel.id); if (i >= 0) S.city.favs.splice(i, 1); else S.city.favs.push(sel.id); save(); render(); }
     else if (act === 'link' && sel) { var v = Number($('linkSel').value); if (v) { sel.links = (sel.links || []).concat([v]); save(); render(); } }
+    else if (act === 'jobNew' && sel) jobNew(sel);
+    else if (act === 'jobAccept' && sel) jobDecide(sel, 'accepte');
+    else if (act === 'jobRefuse' && sel) jobDecide(sel, 'refuse');
+    else if (act === 'jobExport' && sel) jobExport(sel);
+    else if (act === 'jobCopy' && sel) { var lj = lastJob(sel); if (lj && navigator.clipboard) navigator.clipboard.writeText(lj.output.text).then(function () { say('Script copié.'); }); }
     else if (act === 'specTpl' && sel) { sel.spec = PJ.templateFor(sel); sel.spec.updatedAt = new Date().toISOString(); save(); renderPanel(); say('Brief de la vitrine rempli : relisez-le puis ouvrez la vitrine.'); }
     else if (act === 'tuto') { S.city.tutoDone = true; save(); renderPanel(); }
     else if (act === 'closeRes') { S.selRes = null; renderPanel(); }

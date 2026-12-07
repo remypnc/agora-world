@@ -257,3 +257,29 @@ a.btn-primary{text-decoration:none;justify-content:center}
 .bank td:nth-child(2){font-variant-numeric:tabular-nums;white-space:nowrap}
 .bank .pill{display:inline-block;padding:3px 8px;border-radius:8px;background:var(--soft);font-size:11px;font-weight:600;white-space:nowrap}
 .bank [data-state="ok"] .pill{background:var(--ink);color:#fff}
+
+/* ---------- commande au Scripteur ---------- */
+.scr{display:flex;flex-direction:column;gap:12px;padding-top:14px;border-top:1px solid var(--line);scroll-margin-top:190px}
+.job{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;background:var(--soft)}
+.job-head{display:flex;flex-direction:column;gap:6px}
+.job-head small{color:var(--mute);font-size:12px}
+.job .pill{align-self:flex-start;padding:4px 9px;border-radius:8px;background:#fff;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.job[data-status="rendu"] .pill{background:var(--ink);color:#fff}
+.job[data-status="accepte"] .pill{background:#1f7a4d;color:#fff}
+.job[data-status="refuse"] .pill{background:#9c2b1e;color:#fff}
+.job-block,.job-warn{margin:0;font-size:13px;line-height:1.45}
+.job-warn{color:#9c2b1e}
+.job-src{margin:0;font-size:12px;font-weight:700}
+.job-src[data-ai="0"]{display:inline-block;align-self:flex-start;padding:4px 8px;border-radius:8px;background:#fff3c4;border:1px solid #e6cf6a}
+.job-out{max-height:340px;overflow:auto;padding:12px 14px;border-radius:12px;background:#fff;font-size:13px;line-height:1.5}
+.job-out h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.job-out h4:first-child{margin-top:0}
+.job-out p{margin:0 0 6px}
+.job-decision{margin:0;font-size:13px;font-weight:600}
+.row-actions{display:flex;flex-wrap:wrap;gap:8px}
+.row-actions.decide>*{flex:1 1 140px}
+.btn-ghost.file{position:relative;cursor:pointer}
+.btn-ghost.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.sent{font-size:12px;color:var(--mute)}
+.sent summary{cursor:pointer;font-weight:600}
+.sent p{margin:6px 0 0}
