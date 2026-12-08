@@ -66,7 +66,7 @@ def run(b, w, h, mobile, tag):
     # 3. Commande sans IA autorisée : bloquée, avec la raison exacte
     page.wait_for_selector('#scrBox'); page.fill('#jReq', BRIEF['request']); page.click('[data-act="jobNew"]')
     page.wait_for_selector('.job[data-status="bloque"]')
-    check(f'[{tag}] sans accès IA : commande conservée « En attente d’une IA »', 'Aucun accès IA autorisé' in page.inner_text('.job'))
+    check(f'[{tag}] sans accès IA : commande conservée « En attente d’une IA »', 'Aucune connexion automatique' in page.inner_text('.job'))
     check(f'[{tag}] aucun rendu inventé', page.locator('.job-out').count() == 0)
     shot(page, f'{tag}-1-commande-bloquee')
 

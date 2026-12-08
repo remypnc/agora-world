@@ -29,7 +29,7 @@ Le relais Amis n'est pas utilisé.
 | Comptes et stockage isolés | vérifiée (test) |
 | Aucune requête vers Supabase, Stripe ou un fournisseur d'IA | vérifiée (test) |
 | Script local : export → Claude Code → import, avec un rendu lié à SA commande | **plomberie vérifiée avec un faux binaire** dont la sortie se déclare « SORTIE DE TEST » |
-| **Vrai rendu d'IA du brief Okeysho** | **non obtenu** : voir le blocage ci-dessous |
+| **Vrai rendu d'IA du brief Okeysho** | **obtenu le 8 déc. par passation manuelle dans Claude** (abonnement, sans API) : voir `essai-reel/` |
 
 Tests : `npm test` (23 tests Node, dont 10 pour le Scripteur) et `npm run test:scripteur` (34 vérifications navigateur à 1440 et 390 px).
 Captures : `1440-*` et `390-*` dans ce dossier (commande bloquée, rendu à relire, accepté). Le rendu affiché sur les captures
@@ -60,3 +60,23 @@ Non vérifié :
 ## Aucun déploiement
 
 `vercel.json` (racine et `souche/`) désactive les déploiements Vercel pour cette seule branche.
+
+## Essai réel du 8 décembre — passation manuelle dans Claude
+
+Voie testée : l'abonnement Claude existant, sans API payante ni fixture.
+1. Sur la boutique, en attente : « Copier la commande pour Claude » ou « Télécharger (JSON) ». Le JSON contient `pourClaude`
+   (le texte complet à coller) et `reponseAttendue` (la forme JSON acceptée en retour).
+2. La réponse rédigée dans Claude est collée dans « Réponse de Claude », en texte Markdown ou dans le JSON `agora.scripteur-rendu`.
+3. Le rendu est enregistré avec la source `claude-ai-manuel`, le canal « Passation manuelle » et le compte qui le déclare.
+   Une note dit qu'AGORA ne peut pas vérifier d'où vient un texte collé. Ce canal est distinct de « Connexion automatisée »
+   (Claude Code via `scripts/scripteur.mjs`) et de « Test » (fixture).
+
+Résultat (`essai-reel/`, rejouable avec `python3 tests/ville/essai_reel_claude.py commande` puis `import`) :
+la réponse est importée sur la boutique Okeysho, les 5 sections sont reconnues, la réponse est acceptée,
+puis l'état est relu après rechargement (`etat-apres-rechargement.json` : accepté, `claude-ai-manuel`, déclaré par le propriétaire).
+Le texte a été rédigé par Claude dans la conversation de Rémy ; `PROVENANCE.md` donne le détail, et la correction d'apostrophe
+trouvée au passage.
+
+Ce qui reste manuel : copier la commande dans Claude et coller la réponse dans la ville. Aucune connexion automatique n'existe entre
+la ville et Claude.ai. La voie automatisée sur abonnement reste `scripts/scripteur.mjs --claude-code`, non exécutée ici
+(elle demande Claude Code sur la machine de Rémy).

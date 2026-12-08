@@ -75,3 +75,21 @@ test('script local : plomberie Claude Code (faux binaire, sortie marquée test) 
   assert.throws(() => runClaudeCode('x', { bin: join(tmpdir(), 'absent-' + Date.now()) }), /introuvable/);
   assert.throws(() => runClaudeCode('incomplet', { bin: FAKE, env: { PATH: process.env.PATH } }), /prompt incomplet/);
 });
+
+test('passation manuelle : réponse collée depuis Claude, provenance explicite et distincte', () => {
+  const j = job();
+  const md = full.replace('Texte à l’écran', "Texte à l'écran");
+  assert.throws(() => SC.importPasted(j, card, md, 'u-b'), /propriétaire/);
+  SC.importPasted(j, card, '```markdown\n' + md + '\n```', 'u-a');
+  assert.equal(j.output.source, 'claude-ai-manuel'); assert.equal(j.output.channel, 'manuel'); assert.equal(j.output.declaredBy, 'u-a');
+  assert.equal(j.output.sectionsOk, true, 'apostrophe droite acceptée');
+  assert.notEqual(SC.SOURCES['claude-ai-manuel'].channel, SC.SOURCES['claude-code-local'].channel);
+});
+test('passation manuelle : JSON collé lié à SA commande, jamais une fixture', () => {
+  const j = job(), exp = SC.exportJob(j, card);
+  assert.match(exp.pourClaude, new RegExp(j.id)); assert.equal(exp.reponseAttendue.source, 'claude-ai-manuel');
+  assert.throws(() => SC.importPasted(job(), card, JSON.stringify({ ...exp.reponseAttendue, text: full, briefHash: 'x' }), 'u-a'), /ne correspond pas/);
+  SC.importPasted(j, card, JSON.stringify({ ...exp.reponseAttendue, source: 'fixture-test', text: full }), 'u-a');
+  assert.equal(j.output.source, 'claude-ai-manuel', 'une source « fixture » collée est requalifiée en passation manuelle déclarée');
+  assert.throws(() => SC.importPasted(job(), card, '   ', 'u-a'), /Collez/);
+});

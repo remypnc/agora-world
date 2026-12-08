@@ -283,3 +283,6 @@ a.btn-primary{text-decoration:none;justify-content:center}
 .sent{font-size:12px;color:var(--mute)}
 .sent summary{cursor:pointer;font-weight:600}
 .sent p{margin:6px 0 0}
+.job-src b{font-weight:800}
+.job-src[data-channel="manuel"]{display:inline-block;align-self:flex-start;padding:4px 8px;border-radius:8px;background:#fff;border:1px solid var(--line)}
+.job-note{margin:0;font-size:12px;color:var(--mute)}

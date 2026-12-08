@@ -6,10 +6,15 @@
 (function (root) {
   'use strict';
 
+  // channel : comment le rendu est arrivé. « manuel » = copié à la main depuis une conversation Claude,
+  // « automatisé » = produit par un programme relié à l'IA, « test » = fixture. Jamais confondus.
   var SOURCES = {
-    'claude-code-local': { label: 'Claude Code du propriétaire, sur sa machine', ai: true },
-    'fixture-test': { label: 'Fixture de test — pas une réponse d’IA', ai: false }
+    'claude-ai-manuel': { label: 'Rédigé dans Claude (abonnement du propriétaire), copié à la main', ai: true, channel: 'manuel',
+      note: 'Passation manuelle déclarée par le propriétaire : AGORA ne peut pas vérifier d’où vient le texte.' },
+    'claude-code-local': { label: 'Claude Code du propriétaire, sur sa machine', ai: true, channel: 'automatisé', note: '' },
+    'fixture-test': { label: 'Fixture de test — pas une réponse d’IA', ai: false, channel: 'test', note: '' }
   };
+  var CHANNELS = { manuel: 'Passation manuelle', 'automatisé': 'Connexion automatisée', test: 'Test' };
   var STATUS = { bloque: 'En attente d’une IA', rendu: 'Rendu à relire', accepte: 'Accepté', refuse: 'Refusé' };
   var LIMITS = { brief: 1500, request: 400, output: 20000 };
 
@@ -51,9 +56,12 @@
     var user = 'Boutique : « ' + job.shop + ' ».\nBrief : ' + job.brief + '\n\nDemande : ' + job.request;
     return { system: system, user: user };
   }
+  // apostrophes droites ou typographiques : « Texte à l'écran » = « Texte à l’écran »
+  function norm(t) { return String(t).replace(/[\u2018\u2019\u02BC']/g, "'"); }
   function checkSections(card, text) {
+    text = norm(text);
     var missing = card.output.sections.filter(function (s) {
-      return !new RegExp('^##\\s+' + s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'mi').test(text);
+      return !new RegExp('^##\\s+' + norm(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'mi').test(text);
     });
     return { ok: missing.length === 0, missing: missing };
   }
@@ -82,7 +90,8 @@
     if (text.length > LIMITS.output) throw err('long', 'Rendu trop long.');
     if (scrub(text).found.length) throw err('secret', 'Le rendu contient un secret ou un e-mail : il n’est pas conservé.');
     var s = checkSections(card, text);
-    job.output = { text: text, source: r.source, ai: SOURCES[r.source].ai, provider: String(r.provider || '').slice(0, 80), at: r.at || new Date().toISOString(), sectionsOk: s.ok, missing: s.missing };
+    job.output = { text: text, source: r.source, ai: SOURCES[r.source].ai, channel: SOURCES[r.source].channel, provider: String(r.provider || '').slice(0, 80),
+      at: r.at || new Date().toISOString(), importedAt: new Date().toISOString(), declaredBy: r.declaredBy || null, sectionsOk: s.ok, missing: s.missing };
     job.status = 'rendu'; job.blocker = null;
     return job;
   }
@@ -95,17 +104,41 @@
     return job;
   }
   /* Rendu produit hors de la page (scripts/scripteur.mjs) : il doit correspondre exactement à cette commande. */
-  function importResult(job, card, file) {
+  function importResult(job, card, file, by) {
     if (!file || file.format !== 'agora.scripteur-rendu' || file.v !== 1) throw err('format', 'Fichier de rendu inconnu.');
     if (file.jobId !== job.id || file.briefHash !== job.briefHash) throw err('mismatch', 'Ce rendu ne correspond pas à cette commande (brief ou demande différents).');
-    if (file.source !== 'claude-code-local') throw err('source', 'Seul un rendu produit par scripts/scripteur.mjs est accepté ici.');
-    return deliver(job, card, { text: file.text, source: file.source, provider: file.provider, at: file.at });
+    if (file.source !== 'claude-code-local' && file.source !== 'claude-ai-manuel') throw err('source', 'Source de rendu non acceptée ici (attendu : Claude, copié à la main, ou scripts/scripteur.mjs).');
+    if (file.source === 'claude-ai-manuel' && by !== job.owner) throw err('forbidden', 'Seul le propriétaire déclare une passation manuelle.');
+    return deliver(job, card, { text: file.text, source: file.source, provider: file.provider, at: file.at, declaredBy: file.source === 'claude-ai-manuel' ? by : null });
   }
-  function exportJob(job) {
-    return { format: 'agora.scripteur-commande', v: 1, jobId: job.id, briefHash: job.briefHash, shop: job.shop, brief: job.brief, request: job.request };
+  /* Réponse collée depuis une conversation Claude : soit le texte Markdown, soit le JSON de rendu demandé. */
+  function importPasted(job, card, raw, by) {
+    var t = String(raw || '').trim();
+    if (!t) throw err('empty', 'Collez la réponse de Claude.');
+    if (by !== job.owner) throw err('forbidden', 'Seul le propriétaire importe une réponse.');
+    var fence = /^```[a-z]*\s*\n([\s\S]*?)\n```$/i.exec(t); if (fence) t = fence[1].trim();
+    if (t.charAt(0) === '{') {
+      var f; try { f = JSON.parse(t); } catch (e) { throw err('format', 'JSON illisible : collez plutôt le texte du script.'); }
+      return importResult(job, card, Object.assign({}, f, { source: 'claude-ai-manuel' }), by);
+    }
+    return deliver(job, card, { text: t, source: 'claude-ai-manuel', provider: 'Claude (claude.ai)', declaredBy: by });
+  }
+  /* Ce qu'on colle dans Claude : la commande complète, lisible, avec la forme de réponse attendue. */
+  function promptForClaude(card, job) {
+    var p = buildPrompt(card, job);
+    return p.system + '\n\n---\n\n' + p.user + '\n\n---\n\nRéponds uniquement avec le script en Markdown, les 5 sections en titres « ## ». ' +
+      'Commande AGORA ' + job.id + ' · empreinte ' + job.briefHash + '.';
+  }
+  function exportJob(job, card) {
+    var o = { format: 'agora.scripteur-commande', v: 1, jobId: job.id, briefHash: job.briefHash, shop: job.shop, brief: job.brief, request: job.request };
+    if (card) {
+      o.pourClaude = promptForClaude(card, job);
+      o.reponseAttendue = { format: 'agora.scripteur-rendu', v: 1, jobId: job.id, briefHash: job.briefHash, source: 'claude-ai-manuel', provider: 'Claude (claude.ai)', text: '<le script en Markdown>' };
+    }
+    return o;
   }
 
-  var api = { SOURCES: SOURCES, STATUS: STATUS, scrub: scrub, hash: hash, buildPrompt: buildPrompt, checkSections: checkSections,
+  var api = { SOURCES: SOURCES, CHANNELS: CHANNELS, STATUS: STATUS, importPasted: importPasted, promptForClaude: promptForClaude, scrub: scrub, hash: hash, buildPrompt: buildPrompt, checkSections: checkSections,
     createJob: createJob, block: block, deliver: deliver, decide: decide, importResult: importResult, exportJob: exportJob };
   root.AgoraScripteur = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

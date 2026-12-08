@@ -348,7 +348,7 @@
     SCRIPTEUR = 'loading';
     fetch('wonqs/scripteur.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) { SCRIPTEUR = c; renderPanel(); }, function () { SCRIPTEUR = null; });
   }
-  var BLOCKER = 'Aucun accès IA autorisé n’est branché dans la ville. Pour un vrai rendu, sans facturation en plus : téléchargez la commande, lancez-la avec votre Claude Code (abonnement), puis importez le rendu ici.';
+  var BLOCKER = 'Aucune connexion automatique à une IA n’est branchée dans la ville. Passation manuelle, sans facturation en plus : copiez la commande dans Claude (votre abonnement), puis collez sa réponse ici.';
   // Fixture : uniquement en environnement de test, et toujours affichée comme telle.
   function testFixture() { return ENV.test && window.AgoraTestFixture && typeof window.AgoraTestFixture.text === 'string' ? window.AgoraTestFixture : null; }
   function mdLite(t) {
@@ -369,11 +369,17 @@
       h += '<div class="job" data-status="' + job.status + '"><div class="job-head"><span class="pill">' + SC.STATUS[job.status] + '</span><small>' + esc(job.request) + '</small></div>';
       if (job.status === 'bloque') {
         h += '<p class="job-block">' + esc(job.blocker || BLOCKER) + '</p>' +
-          '<div class="row-actions"><button class="btn-ghost" type="button" data-act="jobExport">' + I.copy + 'Télécharger la commande</button>' +
-          '<label class="btn-ghost file">Importer le rendu<input id="jFile" type="file" accept="application/json,.json"></label></div>';
+          '<div class="row-actions"><button class="btn-ghost" type="button" data-act="jobCopyPrompt">' + I.copy + 'Copier la commande pour Claude</button>' +
+          '<button class="btn-ghost" type="button" data-act="jobExport">Télécharger (JSON)</button></div>' +
+          '<label class="field">Réponse de Claude<textarea id="jPaste" rows="5" placeholder="Collez ici le script rédigé dans Claude (texte ou JSON)"></textarea></label>' +
+          '<p class="note">En important, vous déclarez que ce texte vient de Claude. La passation reste marquée « manuelle ».</p>' +
+          '<div class="row-actions"><button class="btn-primary" type="button" data-act="jobPaste">Importer la réponse</button>' +
+          '<label class="btn-ghost file">Importer un fichier<input id="jFile" type="file" accept="application/json,.json"></label></div>';
       } else {
         var o = job.output, src = SC.SOURCES[o.source];
-        h += '<p class="job-src" data-ai="' + (o.ai ? '1' : '0') + '">' + esc(src ? src.label : o.source) + (o.provider ? ' · ' + esc(o.provider) : '') + '</p>' +
+        var ch = o.channel || (src && src.channel);
+        h += '<p class="job-src" data-ai="' + (o.ai ? '1' : '0') + '" data-channel="' + esc(ch || '') + '"><b>' + esc(SC.CHANNELS[ch] || '') + '</b> · ' + esc(src ? src.label : o.source) + '</p>' +
+          (src && src.note ? '<p class="job-note">' + esc(src.note) + '</p>' : '') +
           (o.sectionsOk ? '' : '<p class="job-warn">Sections manquantes : ' + esc(o.missing.join(', ')) + '</p>') +
           '<div class="job-out">' + mdLite(o.text) + '</div>';
         if (job.status === 'rendu') {
@@ -416,16 +422,22 @@
   }
   function jobExport(sel) {
     var job = lastJob(sel); if (!job) return;
-    var blob = new Blob([JSON.stringify(SC.exportJob(job), null, 2)], { type: 'application/json' });
+    var blob = new Blob([JSON.stringify(SC.exportJob(job, SCRIPTEUR), null, 2)], { type: 'application/json' });
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'commande-' + job.id + '.json';
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
   }
   function jobImport(sel, file) {
     var job = lastJob(sel); if (!job || !file) return;
     file.text().then(function (t) {
-      try { SC.importResult(job, SCRIPTEUR, JSON.parse(t)); save(); renderPanel(); $('live').textContent = 'Rendu importé.'; }
+      try { SC.importResult(job, SCRIPTEUR, JSON.parse(t), S.user && S.user.id); save(); renderPanel(); $('live').textContent = 'Rendu importé.'; }
       catch (e) { say(e.message); $('live').textContent = e.message; }
     });
+  }
+  function jobPaste(sel) {
+    var job = lastJob(sel); if (!job) return;
+    try { SC.importPasted(job, SCRIPTEUR, ($('jPaste') || {}).value, S.user && S.user.id); }
+    catch (e) { say(e.message); $('live').textContent = e.message; return; }
+    save(); renderPanel(); $('live').textContent = 'Réponse de Claude importée.';
   }
   function projetBox(sel) {
     if (!PJ) return '';
@@ -993,6 +1005,8 @@
     else if (act === 'jobAccept' && sel) jobDecide(sel, 'accepte');
     else if (act === 'jobRefuse' && sel) jobDecide(sel, 'refuse');
     else if (act === 'jobExport' && sel) jobExport(sel);
+    else if (act === 'jobPaste' && sel) jobPaste(sel);
+    else if (act === 'jobCopyPrompt' && sel) { var cj = lastJob(sel); if (cj && navigator.clipboard) navigator.clipboard.writeText(SC.promptForClaude(SCRIPTEUR, cj)).then(function () { say('Commande copiée : collez-la dans Claude.'); $('live').textContent = 'Commande copiée.'; }, function () { say('Copie impossible : utilisez « Télécharger (JSON) ».'); }); }
     else if (act === 'jobCopy' && sel) { var lj = lastJob(sel); if (lj && navigator.clipboard) navigator.clipboard.writeText(lj.output.text).then(function () { say('Script copié.'); }); }
     else if (act === 'specTpl' && sel) { sel.spec = PJ.templateFor(sel); sel.spec.updatedAt = new Date().toISOString(); save(); renderPanel(); say('Brief de la vitrine rempli : relisez-le puis ouvrez la vitrine.'); }
     else if (act === 'tuto') { S.city.tutoDone = true; save(); renderPanel(); }
