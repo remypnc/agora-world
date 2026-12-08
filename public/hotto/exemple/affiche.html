@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Affiche de vitrine · Comptoir Plume (exemple HOTTO)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../hotto.css">
+<style>
+@page{size:A4;margin:0}
+body{background:#cfc6b6;display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px 16px}
+.bar{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.sheet{width:210mm;height:297mm;background:var(--paper);position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.25);
+  display:flex;flex-direction:column;padding:18mm 16mm 14mm;transform-origin:top center}
+@media (max-width:840px){.sheet{zoom:calc((100vw - 32px) / 210mm)}}
+.sheet .top{display:flex;justify-content:space-between;align-items:flex-start}
+.sheet .shop{font:800 13pt/1 'Anybody',sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.sheet .yr{background:var(--red);color:#fff;border-radius:999px;padding:3mm 5mm;font:800 12pt/1 'Anybody',sans-serif}
+.sheet h1{font-size:66pt;margin:16mm 0 8mm;line-height:.92}
+.sheet h1 em{font-style:normal;color:var(--red)}
+.sheet .lead{font-size:18pt;line-height:1.35;margin:0;max-width:150mm;color:var(--ink2)}
+.mid{display:flex;gap:10mm;align-items:center;margin:16mm 0 14mm}
+.qr{width:92mm;flex:none;background:#fff;border-radius:8mm;padding:5mm;box-shadow:0 2.4mm 0 var(--clay2)}
+.qr img{width:100%;height:auto}
+.steps{display:grid;gap:5mm;margin:0;padding:0;list-style:none}
+.steps li{display:flex;gap:4mm;align-items:center;font:700 18pt/1.2 'Onest',sans-serif}
+.steps b{display:grid;place-items:center;width:13mm;height:13mm;flex:none;border-radius:50%;background:var(--ink);color:#fff;font:800 14pt/1 'Anybody',sans-serif}
+.budgets{display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;margin-top:auto}
+.bud{background:var(--clay);border-radius:6mm;padding:5mm 5mm 6mm}
+.bud .p{font:900 20pt/1 'Anybody',sans-serif;color:var(--red)}
+.bud .t{font-size:12pt;margin-top:2mm;color:var(--ink2)}
+.foot{display:flex;justify-content:space-between;margin-top:7mm;font-size:10pt;color:var(--mute)}
+@media print{body{background:none;padding:0}.bar{display:none}.sheet{box-shadow:none;zoom:1}}
+</style>
+</head>
+<body>
+<div class="bar"><button class="btn" type="button" onclick="print()">Imprimer l’affiche</button><a class="btn light" href="./">Voir le guide</a></div>
+<div class="sheet">
+  <div class="top"><div class="shop">Comptoir Plume</div><div class="yr">Noël 2026</div></div>
+  <h1 class="disp">Votre cadeau<br>est <em>peut-être<br>déjà ici.</em></h1>
+  <p class="lead">Notre guide-cadeaux est en ligne, classé par budget. Choisissez de chez vous, réservez par SMS, on vous le garde emballé.</p>
+  <div class="mid">
+    <div class="qr"><img src="qr.svg" alt="QR code vers le guide-cadeaux"></div>
+    <ol class="steps">
+      <li><b>1</b>Scannez</li>
+      <li><b>2</b>Choisissez un budget</li>
+      <li><b>3</b>Réservez par SMS</li>
+      <li><b>4</b>Passez le chercher</li>
+    </ol>
+  </div>
+  <div class="budgets">
+    <div class="bud"><div class="p">− 20 €</div><div class="t">Carnets, bougies, jeux</div></div>
+    <div class="bud"><div class="p">20–50 €</div><div class="t">Mugs, thés, agendas</div></div>
+    <div class="bud"><div class="p">+ 50 €</div><div class="t">Plaids, lampes, aquarelle</div></div>
+  </div>
+  <div class="foot"><span>Exemple fictif · boutique et produits inventés</span><span>Guide préparé avec HOTTO</span></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kit Noël · Comptoir Plume (exemple HOTTO)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../hotto.css">
+<style>
+.demo{background:var(--ink);color:#f6f1e8;font-size:14px;text-align:center;padding:10px 16px}
+.demo a{color:#fff;font-weight:600}
+header{padding:38px 0 10px}
+header h1{font-size:clamp(40px,8vw,76px);margin:10px 0 12px}
+header p{margin:0;max-width:640px;color:var(--ink2)}
+.toc{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
+section{padding:46px 0 10px}
+section>h2{font-size:clamp(28px,4.6vw,44px);margin:0 0 6px}
+section>p.sub{margin:0 0 22px;color:var(--mute)}
+.vis{display:grid;gap:18px;grid-template-columns:1fr}
+@media (min-width:700px){.vis{grid-template-columns:1fr 1fr}}
+@media (min-width:1040px){.vis{grid-template-columns:repeat(3,1fr)}}
+.vi{background:#fffaf2;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.vi img{width:100%;aspect-ratio:4/5;object-fit:cover;background:var(--clay)}
+.vi .b{padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px;flex:1}
+.vi pre{margin:0;white-space:pre-wrap;font:15px/1.5 'Onest',sans-serif;color:var(--ink2);background:var(--paper);border-radius:14px;padding:12px 14px;flex:1}
+.vi .acts{display:flex;gap:8px;flex-wrap:wrap}
+.reel{background:#fffaf2;border:1px solid var(--line);border-radius:var(--r);padding:20px 18px;margin-bottom:16px}
+.reel h3{margin:0 0 12px;font:800 22px/1.15 'Anybody',sans-serif}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{text-align:left;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding:8px 10px;border-bottom:2px solid var(--line)}
+.tbl td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl td:first-child{font-weight:700;white-space:nowrap;color:var(--red)}
+@media (max-width:700px){
+  .tbl thead{display:none}
+  .tbl tr{display:grid;gap:4px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .tbl td{border:0;padding:0}
+  .tbl td[data-l]::before{content:attr(data-l) " · ";font-weight:700;color:var(--mute);font-size:13px}
+}
+.aff{display:grid;gap:22px;align-items:start}
+@media (min-width:820px){.aff{grid-template-columns:360px 1fr}}
+.aff img{border-radius:12px;box-shadow:0 18px 40px rgba(40,20,10,.18);background:#fff}
+.aff ul{margin:0 0 18px;padding-left:20px;color:var(--ink2)}
+.aff .acts{display:flex;gap:10px;flex-wrap:wrap}
+footer{padding:46px 0 50px;color:var(--mute);font-size:14px;text-align:center}
+.copied{font-size:14px;color:var(--green);font-weight:600;align-self:center}
+</style>
+</head>
+<body>
+<div class="demo">Exemple fictif réalisé par <a href="../../">HOTTO</a> : la boutique, les produits et les prix sont inventés.</div>
+<main class="wrap">
+  <header>
+    <div class="lab">Votre kit Noël HOTTO</div>
+    <h1 class="disp">Comptoir Plume</h1>
+    <p>Tout ce qu’il faut pour faire connaître votre guide-cadeaux : 6 visuels avec leur légende, 3 scripts de Reels et l’affiche de vitrine.</p>
+    <div class="toc">
+      <a class="btn small" href="../">Le guide en ligne</a>
+      <a class="btn small light" href="#visuels">6 visuels</a>
+      <a class="btn small light" href="#reels">3 Reels</a>
+      <a class="btn small light" href="#affiche">L’affiche</a>
+    </div>
+  </header>
+
+  <section id="visuels">
+    <h2 class="disp">6 visuels Instagram</h2>
+    <p class="sub">Format 4:5 (1080 × 1350). Un visuel tous les deux jours jusqu’à Noël, dans l’ordre.</p>
+    <div class="vis" id="vis"></div>
+  </section>
+
+  <section id="reels">
+    <h2 class="disp">3 scripts de Reels</h2>
+    <p class="sub">15 secondes chacun, à filmer au téléphone en vertical, dans la boutique.</p>
+    <div id="rl"></div>
+  </section>
+
+  <section id="affiche">
+    <h2 class="disp">L’affiche de vitrine</h2>
+    <p class="sub">A4, à coller à hauteur des yeux, côté rue.</p>
+    <div class="aff">
+      <img src="affiche.png" alt="Affiche A4 de Comptoir Plume avec le QR code du guide-cadeaux">
+      <div>
+        <ul>
+          <li>Imprimez en couleur, sans marges si votre imprimante le permet.</li>
+          <li>Le QR code ouvre le guide-cadeaux : testez-le avec votre téléphone avant de coller l’affiche.</li>
+          <li>Une deuxième affiche près de la caisse aide les clients qui hésitent.</li>
+        </ul>
+        <div class="acts"><a class="btn" href="affiche.pdf" download>Télécharger le PDF</a><a class="btn light" href="../affiche.html">Ouvrir pour imprimer</a></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap">Préparé dans une ville <a href="/ville/">AGORA</a> par les parcelles Boutique, Scripteur, Agence web, Studio vidéo et Atelier affiche.</footer>
+<script src="../produits.js"></script>
+<script src="contenu.js"></script>
+<script>
+(function () {
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  document.getElementById('vis').innerHTML = window.HOTTO_VISUELS.map(function (v, i) {
+    var n = i + 1;
+    return '<article class="vi"><img src="visuel-' + n + '.png" alt="Visuel ' + n + ' : ' + esc(v.titre) + '" loading="lazy"><div class="b"><div class="lab">Visuel ' + n + ' · légende</div><pre id="lg' + n + '">' + esc(v.legende) + '</pre>' +
+      '<div class="acts"><a class="btn small" href="visuel-' + n + '.png" download>Télécharger</a><button class="btn small light" type="button" data-copy="' + n + '">Copier la légende</button><span class="copied" hidden id="ok' + n + '">Copié</span></div></div></article>';
+  }).join('');
+  document.getElementById('vis').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-copy]'); if (!b) return;
+    var n = b.dataset.copy, t = document.getElementById('lg' + n).textContent, ok = document.getElementById('ok' + n);
+    var done = function () { ok.hidden = false; setTimeout(function () { ok.hidden = true; }, 1600); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function () {});
+  });
+  document.getElementById('rl').innerHTML = window.HOTTO_REELS.map(function (r) {
+    return '<article class="reel"><h3>' + esc(r.titre) + ' · ' + r.duree + '</h3><table class="tbl"><thead><tr><th>Temps</th><th>À filmer</th><th>À dire</th><th>À l’écran</th></tr></thead><tbody>' +
+      r.plans.map(function (p) { return '<tr><td>' + esc(p[0]) + '</td><td data-l="Filmer">' + esc(p[1]) + '</td><td data-l="Dire">' + esc(p[2]) + '</td><td data-l="Écran">' + esc(p[3]) + '</td></tr>'; }).join('') +
+      '</tbody></table></article>';
+  }).join('');
+})();
+</script>
+</body>
+</html>

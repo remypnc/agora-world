@@ -604,7 +604,13 @@
     ['The Muse', 'Site du café The Muse.'], ['Zoloto Studio', 'Livres et e-books à publier sur Amazon KDP.'],
     ['Kadra', 'Outil de clips courts, design et rebranding.'], ['HUMPERFECTION', 'Court-métrage original.'],
     ['AdsCube', 'Refonte one-page en cube de cases.'], ['Les Lieux retrouvés', 'Atlas-globe de prospection patrimoine.'],
-    ['Plafond', 'Limiter les dépenses dans les jeux mobiles.'], ['Kit Freelance', 'Modèle Notion devis, factures et relances.']
+    ['Plafond', 'Limiter les dépenses dans les jeux mobiles.'], ['Kit Freelance', 'Modèle Notion devis, factures et relances.'],
+    // HOTTO : guide-cadeaux de Noël pour boutiques indépendantes, fait par 5 parcelles reliées (nom, brief, adresse, parcelles reliées)
+    ['HOTTO · Boutique', 'Reçoit les photos et les prix du commerçant et en fait une fiche propre. Page de vente HOTTO.', 'https://agora-world-live.vercel.app/hotto/', ['HOTTO · Scripteur']],
+    ['HOTTO · Scripteur', 'Écrit les descriptions, classe les produits par budget et par profil, écrit les 3 scripts de Reels.', 'https://agora-world-live.vercel.app/hotto/exemple/kit/#reels', ['HOTTO · Agence web', 'HOTTO · Studio vidéo']],
+    ['HOTTO · Agence web', 'Monte la page guide-cadeaux avec les textes du Scripteur et les photos de la Boutique.', 'https://agora-world-live.vercel.app/hotto/exemple/', ['HOTTO · Atelier affiche']],
+    ['HOTTO · Studio vidéo', 'Fait les 6 visuels Instagram et les Reels à partir des scripts, avec la voix-off.', 'https://agora-world-live.vercel.app/hotto/exemple/kit/', []],
+    ['HOTTO · Atelier affiche', 'Fait l’affiche A4 de vitrine avec le QR code du guide.', 'https://agora-world-live.vercel.app/hotto/exemple/affiche.html', []]
   ];
   function roleFromText(t) {
     t = String(t || '').toLowerCase();
@@ -618,12 +624,13 @@
       var founders = agents.filter(function (a) { return a.kind === 'fondateur'; });
       var crew = agents.filter(function (a) { return a.kind !== 'fondateur'; });
       var list = founders.map(function (f) { var b = String(f.business || '').split(' — '); return { name: f.name, brief: b[1] || b[0] || '', status: f.status === 'sommeil' ? 'pause' : 'ouvert', url: sites[f.id] || '', revenue: f.revenueUsd || 0, aid: f.id }; })
-        .concat(EXTRA.map(function (e) { return { name: e[0], brief: e[1], status: 'ouvert', url: '', revenue: 0 }; }));
+        .concat(EXTRA.map(function (e) { return { name: e[0], brief: e[1], status: 'ouvert', url: e[2] || '', revenue: 0, linkNames: e[3] || [] }; }));
       var cells = [];
       for (var i = -12; i <= 12; i++) for (var j = -12; j <= 12; j++) { var mi = ((i % 3) + 3) % 3, mj = ((j % 3) + 3) % 3; if (mi !== 2 && mj !== 2) cells.push([i, j]); }
       cells.sort(function (a, b) { return Math.max(Math.abs(a[0]), Math.abs(a[1])) - Math.max(Math.abs(b[0]), Math.abs(b[1])) || (Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0])); });
       var idByAgent = {};
       var parcels = list.map(function (f, n) { var c = cells[n]; if (f.aid) idByAgent[f.aid] = n + 1; return { id: n + 1, i: c[0], j: c[1], name: f.name, brief: f.brief, kind: KINDS[n % KINDS.length], status: f.status, links: [], color: null, url: f.url, revenue: f.revenue }; });
+      list.forEach(function (f, n) { (f.linkNames || []).forEach(function (nm) { for (var t = 0; t < list.length; t++) if (list[t].name === nm) parcels[n].links.push(t + 1); }); });
       var island = new Set(), roads = new Set(), b0 = [99, -99, 99, -99];
       parcels.forEach(function (p) { b0 = [Math.min(b0[0], p.i), Math.max(b0[1], p.i), Math.min(b0[2], p.j), Math.max(b0[3], p.j)]; });
       for (var a = b0[0] - 1; a <= b0[1] + 1; a++) for (var b = b0[2] - 1; b <= b0[3] + 1; b++) {
