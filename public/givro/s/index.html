@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Votre séjour · GIVRO</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="icon" type="image/svg+xml" href="/givro/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/givro/givro.css">
+<style>
+body{background:var(--frost)}
+.page{max-width:620px;margin:0 auto;min-height:100vh;background:var(--frost);position:relative}
+.top{position:relative;height:260px;background:#284a52 center/cover no-repeat;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:16px 18px 20px}
+.top::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,20,24,.35),rgba(8,20,24,.05) 40%,rgba(8,20,24,.7))}
+.top > *{position:relative;z-index:1}
+.bar{display:flex;justify-content:space-between;align-items:center}
+.langs{display:flex;background:rgba(0,0,0,.35);border-radius:999px;padding:3px}
+.langs button{background:none;border:0;color:#fff;font:600 13.5px 'Bricolage Grotesque',sans-serif;padding:7px 12px;border-radius:999px;cursor:pointer;min-width:44px;min-height:36px}
+.langs button[aria-pressed="true"]{background:#fff;color:var(--ink)}
+.top h1{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:40px;line-height:1;margin:0}
+.top p{margin:6px 0 0;opacity:.9;font-size:15px}
+.ex{display:block;margin:12px 16px 0;padding:10px 14px;border-radius:12px;background:var(--ink);color:#fff;font-size:14px}
+.state{margin:14px 16px 0;padding:14px 16px;border-radius:16px;background:#fff4df;color:var(--amber-ink);display:grid;grid-template-columns:22px 1fr;gap:10px}
+.state.ok{background:#e2f1ea;color:#174c35}
+.state b{display:block;font-size:15.5px;line-height:1.4}
+.state small{display:block;margin-top:6px;font-size:13px;opacity:.85}
+.state small a{color:inherit}
+.intro{margin:18px 18px 4px;font-size:16.5px}
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:8px;padding:12px 16px;background:linear-gradient(var(--frost) 80%,rgba(238,243,244,0))}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;border:1px solid var(--line);background:#fff;font:700 14.5px 'Bricolage Grotesque',sans-serif;color:var(--ink);cursor:pointer;min-height:56px}
+.tabs button span{font-size:20px;line-height:1}
+.tabs button[aria-selected="true"]{background:var(--pine);color:#fff;border-color:var(--pine)}
+.tabs button:focus-visible,.langs button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.filters{display:flex;gap:8px;padding:0 16px 6px;overflow-x:auto}
+.filters button{flex:0 0 auto;border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 14px;font:600 14px 'Bricolage Grotesque',sans-serif;color:var(--ink);cursor:pointer;min-height:38px}
+.filters button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.list{padding:6px 16px 24px;display:grid;gap:12px}
+.act{display:grid;grid-template-columns:96px 1fr;gap:14px;background:#fff;border-radius:18px;padding:10px;border:1px solid var(--line)}
+.act .im{width:96px;height:112px;border-radius:12px;background:var(--frost-2) center/cover no-repeat;display:grid;place-items:center;font-size:30px}
+.act h3{margin:4px 0 4px;font-size:17px;line-height:1.25}
+.act p{margin:0;color:var(--mute);font-size:14.5px;line-height:1.45}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:12.5px}
+.meta span{background:var(--frost);border-radius:999px;padding:3px 9px;font-weight:600}
+.meta .ver{background:#fff4df;color:var(--amber-ink)}
+.meta .okv{background:#e2f1ea;color:#174c35}
+.meta a{color:var(--mute)}
+.empty{padding:24px;text-align:center;color:var(--mute)}
+.foot{padding:22px 18px 40px;color:var(--mute);font-size:13px;text-align:center}
+.foot b{letter-spacing:.14em;color:var(--ink)}
+.msg{padding:80px 24px;text-align:center}
+.msg h1{font-family:'Instrument Serif',serif;font-weight:400;font-size:36px;margin:0 0 10px}
+/* page réservée aux clients du logement : pas de sélection, pas d'impression */
+.guard{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.mark{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden;opacity:.05}
+.mark span{position:absolute;white-space:nowrap;font-weight:800;font-size:22px;transform:rotate(-24deg);color:var(--ink)}
+@media print{.page{display:none}body::before{content:'Cette page GIVRO se consulte en ligne : elle change avec la météo et la station.';display:block;padding:40px;font:16px sans-serif}}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--frost:#0f1c1b;--frost-2:#1b2c2a;--ink:#eaf1f0;--mute:#9db0ad;--line:rgba(234,241,240,.12)}
+  :root:not([data-theme="light"]) .act,:root:not([data-theme="light"]) .tabs button{background:#16302c}
+  :root:not([data-theme="light"]) .state{background:#3b2c12;color:#ffd9a0}
+  :root:not([data-theme="light"]) .state.ok{background:#13372a;color:#bfe9d3}
+  :root:not([data-theme="light"]) .meta .ver{background:#3b2c12;color:#ffd9a0}
+  :root:not([data-theme="light"]) .meta .okv{background:#13372a;color:#bfe9d3}
+  :root:not([data-theme="light"]) .tabs{background:linear-gradient(var(--frost) 80%,rgba(15,28,27,0))}
+}
+</style>
+</head>
+<body>
+<div class="page" id="page" aria-busy="true"><div class="msg"><p>Chargement de votre séjour…</p></div></div>
+
+<script>
+(function () {
+  var SUPA = 'https://kkcbmbfxuwzpptsgqjin.supabase.co';
+  var KEY = 'sb_publishable_mhRZm1xU_qgXjvEZfKuPJA_Y5svfBsX';
+  var T = {
+    fr: { neige: 'Neige', sans: 'Sans neige', pluie: 'Pluie', tous: 'Tout le monde', famille: 'Famille', couple: 'Couple', sportifs: 'Sportifs',
+      verifie: 'Vérifié', averifier: 'À vérifier', source: 'source', le: 'le', vide: 'Rien pour ce choix : essayez une autre météo.',
+      maj: 'Page mise à jour le', pour: 'Page réservée aux clients de', ex: 'Exemple de démonstration : logement fictif. Les informations « à vérifier » ne sont pas confirmées.',
+      absent: 'Page introuvable', absentTx: 'Ce lien n’est plus actif. Demandez le bon lien à votre hôte.', etat: 'État de la station' },
+    es: { neige: 'Nieve', sans: 'Sin nieve', pluie: 'Lluvia', tous: 'Todos', famille: 'Familia', couple: 'Pareja', sportifs: 'Deportistas',
+      verifie: 'Comprobado', averifier: 'Por comprobar', source: 'fuente', le: 'el', vide: 'Nada para esta opción: prueba otro tiempo.',
+      maj: 'Página actualizada el', pour: 'Página reservada a los huéspedes de', ex: 'Ejemplo de demostración: alojamiento ficticio. La información «por comprobar» no está confirmada.',
+      absent: 'Página no encontrada', absentTx: 'Este enlace ya no está activo. Pide el enlace correcto a tu anfitrión.', etat: 'Estado de la estación' },
+    ca: { neige: 'Neu', sans: 'Sense neu', pluie: 'Pluja', tous: 'Tothom', famille: 'Família', couple: 'Parella', sportifs: 'Esportistes',
+      verifie: 'Comprovat', averifier: 'Per comprovar', source: 'font', le: 'el', vide: 'Res per a aquesta opció: proveu un altre temps.',
+      maj: 'Pàgina actualitzada el', pour: 'Pàgina reservada als hostes de', ex: 'Exemple de demostració: allotjament fictici. La informació «per comprovar» no està confirmada.',
+      absent: 'Pàgina no trobada', absentTx: 'Aquest enllaç ja no és actiu. Demaneu l’enllaç correcte al vostre amfitrió.', etat: 'Estat de l’estació' }
+  };
+  var ICON = { neige: '❄', sans: '☀', pluie: '☂' };
+  var code = (new URLSearchParams(location.search).get('c') || '').toLowerCase();
+  var root = document.getElementById('page');
+  var S = { lang: pickLang(), meteo: null, pub: 'tous', page: null };
+
+  function pickLang() {
+    var saved = null; try { saved = localStorage.getItem('givro-lang'); } catch (e) {}
+    if (saved && T[saved]) return saved;
+    var n = (navigator.language || 'fr').slice(0, 2);
+    return T[n] ? n : 'fr';
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function tx(o) { return o ? (o[S.lang] || o.fr || '') : ''; }
+  function safeUrl(u) { return /^https:\/\//.test(u || '') ? u : ''; }
+  function safeImg(u) { return /^\/givro\/img\/[a-z0-9-]+\.(jpg|png|webp)$/.test(u || '') ? u : ''; }
+  function fdate(d) {
+    if (!d) return '';
+    try { return new Date(d).toLocaleDateString(S.lang === 'ca' ? 'ca-ES' : S.lang === 'es' ? 'es-ES' : 'fr-FR', { day: 'numeric', month: 'long' }); } catch (e) { return d; }
+  }
+
+  function notFound() {
+    var t = T[S.lang];
+    root.removeAttribute('aria-busy');
+    root.innerHTML = '<div class="msg"><h1>' + esc(t.absent) + '</h1><p>' + esc(t.absentTx) + '</p><p><a href="/givro/">GIVRO</a></p></div>';
+  }
+
+  function render() {
+    var P = S.page, D = P.data, t = T[S.lang];
+    document.documentElement.lang = S.lang;
+    document.title = P.logement + ' · GIVRO';
+    var acts = D.activites || [];
+    if (!S.meteo) S.meteo = D.etat && D.etat.niveau === 'ouvert' ? 'neige' : 'sans';
+    var shown = acts.filter(function (a) { return (a.meteo || []).indexOf(S.meteo) >= 0 && (S.pub === 'tous' || (a.public || []).indexOf(S.pub) >= 0); });
+    var h = '';
+    h += '<header class="top" style="background-image:url(' + (safeImg(D.photo) || '') + ')"><div class="bar"><span class="logo" style="color:#fff;font-size:15px">GIVRO</span><div class="langs" role="group" aria-label="Langue">';
+    ['fr', 'es', 'ca'].forEach(function (l) { h += '<button data-lang="' + l + '" aria-pressed="' + (S.lang === l) + '">' + l.toUpperCase() + '</button>'; });
+    h += '</div></div><div><h1>' + esc(P.logement) + '</h1><p>' + esc(D.station) + '</p></div></header>';
+    if (P.exemple) h += '<div class="ex">' + esc(t.ex) + '</div>';
+    if (D.etat) {
+      var src = safeUrl(D.etat.source);
+      h += '<div class="state' + (D.etat.niveau === 'ouvert' ? ' ok' : '') + '" role="status"><span aria-hidden="true">' + (D.etat.niveau === 'ouvert' ? '❄' : '⏳') + '</span><div><b>' + esc(tx(D.etat)) + '</b><small>' + esc(t.etat) + ' · ' + (src ? '<a href="' + esc(src) + '" rel="noopener" target="_blank">' + esc(t.source) + '</a> ' : '') + (D.etat.date ? esc(t.le) + ' ' + esc(fdate(D.etat.date)) : '') + '</small></div></div>';
+    }
+    h += '<p class="intro">' + esc(tx(D.intro)) + '</p>';
+    h += '<div class="tabs" role="tablist" aria-label="Météo">';
+    ['neige', 'sans', 'pluie'].forEach(function (m) { h += '<button role="tab" data-meteo="' + m + '" aria-selected="' + (S.meteo === m) + '"><span aria-hidden="true">' + ICON[m] + '</span>' + esc(t[m]) + '</button>'; });
+    h += '</div><div class="filters" role="group" aria-label="Pour qui">';
+    ['tous', 'famille', 'couple', 'sportifs'].forEach(function (p) { h += '<button data-pub="' + p + '" aria-pressed="' + (S.pub === p) + '">' + esc(t[p]) + '</button>'; });
+    h += '</div><div class="list guard" role="tabpanel">';
+    if (!shown.length) h += '<p class="empty">' + esc(t.vide) + '</p>';
+    shown.forEach(function (a) {
+      var img = safeImg(a.img), src = safeUrl(a.source);
+      h += '<article class="act"><div class="im" style="' + (img ? 'background-image:url(' + img + ')' : '') + '" aria-hidden="true">' + (img ? '' : ICON[(a.meteo || [])[0]] || '★') + '</div><div>';
+      h += '<h3>' + esc(tx(a.nom)) + '</h3><p>' + esc(tx(a.desc)) + '</p><div class="meta">';
+      if (a.trajet) h += '<span>' + esc(a.trajet) + '</span>';
+      h += a.verifie ? '<span class="okv">' + esc(t.verifie) + (a.date ? ' ' + esc(t.le) + ' ' + esc(fdate(a.date)) : '') + '</span>' : '<span class="ver">' + esc(t.averifier) + '</span>';
+      if (src) h += '<span><a href="' + esc(src) + '" rel="noopener" target="_blank">' + esc(t.source) + '</a></span>';
+      h += '</div></div></article>';
+    });
+    h += '</div><p class="foot">' + esc(t.pour) + ' ' + esc(P.logement) + '<br>' + esc(t.maj) + ' ' + esc(fdate(P.maj)) + '<br><b>GIVRO</b> by OKEYSHO</p>';
+    root.innerHTML = h;
+    root.removeAttribute('aria-busy');
+    watermark(P.logement);
+  }
+
+  function watermark(name) {
+    var m = document.querySelector('.mark');
+    if (!m) { m = document.createElement('div'); m.className = 'mark'; m.setAttribute('aria-hidden', 'true'); document.body.appendChild(m); }
+    var s = '';
+    for (var y = 0; y < 10; y++) for (var x = 0; x < 3; x++) s += '<span style="top:' + (y * 12 - 4) + '%;left:' + (x * 40 - 10 + (y % 2) * 18) + '%">' + esc(name) + ' · GIVRO</span>';
+    m.innerHTML = s;
+  }
+
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.lang) { S.lang = b.dataset.lang; try { localStorage.setItem('givro-lang', S.lang); } catch (er) {} }
+    if (b.dataset.meteo) S.meteo = b.dataset.meteo;
+    if (b.dataset.pub) S.pub = b.dataset.pub;
+    render();
+    var f = root.querySelector('[data-' + (b.dataset.lang ? 'lang' : b.dataset.meteo ? 'meteo' : 'pub') + '="' + (b.dataset.lang || b.dataset.meteo || b.dataset.pub) + '"]');
+    if (f) f.focus();
+  });
+  document.addEventListener('contextmenu', function (e) { if (e.target.closest('.guard')) e.preventDefault(); });
+  document.addEventListener('copy', function (e) {
+    if (!S.page) return;
+    e.preventDefault();
+    if (e.clipboardData) e.clipboardData.setData('text/plain', 'Page séjour GIVRO : ' + location.href);
+  });
+
+  if (!/^[a-z0-9-]{6,40}$/.test(code)) { notFound(); return; }
+  fetch(SUPA + '/rest/v1/rpc/givro_page', {
+    method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_code: code })
+  }).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
+    if (!p || !p.data) return notFound();
+    S.page = p; render();
+  }).catch(notFound);
+})();
+</script>
+</body>
+</html>
