@@ -1,19 +1,16 @@
-# HOTTO
+# HOTTO by OKEYSHO
 
-Le guide-cadeaux de Noël clé en main pour les boutiques indépendantes. Idée du jour du 7 décembre 2026 (Notion, page PARCELLES, section « Idées du jour »).
+Cadeaux emballés et livrés à domicile, avec la carte de l'acheteur. Deux façons d'acheter : un produit précis, ou un cadeau surprise (Noël ou anniversaire) à 20, 50 ou 100 €. Les produits viennent du stock restant de boutiques, de créateurs et de grandes surfaces.
 
-- `index.html` : page de vente (49 € le kit Noël, option Soldes 19 €). La commande part par e-mail à contact@okeysho.com : aucun lien de paiement n'est créé.
-- `exemple/` : exemple complet pour une boutique **fictive**, Comptoir Plume.
-  - `index.html` : le guide-cadeaux en ligne (filtres par budget et par profil, réservation par SMS ; en démo, aucun SMS ne part).
-  - `affiche.html` : l'affiche A4 de vitrine, avec le QR code (`qr.svg`) qui pointe vers `https://agora-world-live.vercel.app/hotto/exemple/`.
-  - `kit/` : ce que reçoit le commerçant, soit 6 visuels Instagram 1080 × 1350 avec légendes, 3 scripts de Reels et l'affiche en PDF.
-  - `produits.js` et `kit/contenu.js` : les données. Pour une vraie boutique, on remplace ces deux fichiers et on renseigne `sms` dans `HOTTO_BOUTIQUE`.
-  - `kit/gabarit.html?v=1…6` : le gabarit qui sert à produire les PNG du kit (capture Playwright).
+- `index.html` : la boutique. Elle contient le cadeau surprise (paliers dans `catalogue.js`), l'aperçu du catalogue, le film et la précommande. La précommande ouvre un e-mail prérempli vers contact@okeysho.com : il n'y a encore aucun paiement en ligne.
+- `commercants/` : la page pour les commerçants et les grandes surfaces (qui fait quoi, photos, volumes).
+- `hotto-logo.svg`, `hotto-logo-clair.svg`, `favicon.svg` : le logo, tracé d'après Archivo Black, avec le nœud sur le dernier O.
+- `fonts/` : polices auto-hébergées (Archivo Black, DM Sans, Gelasio italique), sous licence SIL OFL, découpées au latin.
+- `img/` : les photos, générées dans le fichier Figma « HOTTO — images du site », où les calques portent les mêmes noms.
+  - **Les fichiers actuels sont des aperçus de 256 px.** Remplace-les par les exports JPG pleine résolution de ces calques.
+  - Lance ensuite `bash scripts/hotto-video.sh` pour refaire le film `hotto-boucle-*.mp4`.
 
-## Dans la ville AGORA
-
-Cinq parcelles reliées, ajoutées à l'import « Importer notre AGORA » (`public/ville/app.js`, liste `EXTRA`) :
-
-Boutique → Scripteur → Agence web → Atelier affiche, et Scripteur → Studio vidéo.
-
-L'import ne s'applique qu'à une ville reconstruite depuis le bouton d'import. Une ville déjà créée ne change pas.
+À valider avant l'ouverture des paiements :
+- le statut de vendeur (achat-revente proposé) ;
+- les CGV et la rétractation ;
+- l'encadrement juridique des paliers surprise (risque de loterie, voir Notion).

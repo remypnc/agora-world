@@ -605,12 +605,12 @@
     ['Kadra', 'Outil de clips courts, design et rebranding.'], ['HUMPERFECTION', 'Court-métrage original.'],
     ['AdsCube', 'Refonte one-page en cube de cases.'], ['Les Lieux retrouvés', 'Atlas-globe de prospection patrimoine.'],
     ['Plafond', 'Limiter les dépenses dans les jeux mobiles.'], ['Kit Freelance', 'Modèle Notion devis, factures et relances.'],
-    // HOTTO : guide-cadeaux de Noël pour boutiques indépendantes, fait par 5 parcelles reliées (nom, brief, adresse, parcelles reliées)
-    ['HOTTO · Boutique', 'Reçoit les photos et les prix du commerçant et en fait une fiche propre. Page de vente HOTTO.', 'https://agora-world-live.vercel.app/hotto/', ['HOTTO · Scripteur']],
-    ['HOTTO · Scripteur', 'Écrit les descriptions, classe les produits par budget et par profil, écrit les 3 scripts de Reels.', 'https://agora-world-live.vercel.app/hotto/exemple/kit/#reels', ['HOTTO · Agence web', 'HOTTO · Studio vidéo']],
-    ['HOTTO · Agence web', 'Monte la page guide-cadeaux avec les textes du Scripteur et les photos de la Boutique.', 'https://agora-world-live.vercel.app/hotto/exemple/', ['HOTTO · Atelier affiche']],
-    ['HOTTO · Studio vidéo', 'Fait les 6 visuels Instagram et les Reels à partir des scripts, avec la voix-off.', 'https://agora-world-live.vercel.app/hotto/exemple/kit/', []],
-    ['HOTTO · Atelier affiche', 'Fait l’affiche A4 de vitrine avec le QR code du guide.', 'https://agora-world-live.vercel.app/hotto/exemple/affiche.html', []]
+    // HOTTO by OKEYSHO : cadeaux emballés livrés à domicile, fait par 5 parcelles reliées (nom, brief, adresse, parcelles reliées)
+    ['HOTTO · Partenaires', 'Recrute boutiques, créateurs et grandes surfaces, reçoit leurs listes de stock restant.', 'https://agora-world-live.vercel.app/hotto/commercants/', ['HOTTO · Studio photo', 'HOTTO · Scripteur']],
+    ['HOTTO · Studio photo', 'Détoure et harmonise les photos des commerçants, génère les visuels du site.', '', ['HOTTO · Boutique']],
+    ['HOTTO · Scripteur', 'Écrit les fiches produits, classe par budget et par occasion, compose les coffrets surprise.', '', ['HOTTO · Boutique', 'HOTTO · Studio vidéo']],
+    ['HOTTO · Boutique', 'Le site HOTTO : cadeau surprise à 20, 50 ou 100 €, boutique, précommandes.', 'https://agora-world-live.vercel.app/hotto/', []],
+    ['HOTTO · Studio vidéo', 'Prépare les Reels HOTTO pour OKEYSHO à partir des photos et des fiches.', '', []]
   ];
   function roleFromText(t) {
     t = String(t || '').toLowerCase();

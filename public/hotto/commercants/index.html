@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HOTTO pour les commerçants — Votre stock devient des cadeaux</title>
+<meta name="description" content="Boutiques, créateurs, grandes surfaces : HOTTO vend vos produits restants comme cadeaux emballés et livrés. Une photo existante suffit, pas de site à gérer.">
+<meta property="og:title" content="HOTTO pour les commerçants">
+<meta property="og:image" content="https://agora-world-live.vercel.app/hotto/img/commercant.jpg">
+<meta name="theme-color" content="#f6f1e8">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/archivo-black.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="../fonts/dm-sans.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="../hotto.css">
+<style>
+.hero{position:relative;color:#fff;min-height:min(86vh,760px);display:flex;align-items:flex-end;overflow:hidden;background:#2a241f}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.1);animation:zoom 14s var(--ease) forwards}
+@keyframes zoom{to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.hero img{transform:none}}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(20,16,12,.88) 10%,rgba(20,16,12,.25) 60%,rgba(20,16,12,.1))}
+.hero .wrap{position:relative;z-index:1;padding:120px 0 56px}
+.hero .lab{color:#e3d9ca}
+.hero h1{font-size:clamp(42px,7vw,96px);margin:12px 0 16px;max-width:980px}
+.hero h1 em{color:#f0b9a5}
+.hero p{font-size:clamp(17px,2vw,20px);max-width:620px;margin:0 0 26px;color:#efe8de}
+.hero .btn.light{background:rgba(251,248,242,.95)}
+section.s{padding:72px 0}
+@media (min-width:960px){section.s{padding:100px 0}}
+.sh{max-width:780px;margin:0 0 34px}
+.sh h2{font-size:clamp(32px,5vw,60px);margin:10px 0 14px}
+.sh p{margin:0;color:var(--ink2);font-size:18px}
+.who{display:grid;gap:16px}
+@media (min-width:900px){.who{grid-template-columns:repeat(3,1fr)}}
+.who article{border-radius:var(--r);padding:26px 24px;background:var(--cream);border:1px solid var(--line)}
+.who article.hl{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.who h3{margin:0 0 12px;font:400 24px/1.1 var(--disp)}
+.who ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.who li{padding-left:26px;position:relative;font-size:16px}
+.who li::before{content:"";position:absolute;left:0;top:8px;width:12px;height:7px;border-left:2.5px solid var(--red);border-bottom:2.5px solid var(--red);transform:rotate(-45deg)}
+.who .hl li::before{border-color:#f0b9a5}
+.model{margin-top:18px;background:var(--clay);border-radius:var(--r);padding:22px 24px;font-size:17px}
+.model b{font-weight:700}
+.flow{display:grid;gap:14px;counter-reset:f}
+@media (min-width:900px){.flow{grid-template-columns:repeat(4,1fr)}}
+.flow li{list-style:none;background:var(--cream);border:1px solid var(--line);border-radius:var(--r);padding:22px 20px}
+.flow li::before{counter-increment:f;content:counter(f);display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--red);color:#fff;font:400 19px/1 var(--disp);margin-bottom:14px}
+.flow h3{margin:0 0 6px;font-size:19px}
+.flow p{margin:0;color:var(--ink2);font-size:15px}
+.flow{padding:0;margin:0}
+.photo{display:grid;gap:18px;align-items:center}
+@media (min-width:900px){.photo{grid-template-columns:1fr 1fr;gap:48px}}
+.photo img{border-radius:var(--r);aspect-ratio:3/2;object-fit:cover;width:100%}
+.opts{display:grid;gap:12px;margin:18px 0 0}
+.opts div{display:flex;gap:14px;align-items:flex-start;background:var(--cream);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.opts b{display:block;margin-bottom:2px}
+.opts span.k{flex:none;font:400 13px/1 var(--disp);background:var(--ink);color:#fff;border-radius:8px;padding:7px 9px}
+.gs{background:var(--fir);color:#f1ede4;border-radius:40px;padding:48px 22px;display:grid;gap:26px;align-items:center}
+@media (min-width:900px){.gs{grid-template-columns:1fr 1fr;padding:64px 56px}}
+.gs .lab{color:#b9c8bf}
+.gs h2{font-size:clamp(30px,4.4vw,52px);margin:10px 0 14px}
+.gs p{margin:0 0 12px;color:#d6dfd9}
+.gs img{border-radius:24px;aspect-ratio:3/2;object-fit:cover;width:100%}
+.faq{display:grid;gap:10px;max-width:860px}
+.faq details{background:var(--cream);border:1px solid var(--line);border-radius:18px;padding:0 20px}
+.faq summary{cursor:pointer;font-weight:700;padding:18px 0;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font:400 22px/1 var(--disp);color:var(--red);transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{margin:0 0 18px;color:var(--ink2)}
+.end{text-align:center;padding:30px 0 70px}
+.end h2{font-size:clamp(34px,6vw,70px);margin:0 0 22px}
+.end .pair{margin-inline:auto}
+</style>
+</head>
+<body>
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="HOTTO by OKEYSHO, accueil"><img src="../hotto-logo.svg" alt="HOTTO" width="146" height="30"><small>by OKEYSHO</small></a>
+    <nav class="nav" aria-label="Navigation principale"><a href="../">Boutique</a><a href="#comment">Comment ça marche</a><a class="btn sm" data-join href="#">Rejoindre</a></nav>
+  </div>
+</header>
+<main>
+<section class="hero">
+  <img src="../img/commercant.jpg" alt="Une commerçante photographie un produit de sa boutique avec son téléphone" width="1536" height="1024" fetchpriority="high">
+  <div class="wrap">
+    <div class="lab">Boutiques · créateurs · grandes surfaces</div>
+    <h1 class="disp">Votre stock restant devient <em>des cadeaux.</em></h1>
+    <p>HOTTO vend en ligne, emballés et livrés, les produits que vous avez déjà en rayon ou en réserve. Pas de site à gérer, pas de photos à refaire.</p>
+    <div class="pair"><a class="btn" data-join href="#">Proposer mon stock</a><a class="btn light" href="#comment">Comment ça marche</a></div>
+  </div>
+</section>
+
+<section class="s">
+  <div class="wrap">
+    <div class="sh rv"><div class="lab">Qui fait quoi</div><h2 class="disp">Vous gardez le stock. <em>HOTTO vend.</em></h2></div>
+    <div class="who">
+      <article class="rv"><h3>Vous</h3><ul><li>Gardez vos produits chez vous</li><li>Fixez le prix auquel vous les cédez</li><li>Préparez le produit quand il est commandé</li></ul></article>
+      <article class="hl rv"><h3>HOTTO</h3><ul><li>Met vos produits en vitrine et dans les coffrets surprise</li><li>Encaisse le client et gère le service client</li><li>Emballe, livre et s’occupe des retours</li></ul></article>
+      <article class="rv"><h3>Le client</h3><ul><li>Choisit un cadeau ou un budget surprise</li><li>Paie HOTTO</li><li>Fait livrer le cadeau emballé chez la personne</li></ul></article>
+    </div>
+    <p class="model rv"><b>Le principe proposé :</b> HOTTO vous achète le produit au prix convenu au moment où un client le commande. Vous ne vendez rien en ligne vous-même, vous n’avez aucun compte client à gérer et aucun stock à nous confier d’avance.</p>
+  </div>
+</section>
+
+<section class="s" id="comment" style="padding-top:0">
+  <div class="wrap">
+    <div class="sh rv"><div class="lab">Comment ça marche</div><h2 class="disp">Quatre étapes, <em>une seule photo.</em></h2></div>
+    <ol class="flow">
+      <li class="rv"><h3>Vous envoyez ce qui reste</h3><p>Un export de caisse, un tableau, ou simplement une liste avec les prix.</p></li>
+      <li class="rv"><h3>On crée les fiches</h3><p>Détourage des photos, textes, classement par budget et par occasion. Vous validez avant la mise en ligne.</p></li>
+      <li class="rv"><h3>Un client commande</h3><p>Vous recevez un bon de préparation. On récupère le produit, ou vous nous l’envoyez avec l’étiquette fournie. On l’emballe et on le livre.</p></li>
+      <li class="rv"><h3>Vous êtes payé</h3><p>Au prix convenu, pour chaque produit expédié. Aucun abonnement ni frais d’inscription.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="s" style="padding-top:0">
+  <div class="wrap photo">
+    <img class="rv" src="../img/emballage.jpg" alt="Des mains emballent un cadeau dans du papier kraft avec un ruban rouge" loading="lazy" width="1536" height="1024">
+    <div class="rv">
+      <div class="lab">Les photos</div>
+      <h2 class="disp" style="font-size:clamp(30px,4.4vw,52px);margin:10px 0 14px">Pas besoin de tout reprendre en photo.</h2>
+      <p style="margin:0;color:var(--ink2);font-size:18px">Envoyez ce que vous avez déjà, on fait le reste.</p>
+      <div class="opts">
+        <div><span class="k">A</span><span><b>La photo de votre site ou du fournisseur</b>Elle suffit si elle montre bien le produit.</span></div>
+        <div><span class="k">B</span><span><b>Une photo prise au téléphone</b>Sur le comptoir, à la lumière du jour. On détoure et on harmonise.</span></div>
+        <div><span class="k">C</span><span><b>Aucune photo</b>Le nom exact et le prix suffisent : le produit part dans les coffrets surprise, qui n’ont pas besoin de photo.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="s" style="padding-top:0">
+  <div class="wrap">
+    <div class="gs">
+      <div class="rv">
+        <div class="lab">Grandes surfaces et marques</div>
+        <h2 class="disp">Vos fins de série, <em>sans casser les prix en rayon.</em></h2>
+        <p>Lots de fin de saison, retours fournisseurs, produits de réserve : ils partent en coffrets surprise, où le prix de chaque produit n’est pas affiché.</p>
+        <p>Enlèvement en volume et liste de stock au format de votre système.</p>
+        <a class="btn light" data-join data-gs href="#" style="margin-top:10px">Parler de vos volumes</a>
+      </div>
+      <img class="rv" src="../img/entrepot.jpg" alt="Réserve de magasin avec des cartons rangés sur des étagères" loading="lazy" width="1536" height="1024">
+    </div>
+  </div>
+</section>
+
+<section class="s" style="padding-top:0">
+  <div class="wrap">
+    <div class="sh rv"><div class="lab">Questions</div><h2 class="disp">Ce que les commerçants demandent.</h2></div>
+    <div class="faq">
+      <details><summary>Combien ça coûte ?</summary><p>Rien à l’inscription, pas d’abonnement. HOTTO se rémunère sur la différence entre le prix convenu avec vous et le prix de vente au client.</p></details>
+      <details><summary>Et si je vends le produit en boutique entre-temps ?</summary><p>Prévenez-nous par message : la fiche est retirée. Si une commande arrive pour un produit déjà parti, on propose au client un produit équivalent ou on le rembourse.</p></details>
+      <details><summary>Qui emballe ?</summary><p>HOTTO. Vous préparez le produit, nu et en bon état ; il est emballé aux couleurs HOTTO avant d’être livré.</p></details>
+      <details><summary>Qui gère les retours et le service client ?</summary><p>HOTTO. Le client n’a jamais à vous contacter.</p></details>
+      <details><summary>Quels produits acceptez-vous ?</summary><p>Des produits neufs qui font de bons cadeaux : déco, papeterie, épicerie fine non périssable, jeux, mode, petite tech. Pas de produits frais, dangereux ou réglementés.</p></details>
+    </div>
+  </div>
+</section>
+
+<div class="end wrap"><h2 class="disp">Qu’est-ce qui reste <em>sur vos étagères ?</em></h2><div class="pair"><a class="btn" data-join href="#">Proposer mon stock</a><a class="btn light" href="../">Voir la boutique</a></div></div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span style="display:flex;align-items:center;gap:12px"><img src="../hotto-logo.svg" alt="HOTTO" width="107" height="22"> by OKEYSHO · un projet de la ville <a href="/ville/">AGORA</a></span>
+    <span><a href="../">Boutique</a> · <a href="/ville/mentions.html">Mentions légales</a> · <a href="mailto:contact@okeysho.com">contact@okeysho.com</a></span>
+  </div>
+</footer>
+<script>
+(function () {
+  var top = document.getElementById('top');
+  addEventListener('scroll', function () { top.classList.toggle('scrolled', scrollY > 10); }, { passive: true });
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' }) : null;
+  document.querySelectorAll('.rv').forEach(function (el) { io ? io.observe(el) : el.classList.add('in'); });
+  // inscription : e-mail prérempli, en attendant un formulaire relié
+  var body = 'Bonjour HOTTO,\n\nJe voudrais proposer mon stock.\n\nNom du commerce :\nVille :\nType (boutique, créateur, grande surface, marque) :\nCe que je souhaite proposer (produits, quantités, prix) :\n\nJe joins ma liste ou quelques photos.\n';
+  var gs = 'Bonjour HOTTO,\n\nNous souhaitons proposer des fins de série / invendus en volume.\n\nEnseigne :\nInterlocuteur :\nTypes de produits et volumes :\nLieu d’enlèvement :\n';
+  document.querySelectorAll('[data-join]').forEach(function (a) {
+    a.href = 'mailto:contact@okeysho.com?subject=' + encodeURIComponent(a.hasAttribute('data-gs') ? 'HOTTO · grandes surfaces' : 'HOTTO · proposer mon stock') + '&body=' + encodeURIComponent(a.hasAttribute('data-gs') ? gs : body);
+  });
+})();
+</script>
+</body>
+</html>
