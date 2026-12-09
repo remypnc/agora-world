@@ -377,7 +377,7 @@
       (opts.length ? '<div class="grid2"><select id="linkSel" class="btn-ghost" style="padding:0 12px"><option value="">Relier à…</option>' + opts.map(function (o) { return '<option value="' + o.id + '">' + esc(o.name) + '</option>'; }).join('') + '</select><button class="btn-ghost" type="button" data-act="link">' + I.link + 'Relier</button></div>' : '');
   }
   function agentBox(sel, crew) {
-    if (!crew.length) return '<p class="note">Glissez un Wonq sur ce bâtiment pour lui confier une tâche.</p>';
+    if (!crew.length) return buildBox(sel) + '<p class="note">Glissez un Wonq sur ce bâtiment pour lui confier une tâche.</p>';
     var w = S.works[sel.id] || [];
     var prov = S.providers.length ? '<select id="aProv">' + S.providers.map(function (p) { return '<option value="' + p.provider + '">' + esc((PROVIDERS.find(function (x) { return x[0] === p.provider; }) || [0, p.provider])[1]) + '</option>'; }).join('') + '</select>' : '';
     return '<h2 class="sec-title" style="margin-top:6px">' + I.send + 'Demander à l’équipe</h2>' +
@@ -386,7 +386,34 @@
       '<label class="field">Demande<textarea id="aReq" maxlength="4000" placeholder="Ex. écris 5 accroches pour la pub de lancement"></textarea></label>' +
       '<button class="btn-primary" type="button" data-act="ask"' + (prov || crew.some(function (r) { return r.loan; }) ? '' : ' disabled') + '><span class="spin"></span>' + I.send + '<span>Envoyer</span></button>' +
       '<div id="aOut"></div>' +
+      buildBox(sel) +
       (w.length ? '<div class="works">' + w.map(function (x) { return '<details><summary>' + esc(x.role || '') + ' — ' + esc(String(x.request).slice(0, 60)) + '</summary><p>' + esc(x.output) + '</p></details>'; }).join('') + '</div>' : '');
+  }
+  function buildBox(sel) {
+    if (S.readOnly) return '';
+    var can = S.user && S.providers.length;
+    return '<h2 class="sec-title" style="margin-top:6px">' + I.send + 'Construire le site</h2>' +
+      '<p class="note">' + (can ? 'Votre IA fabrique le site de ce projet à partir du brief et du travail des parcelles reliées, puis le publie. Le lien s’ajoute au bâtiment.' : (S.user ? 'Connectez votre IA plus bas, dans « Mes IA », pour construire le site.' : 'Connectez-vous puis votre IA pour construire le site.')) + '</p>' +
+      '<button class="btn-primary" type="button" data-act="build"' + (can ? '' : ' disabled') + '><span class="spin"></span>' + I.send + '<span>' + (sel.url && sel.url.indexOf('/ville/site.html') >= 0 ? 'Reconstruire le site' : 'Construire le site') + '</span></button>' +
+      '<div id="bOut"></div>';
+  }
+  function build(btn) {
+    var sel = parcelAt(S.selected); if (!sel || !S.user) return;
+    btn.classList.add('busy'); btn.disabled = true;
+    $('bOut').innerHTML = '<p class="note">Le Wonq Développeur construit le site… (30 s à 2 min)</p>';
+    var vis = S.city.visibility || (S.city.public ? 'public' : 'private');
+    var data = Object.assign({}, S.city, { residents: S.city.residents.filter(function (r) { return !r.loan; }) });
+    clearTimeout(saveT);
+    supa.from('agora_cities').upsert({ owner: S.user.id, data: data, title: S.city.name, public: vis === 'public', visibility: vis }).then(function () {
+      return supa.functions.invoke('agora-build', { body: { parcelId: sel.id, provider: $('aProv') ? $('aProv').value : '', request: $('aReq') ? $('aReq').value.trim() : '' } });
+    }).then(function (r) {
+      btn.classList.remove('busy'); btn.disabled = false;
+      var id = r.data && r.data.siteId, err = (r.data && r.data.error) || (r.error && r.error.message);
+      if (!id) { $('bOut').innerHTML = '<p class="note" role="alert">' + esc(err || 'Construction impossible.') + '</p>'; return; }
+      sel.url = location.origin + '/ville/site.html?s=' + id; save(); renderPanel();
+      var out = $('bOut'); if (out) out.innerHTML = '<p class="note">Site publié. <a href="' + esc(sel.url) + '" target="_blank" rel="noopener">Ouvrir le site</a></p>';
+      loadWorks(sel.id);
+    });
   }
   function renderAi() {
     var box = $('aiSec');
@@ -813,6 +840,7 @@
     var act = b.dataset.act, sel = S.selected && parcelAt(S.selected), res = S.selRes && resById(S.selRes);
     if (act === 'build') build();
     else if (act === 'ask') ask(b);
+    else if (act === 'build') build(b);
     else if (act === 'ask-again') ask(document.querySelector('[data-act="ask"]'));
     else if (act === 'ask-clear') { $('aOut').innerHTML = ''; }
     else if (act === 'cancelMove') { S.mode = 'idle'; S.movingId = null; render(); }
