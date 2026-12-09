@@ -1120,7 +1120,7 @@
     setTimeout(function () { if ($('fName')) { $('fName').value = c.name; $('fBrief').value = c.brief; } }, 50);
     say('Projet recopié : choisissez sa case puis construisez.');
   }
-  if (ENV.test) $('envNote').hidden = false;
+  if (ENV.test) { $('envNote').hidden = false; if (ENV.preview) $('envNote').textContent = 'Aperçu privé · comptes fictifs · aucun paiement'; }
   S.city = viewerId || placeMode ? starter() : (loadLocal() || starter());
   if (viewerId || placeMode) { S.readOnly = true; S.city.residents = []; }
   fitZoom(); render(); spawnPeople(); requestAnimationFrame(tick);

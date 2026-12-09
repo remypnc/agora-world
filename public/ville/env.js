@@ -5,15 +5,22 @@
    comptes, villes et codes e-mail sont simulés dans le navigateur, sous des clés « agora-test: ». */
 (function () {
   'use strict';
-  var qs = new URLSearchParams(location.search), flag = qs.get('env');
-  try {
-    if (flag === 'test') sessionStorage.setItem('agora-env', 'test');
-    if (flag === 'prod') sessionStorage.removeItem('agora-env');
-  } catch (e) {}
-  var test = flag === 'test';
-  try { test = test || sessionStorage.getItem('agora-env') === 'test'; } catch (e) {}
-
-  var Env = { test: test, name: test ? 'test' : 'prod', backend: null, storePrefix: test ? 'agora-test:' : '' };
+  /* Hôtes de production : seuls endroits où la ville parle à Supabase et Stripe.
+     Tout autre hôte *.vercel.app est un aperçu : l'environnement de test y est imposé (aucune donnée réelle,
+     aucun paiement), et ?env=prod n'y peut rien. En local, ?env=test reste un choix. */
+  var PROD_HOSTS = ['agora-world-live.vercel.app', 'agora-world-live-remypncs-projects.vercel.app'];
+  function decide(host, search, stored) {
+    var flag = new URLSearchParams(search || '').get('env');
+    var preview = /\.vercel\.app$/.test(host) && PROD_HOSTS.indexOf(host) < 0;
+    if (preview) return { test: true, preview: true, store: 'test' };
+    var test = flag === 'test' || (flag !== 'prod' && stored === 'test');
+    return { test: test, preview: false, store: flag === 'test' ? 'test' : flag === 'prod' ? null : stored };
+  }
+  var stored = null; try { stored = sessionStorage.getItem('agora-env'); } catch (e) {}
+  var d = decide(location.hostname, location.search, stored);
+  try { if (d.store === 'test') sessionStorage.setItem('agora-env', 'test'); else sessionStorage.removeItem('agora-env'); } catch (e) {}
+  var test = d.test;
+  var Env = { test: test, preview: d.preview, name: test ? 'test' : 'prod', backend: null, storePrefix: test ? 'agora-test:' : '', decide: decide };
   window.AgoraEnv = Env;
   if (!test) return;
 

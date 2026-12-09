@@ -1,7 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
-      "claude/boutique-scripteur-v1": false
+      "claude/apercu-prive-boutique": false
     }
   }
 }

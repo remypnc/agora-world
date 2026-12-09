@@ -1,0 +1,35 @@
+{
+  "mode": "local",
+  "étapes": [
+    {
+      "étape": "Authentification — déconnecté",
+      "état": "non exécutée",
+      "détail": "simulation locale : pas de protection Vercel"
+    },
+    {
+      "étape": "Authentification — connecté",
+      "état": "non exécutée",
+      "détail": "simulation locale"
+    },
+    {
+      "étape": "Aperçu isolé de la production (test imposé)",
+      "état": "vérifiée",
+      "détail": ""
+    },
+    {
+      "étape": "Création de la boutique",
+      "état": "vérifiée",
+      "détail": ""
+    },
+    {
+      "étape": "Import du script rédigé dans Claude (abonnement, sans API)",
+      "état": "vérifiée",
+      "détail": ""
+    },
+    {
+      "étape": "Acceptation après rechargement",
+      "état": "vérifiée",
+      "détail": ""
+    }
+  ]
+}
