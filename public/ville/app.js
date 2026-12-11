@@ -551,7 +551,7 @@
     var p = $('aProv') ? $('aProv').value : (S.providers[0] && S.providers[0].provider) || '';
     var name = (PROVIDERS.find(function (x) { return x[0] === p; }) || [0, p || 'votre IA'])[1];
     $('bOut').innerHTML = '<div class="confirm-ai" role="group" aria-label="Confirmer l’appel à votre IA"><p class="note">Construire le site de « ' + esc(sel.name) + ' » appelle <b>' + esc(name) + '</b> avec votre clé. Votre fournisseur peut facturer cet appel.</p>' +
-      '<div class="row-actions"><button class="btn-primary" type="button" data-act="buildSiteGo">Confirmer et construire</button><button class="btn-ghost" type="button" data-act="buildSiteCancel">Annuler</button></div></div>';
+      '<div class="confirm-actions"><button class="btn-primary" type="button" data-act="buildSiteGo">Confirmer et construire</button><button class="btn-ghost" type="button" data-act="buildSiteCancel">Annuler</button></div></div>';
     var go = document.querySelector('[data-act="buildSiteGo"]'); if (go) go.focus();
   }
   function buildSite(btn) {
