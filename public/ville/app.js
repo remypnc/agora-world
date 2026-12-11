@@ -285,7 +285,7 @@
       var crew = c.residents.filter(function (r) { return r.parcel === sel.id; });
       var fav = c.favs.indexOf(sel.id) >= 0;
       h = '<div class="ctx-head"><div><h2>' + esc(sel.name) + '</h2><p class="mono muted" style="margin:6px 0 0">Parcelle ' + (c.parcels.indexOf(sel) + 1) + '</p></div><span class="status">' + (sel.status === 'ouvert' ? 'Ouverte' : sel.status === 'pause' ? 'En pause' : 'Chantier') + '</span></div>' +
-        '<div class="kv"><div><small>Ventes</small><b' + (sel.revenue ? '>' + sel.revenue + ' $' : ' title="Aucune source de ventes connectée">—') + '</b></div><div><small>Équipe</small><b>' + crew.length + '</b></div><div><small>Liens</small><b>' + links.length + '</b></div></div>' +
+        '<div class="kv"><div><small>Ventes</small><b' + (sel.revenue ? '>' + sel.revenue + ' $' : ' title="Aucune source de ventes connectée">—') + '</b></div><div><small>Équipe</small><b>' + crew.length + '</b></div><div><small>Liens</small><b>' + links.length + '</b></div></div>' + crewBox(sel, crew) +
         (sel.url ? '<a class="btn-ghost" href="' + esc(sel.url) + '" target="_blank" rel="noopener">' + I.ext + 'Voir ce qu’elle propose</a>' : '') +
         (S.readOnly ? '<p class="ctx-text">' + esc(sel.brief) + '</p>' + (sel.spec && PJ && PJ.specComplete(sel.spec) ? '<a class="btn-ghost" href="vitrine.html?parcel=' + sel.id + (viewerId ? '&ville=' + encodeURIComponent(viewerId) : '') + '">' + I.ext + 'Voir la vitrine</a>' : '') + '<button class="btn-primary" type="button" data-act="copyProj">' + I.copy + 'Recopier dans ma ville</button>' :
         '<label class="field">Nom du projet<input id="pName" maxlength="60" value="' + esc(sel.name) + '"></label>' +
@@ -522,6 +522,36 @@
     return '<p class="note">' + (cur.length ? 'Travaille avec : ' + cur.join(', ') : 'Ne travaille encore avec aucune parcelle.') + '</p>' +
       (opts.length ? '<div class="grid2"><select id="linkSel" class="btn-ghost" style="padding:0 12px"><option value="">Relier à…</option>' + opts.map(function (o) { return '<option value="' + o.id + '">' + esc(o.name) + '</option>'; }).join('') + '</select><button class="btn-ghost" type="button" data-act="link">' + I.link + 'Relier</button></div>' : '');
   }
+  /* Équipe de la parcelle : Wonqs assignés en rangée horizontale ; l'ajout se fait dans un sélecteur séparé (#crewDlg). */
+  function crewBox(sel, crew) {
+    return '<section class="crew" aria-labelledby="crewH"><div class="crew-head"><h2 class="sec-title" id="crewH">' + I.people + 'Équipe</h2>' +
+      (S.readOnly ? '' : '<button class="btn-ghost crew-add" type="button" id="crewOpen" data-act="crewOpen" aria-haspopup="dialog" aria-controls="crewDlg">Ajouter un Wonq</button>') + '</div>' +
+      (crew.length ? '<ul class="crew-row" aria-label="Wonqs assignés à ' + esc(sel.name) + '">' + crew.map(function (r) {
+        return '<li><button class="crew-chip" type="button" data-res="' + r.id + '" title="Ouvrir la fiche de ' + esc(r.name) + '">' + avatar(r.color) + '<span><b>' + esc(r.name) + '</b><small>' + esc(r.role) + '</small></span></button></li>';
+      }).join('') + '</ul>' : '<p class="note crew-empty">Aucun Wonq n’est assigné à cette parcelle.</p>') + '</section>';
+  }
+  function placeResident(res, parcelId) {
+    res.parcel = parcelId;
+    var p = S.people.find(function (x) { return x.r === res; }), c = corners(res.parcel)[0];
+    if (p && c) plan(p, c[0], c[1]);
+  }
+  function openCrewPicker() {
+    var sel = S.selected && parcelAt(S.selected); if (!sel || S.readOnly) return;
+    // Seuls les Wonqs de la ville (pas les prêts d'amis, qui se placent depuis leur propre fiche).
+    var avail = S.city.residents.filter(function (r) { return !r.loan && r.parcel !== sel.id; });
+    var loans = S.city.residents.some(function (r) { return r.loan && r.parcel !== sel.id; });
+    $('crewFor').textContent = 'Équipe de « ' + sel.name + ' »';
+    $('crewList').innerHTML = '<legend class="sr">Wonqs de la ville</legend>' + (avail.length ? avail.map(function (r) {
+      var at = r.parcel && byId(r.parcel);
+      return '<label class="crew-opt"><input type="checkbox" name="crew" value="' + r.id + '">' + avatar(r.color) + '<span><b>' + esc(r.name) + ' · ' + esc(r.role) + '</b><small>' + (at ? 'Travaille à « ' + esc(at.name) + ' » : il changera de parcelle' : 'Libre') + '</small></span><i class="crew-tick" aria-hidden="true"></i></label>';
+    }).join('') : '<p class="note">' + (S.city.residents.length ? 'Tous les Wonqs de la ville travaillent déjà ici.' : 'Votre ville n’a pas encore de Wonq.') + '</p>');
+    $('crewNote').textContent = loans ? 'Les Wonqs prêtés par un ami se placent depuis leur fiche.' : '';
+    $('crewNote').hidden = !loans;
+    $('crewOk').disabled = true; $('crewOk').textContent = 'Ajouter';
+    $('crewDlg').showModal();
+    var first = $('crewList').querySelector('input'); (first || $('crewHire')).focus();
+  }
+  function closeCrewPicker() { if ($('crewDlg').open) $('crewDlg').close(); }
   function agentBox(sel, crew) {
     if (!crew.length) return buildBox(sel) + '<p class="note">Glissez un Wonq sur ce bâtiment pour lui confier une tâche.</p>';
     var w = S.works[sel.id] || [];
@@ -951,6 +981,27 @@
     var free = S.city.island.filter(function (k) { return !parcelAt(k) && !g.roads.has(k); }).sort(function (a, b) { var x = a.split(',').map(Number), y = b.split(',').map(Number); return Math.hypot(x[0] - c.i, x[1] - c.j) - Math.hypot(y[0] - c.i, y[1] - c.j); });
     if (free.length) { S.selected = free[0]; S.selRes = null; openPanel(true); render(); var f = $('fName'); if (f) f.focus(); }
   });
+  /* Sélecteur d'équipe : dialogue modal natif (focus piégé, Échap ferme sans rien écrire). */
+  $('crewList').addEventListener('change', function () { var n = $('crewList').querySelectorAll('input:checked').length; $('crewOk').disabled = !n; $('crewOk').textContent = n > 1 ? 'Ajouter ' + n + ' Wonqs' : 'Ajouter'; });
+  $('crewCancel').addEventListener('click', closeCrewPicker);
+  $('crewDlg').addEventListener('close', function () { setTimeout(function () { var b = $('crewOpen'); if (b && !S.crewHiring) b.focus(); S.crewHiring = false; }, 0); });
+  $('crewForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var sel = S.selected && parcelAt(S.selected);
+    var ids = Array.prototype.map.call($('crewList').querySelectorAll('input:checked'), function (i) { return i.value; });
+    if (!sel || !ids.length) return;
+    ids.forEach(function (id) { var r = resById(id); if (r && !r.loan) placeResident(r, sel.id); });
+    save(); renderPanel(); closeCrewPicker();
+    say(ids.length > 1 ? ids.length + ' Wonqs rejoignent « ' + sel.name + ' ».' : resById(ids[0]).name + ' rejoint « ' + sel.name + ' ».');
+  });
+  // « Engager un nouveau Wonq » : parcours d'embauche existant de la ville, qui assigne à la parcelle ouverte.
+  $('crewHire').addEventListener('click', function (ev) {
+    ev.stopPropagation(); // sinon le clic « en dehors » referme aussitôt la bulle d'embauche
+    S.crewHiring = true; closeCrewPicker();
+    if (matchMedia('(max-width: 820px)').matches) openPanel(false);
+    $('dockHire').click();
+    var f = $('hirePop').querySelector('.pop-item, input'); if (f) f.focus();
+  });
   $('editCity').addEventListener('click', function () {
     $('cName').value = S.city.name || ''; $('cDesc').value = S.city.description || '';
     $('cityDlg').showModal();
@@ -1067,11 +1118,12 @@
     if (sel && id === 'pUrl') { var u = e.target.value.trim(); sel.url = /^https:\/\//.test(u) ? u : ''; save(); renderPanel(); }
     if (res && id === 'rRole') { var v2 = e.target.value.trim(); if (v2 && v2 !== res.role) { res.role = v2; res.roleId = 'custom'; res.desc = 'Wonq formé au métier de ' + v2.toLowerCase() + '.'; save(); renderPanel(); } }
     if (res && id === 'rName') { res.name = e.target.value.trim() || res.name; save(); renderPanel(); }
-    if (res && id === 'rParcel') { res.parcel = Number(e.target.value) || null; if (res.loan) supa.rpc('agora_loan_place', { p_loan: res.loan, p_parcel: res.parcel }); var p = S.people.find(function (x) { return x.r === res; }); var c = corners(res.parcel)[0]; if (p && c) plan(p, c[0], c[1]); save(); renderPanel(); }
+    if (res && id === 'rParcel') { placeResident(res, Number(e.target.value) || null); if (res.loan) supa.rpc('agora_loan_place', { p_loan: res.loan, p_parcel: res.parcel }); save(); renderPanel(); }
   });
   $('panel').addEventListener('click', function (e) {
     var row = e.target.closest('[data-row]');
     if (row) { var k = row.dataset.row, a = k.split(',').map(Number); S.selected = k; S.selRes = null; S.mode = 'idle'; teleport(a[0], a[1]); render(); loadWorks(parcelAt(k).id); return; }
+    if (e.target.closest('[data-act="crewOpen"]')) { openCrewPicker(); return; }
     var db = e.target.closest('[data-delres]');
     if (db) { removeResident(resById(db.dataset.delres)); return; }
     var rb = e.target.closest('[data-res]');

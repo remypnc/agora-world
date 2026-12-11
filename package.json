@@ -29,7 +29,8 @@
     "test:e2e": "python3 tests/ville/e2e_private.py",
     "captures": "python3 tests/ville/captures.py",
     "test:vitrine-serveur": "python3 tests/ville/e2e_vitrine_serveur.py",
-    "test:vitrine-etats": "python3 tests/ville/e2e_vitrine_etats.py"
+    "test:vitrine-etats": "python3 tests/ville/e2e_vitrine_etats.py",
+    "test:equipe": "python3 tests/ville/e2e_equipe.py"
   },
   "license": "MIT"
 }
