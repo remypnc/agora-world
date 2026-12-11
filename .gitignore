@@ -7,3 +7,5 @@ agents/*
 ext/
 prompts/
 __pycache__/
+.agora-essai-gemini.lock
+rendu-gemini-*.json

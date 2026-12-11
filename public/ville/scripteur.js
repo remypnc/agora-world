@@ -12,6 +12,8 @@
     'claude-ai-manuel': { label: 'Rédigé dans Claude (abonnement du propriétaire), copié à la main', ai: true, channel: 'manuel',
       note: 'Passation manuelle déclarée par le propriétaire : AGORA ne peut pas vérifier d’où vient le texte.' },
     'claude-code-local': { label: 'Claude Code du propriétaire, sur sa machine', ai: true, channel: 'automatisé', note: '' },
+    'api-google-essai': { label: 'Gemini (Google Cloud), essai unique sur crédits existants', ai: true, channel: 'automatisé',
+      note: 'Produit par scripts/essai-gemini-unique.mjs, hors de la ville et de la production.' },
     'fixture-test': { label: 'Fixture de test — pas une réponse d’IA', ai: false, channel: 'test', note: '' }
   };
   var CHANNELS = { manuel: 'Passation manuelle', 'automatisé': 'Connexion automatisée', test: 'Test' };
@@ -107,7 +109,7 @@
   function importResult(job, card, file, by) {
     if (!file || file.format !== 'agora.scripteur-rendu' || file.v !== 1) throw err('format', 'Fichier de rendu inconnu.');
     if (file.jobId !== job.id || file.briefHash !== job.briefHash) throw err('mismatch', 'Ce rendu ne correspond pas à cette commande (brief ou demande différents).');
-    if (file.source !== 'claude-code-local' && file.source !== 'claude-ai-manuel') throw err('source', 'Source de rendu non acceptée ici (attendu : Claude, copié à la main, ou scripts/scripteur.mjs).');
+    if (['claude-code-local', 'claude-ai-manuel', 'api-google-essai'].indexOf(file.source) < 0) throw err('source', 'Source de rendu non acceptée ici (attendu : Claude, copié à la main, scripts/scripteur.mjs ou l’essai Gemini unique).');
     if (file.source === 'claude-ai-manuel' && by !== job.owner) throw err('forbidden', 'Seul le propriétaire déclare une passation manuelle.');
     return deliver(job, card, { text: file.text, source: file.source, provider: file.provider, at: file.at, declaredBy: file.source === 'claude-ai-manuel' ? by : null });
   }
