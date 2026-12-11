@@ -95,10 +95,13 @@
       var u = me();
       if (name === 'agora_is_admin') return ok(!!u && OWNERS.indexOf(u.email) >= 0);
       if (name === 'agora_my_profile') return ok(u ? [{ code: 'TEST-' + u.id.slice(-4).toUpperCase() }] : []);
-      if (name === 'agora_friends_list' || name === 'agora_loans_list' || name === 'agora_ai_providers') return ok([]);
+      // fournisseurs fictifs : uniquement si une recette les déclare ; aucune clé n'existe en test
+      if (name === 'agora_ai_providers') return ok(Array.isArray(window.AgoraTestProviders) ? window.AgoraTestProviders : []);
+      if (name === 'agora_friends_list' || name === 'agora_loans_list') return ok([]);
       return ko('Non disponible dans l’environnement de test.');
     },
-    functions: { invoke: function () { return ko('Les IA ne sont pas appelées dans l’environnement de test.'); } },
+    // aucun appel réseau : chaque tentative est notée (recettes) puis refusée
+    functions: { invoke: function (name, o) { (window.AgoraTestInvokes = window.AgoraTestInvokes || []).push({ name: name, body: o && o.body }); return ko('Les IA ne sont pas appelées dans l’environnement de test.'); } },
     _reset: function () { localStorage.removeItem(DBK); }
   };
 })();

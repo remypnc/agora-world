@@ -20,6 +20,7 @@
     "build-demo": "node scripts/build-demo.js",
     "test": "node --test tests/preview/*.test.js tests/ville/*.test.js",
     "test:scripteur": "python3 tests/ville/e2e_scripteur.py",
+    "test:construire": "python3 tests/ville/e2e_construire.py",
     "test:e2e": "python3 tests/ville/e2e_private.py",
     "captures": "python3 tests/ville/captures.py"
   },

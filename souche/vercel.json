@@ -1,7 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
-      "claude/apercu-prive-boutique": false
+      "claude/collision-construire-site": false
     }
   }
 }

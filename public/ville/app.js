@@ -540,12 +540,24 @@
     var can = S.user && S.providers.length;
     return '<h2 class="sec-title" style="margin-top:6px">' + I.send + 'Construire le site</h2>' +
       '<p class="note">' + (can ? 'Votre IA fabrique le site de ce projet à partir du brief et du travail des parcelles reliées, puis le publie. Le lien s’ajoute au bâtiment.' : (S.user ? 'Connectez votre IA plus bas, dans « Mes IA », pour construire le site.' : 'Connectez-vous puis votre IA pour construire le site.')) + '</p>' +
-      '<button class="btn-primary" type="button" data-act="build"' + (can ? '' : ' disabled') + '><span class="spin"></span>' + I.send + '<span>' + (sel.url && sel.url.indexOf('/ville/site.html') >= 0 ? 'Reconstruire le site' : 'Construire le site') + '</span></button>' +
+      // « buildSite », jamais « build » : « build » construit une parcelle (et peut mener à un paiement de parcelle)
+      '<button class="btn-primary" type="button" data-act="buildSite"' + (can ? '' : ' disabled') + '><span class="spin"></span>' + I.send + '<span>' + (sel.url && sel.url.indexOf('/ville/site.html') >= 0 ? 'Reconstruire le site' : 'Construire le site') + '</span></button>' +
       '<div id="bOut"></div>';
   }
-  function build(btn) {
+  /* Construire le site appelle l'IA connectée de l'utilisateur, que son fournisseur peut facturer :
+     on demande une confirmation explicite, dans la page, avant tout appel. */
+  function askBuildSite() {
     var sel = parcelAt(S.selected); if (!sel || !S.user) return;
-    btn.classList.add('busy'); btn.disabled = true;
+    var p = $('aProv') ? $('aProv').value : (S.providers[0] && S.providers[0].provider) || '';
+    var name = (PROVIDERS.find(function (x) { return x[0] === p; }) || [0, p || 'votre IA'])[1];
+    $('bOut').innerHTML = '<div class="confirm-ai" role="group" aria-label="Confirmer l’appel à votre IA"><p class="note">Construire le site de « ' + esc(sel.name) + ' » appelle <b>' + esc(name) + '</b> avec votre clé. Votre fournisseur peut facturer cet appel.</p>' +
+      '<div class="row-actions"><button class="btn-primary" type="button" data-act="buildSiteGo">Confirmer et construire</button><button class="btn-ghost" type="button" data-act="buildSiteCancel">Annuler</button></div></div>';
+    var go = document.querySelector('[data-act="buildSiteGo"]'); if (go) go.focus();
+  }
+  function buildSite(btn) {
+    var sel = parcelAt(S.selected); if (!sel || !S.user) return;
+    btn = btn || document.querySelector('[data-act="buildSite"]');
+    if (btn) { btn.classList.add('busy'); btn.disabled = true; }
     $('bOut').innerHTML = '<p class="note">Le Wonq Développeur construit le site… (30 s à 2 min)</p>';
     var vis = S.city.visibility || (S.city.public ? 'public' : 'private');
     var data = Object.assign({}, S.city, { residents: S.city.residents.filter(function (r) { return !r.loan; }) });
@@ -553,7 +565,7 @@
     supa.from('agora_cities').upsert({ owner: S.user.id, data: data, title: S.city.name, public: vis === 'public', visibility: vis }).then(function () {
       return supa.functions.invoke('agora-build', { body: { parcelId: sel.id, provider: $('aProv') ? $('aProv').value : '', request: $('aReq') ? $('aReq').value.trim() : '' } });
     }).then(function (r) {
-      btn.classList.remove('busy'); btn.disabled = false;
+      if (btn) { btn.classList.remove('busy'); btn.disabled = false; }
       var id = r.data && r.data.siteId, err = (r.data && r.data.error) || (r.error && r.error.message);
       if (!id) { $('bOut').innerHTML = '<p class="note" role="alert">' + esc(err || 'Construction impossible.') + '</p>'; return; }
       sel.url = location.origin + '/ville/site.html?s=' + id; save(); renderPanel();
@@ -1029,7 +1041,9 @@
     var act = b.dataset.act, sel = S.selected && parcelAt(S.selected), res = S.selRes && resById(S.selRes);
     if (act === 'build') build();
     else if (act === 'ask') ask(b);
-    else if (act === 'build') build(b);
+    else if (act === 'buildSite') askBuildSite();
+    else if (act === 'buildSiteGo') buildSite();
+    else if (act === 'buildSiteCancel') { $('bOut').innerHTML = '<p class="note">Rien n’a été envoyé.</p>'; }
     else if (act === 'ask-again') ask(document.querySelector('[data-act="ask"]'));
     else if (act === 'ask-clear') { $('aOut').innerHTML = ''; }
     else if (act === 'cancelMove') { S.mode = 'idle'; S.movingId = null; render(); }
