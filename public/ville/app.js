@@ -543,7 +543,8 @@
     var v = sel.vitrine && MODEL_SITE ? window.AgoraVitrineModele.load(localStorage, ENV.storePrefix, S.user && S.user.id, sel.vitrine.id) : null;
     return '<h2 class="sec-title" style="margin-top:6px">' + I.send + 'Construire le site</h2>' +
       '<p class="note">' + (MODEL_SITE && S.user ? 'Le modèle AGORA, sans IA, assemble une vitrine privée à partir du brief, sans aucun appel. ' + (S.providers.length ? 'Votre IA connectée reste disponible à part.' : '') : can ? 'Votre IA fabrique le site de ce projet à partir du brief et du travail des parcelles reliées, puis le publie. Le lien s’ajoute au bâtiment.' : (S.user ? 'Connectez votre IA plus bas, dans « Mes IA », pour construire le site.' : 'Connectez-vous puis votre IA pour construire le site.')) + '</p>' +
-      (v ? '<p class="vitrine-ok"><a href="' + esc(sel.vitrine.url) + '" target="_blank" rel="noopener" data-vitrine-link>Ouvrir la vitrine privée</a><small>Modèle sans IA · construite le ' + esc(new Date(v.builtAt).toLocaleString('fr-FR')) + ' · stockée dans ce navigateur</small></p>' : '') +
+      (v ? '<p class="vitrine-ok"><a href="' + esc(sel.vitrine.url) + '" target="_blank" rel="noopener" data-vitrine-link>Ouvrir la vitrine privée</a><small>Modèle sans IA · construite le ' + esc(new Date(v.builtAt).toLocaleString('fr-FR')) + ' · stockée dans ce navigateur</small>' +
+        (sel.vitrine.remoteUrl ? '<a href="' + esc(sel.vitrine.remoteUrl) + '" target="_blank" rel="noopener" data-vitrine-remote-link>Ouvrir depuis le serveur de recette local</a>' : '') + '</p>' : '') +
       // « buildSite », jamais « build » : « build » construit une parcelle (et peut mener à un paiement de parcelle)
       '<button class="btn-primary" type="button" data-act="buildSite"' + (can ? '' : ' disabled') + '><span class="spin"></span>' + I.send + '<span>' + (sel.url && sel.url.indexOf('/ville/site.html') >= 0 ? 'Reconstruire le site' : 'Construire le site') + '</span></button>' +
       '<div id="bOut"></div>';
@@ -581,6 +582,17 @@
     sel.vitrine = { id: rec.id, url: location.origin + '/ville/site.html?env=test&local=' + rec.id, mode: 'modele', builtAt: rec.builtAt, htmlHash: rec.htmlHash };
     save(); renderPanel();
     var out = $('bOut'); if (out) out.innerHTML = '<p class="note" role="status">Vitrine construite par le modèle, sans IA. <a href="' + esc(sel.vitrine.url) + '" target="_blank" rel="noopener" data-vitrine-new>Ouvrir la vitrine</a></p>';
+    // Recette seulement : copie sur le serveur éphémère local, si la page a été ouverte avec ?vitrineStore=…
+    var VS = window.AgoraVitrineStore, base = VS && VS.configured();
+    if (!base || !S.user.email) return;
+    VS.put(base, S.user.email, String(sel.id), site).then(function (r) {
+      sel.vitrine.remoteId = r.id;
+      sel.vitrine.remoteUrl = location.origin + '/ville/site.html?env=test&vitrineStore=' + encodeURIComponent(base) + '&remote=' + r.id;
+      save(); renderPanel();
+      var o = $('bOut'); if (o) o.innerHTML = '<p class="note" role="status">Vitrine construite par le modèle, sans IA, et copiée sur le serveur de recette local. <a href="' + esc(sel.vitrine.remoteUrl) + '" target="_blank" rel="noopener" data-vitrine-remote>Ouvrir depuis le serveur de recette</a></p>';
+    }, function (e) {
+      var o = $('bOut'); if (o) o.innerHTML = '<p class="note" role="alert">Serveur de recette injoignable (' + esc(e.message) + ') : la vitrine reste seulement dans ce navigateur.</p>';
+    });
   }
   function buildSite(btn) {
     var sel = parcelAt(S.selected), ask = S.siteAsk; S.siteAsk = null;

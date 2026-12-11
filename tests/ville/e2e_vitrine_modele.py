@@ -37,6 +37,9 @@ def run(b, w, h, mob, links):
     page.click('[data-act="buildSite"]'); page.wait_for_selector('[data-act="buildSiteGo"]')
     check(f'[{tag}] mode par défaut : modèle sans IA, annoncé comme tel', page.is_checked('input[name="siteMode"][value="modele"]') and 'sans IA' in page.inner_text('.site-modes'))
     check(f'[{tag}] mode IA présenté à part', page.locator('input[name="siteMode"][value="ia"]').count() == 1)
+    # attendre que la sauvegarde différée de la ville (déclenchée par la création de la parcelle) soit faite
+    page.wait_for_function("() => { try { const d = JSON.parse(localStorage.getItem('agora-test:db')); return !!(d.cities && d.cities[d.session]); } catch (e) { return false; } }", timeout=8000)
+    page.wait_for_timeout(300)
     before = storage(page)
     page.click('[data-act="buildSiteCancel"]'); page.wait_for_timeout(250)
     check(f'[{tag}] Annuler : stockage identique, aucun appel', storage(page) == before and page.evaluate('(window.AgoraTestInvokes || []).length') == 0)

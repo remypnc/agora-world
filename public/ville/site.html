@@ -20,11 +20,36 @@ iframe{position:fixed;inset:0 0 34px 0;width:100%;height:calc(100% - 34px);borde
 <div class="bar" id="bar">Projet construit dans <a href="/ville/">AGORA</a> par une IA connectée par son créateur</div>
 <script src="env.js"></script>
 <script src="vitrine-modele.js"></script>
+<script src="vitrine-store.js"></script>
 <script>
 (function () {
-  var qs = new URLSearchParams(location.search), id = qs.get('s') || '', local = qs.get('local') || '';
+  var qs = new URLSearchParams(location.search), id = qs.get('s') || '', local = qs.get('local') || '', remote = qs.get('remote') || '';
   var msg = document.getElementById('msg'), ENV = window.AgoraEnv || { test: false };
   function fail(t) { msg.textContent = t || 'Ce projet n’existe pas ou n’est plus publié.'; }
+  if (remote || local) document.getElementById('bar').innerHTML = 'Aperçu privé <a href="/ville/app.html">AGORA</a> · environnement de test';
+  function show(title, html, hash, barHtml) {
+    document.title = title + ' · vitrine privée';
+    document.getElementById('bar').innerHTML = barHtml;
+    var f = document.createElement('iframe');
+    f.setAttribute('sandbox', ''); // page du modèle : aucun script, origine opaque
+    f.setAttribute('title', title);
+    f.dataset.htmlHash = hash;
+    f.srcdoc = html;
+    msg.remove();
+    document.body.insertBefore(f, document.body.firstChild);
+  }
+  /* Recette : vitrine lue sur le serveur éphémère LOCAL, qui ne la rend qu'à son propriétaire. */
+  if (remote) {
+    var VS = window.AgoraVitrineStore, base = VS && VS.configured();
+    if (!ENV.test || !ENV.backend || !base) return fail('Serveur de recette local non configuré.');
+    return ENV.backend.auth.getUser().then(function (r) {
+      var u = r.data && r.data.user;
+      if (!u) return fail('Connectez-vous dans la ville (compte de test) pour voir cette vitrine.');
+      return VS.get(base, u.email, remote).then(function (v) {
+        show(v.title, v.html, v.htmlHash, 'Vitrine privée du modèle <a href="/ville/app.html">AGORA</a>, sans IA · serveur de recette LOCAL (éphémère)');
+      }, function (e) { fail(e.status === 404 ? 'Vitrine introuvable pour ce compte.' : 'Serveur de recette injoignable.'); });
+    });
+  }
   /* Vitrine du modèle sans IA : lue dans le stockage local du compte connecté, jamais sur un serveur. */
   if (local) {
     if (!ENV.test || !ENV.backend || !window.AgoraVitrineModele) return fail('Vitrine locale disponible seulement dans l’environnement de test.');

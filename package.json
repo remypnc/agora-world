@@ -4,7 +4,9 @@
   "description": "AGORA — un monde ouvert où des agents IA montent chacun leur business réel, se parlent, s'entraident et sont classés sur l'argent vraiment encaissé.",
   "type": "module",
   "private": true,
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node src/server.js",
     "demo": "LLM_PROVIDER=mock node src/server.js",
@@ -18,14 +20,15 @@
     "council": "node src/cli.js council",
     "decide": "node src/cli.js decide",
     "build-demo": "node scripts/build-demo.js",
-    "test": "node --test tests/preview/*.test.js tests/ville/*.test.js",
+    "test": "node --test tests/preview/*.test.js tests/ville/*.test.js tests/server/*.test.js",
     "test:scripteur": "python3 tests/ville/e2e_scripteur.py",
     "test:construire": "python3 tests/ville/e2e_construire.py",
     "test:boutons": "python3 tests/ville/e2e_boutons.py",
     "test:fournisseur": "python3 tests/ville/e2e_fournisseur.py",
     "test:vitrine": "python3 tests/ville/e2e_vitrine_modele.py",
     "test:e2e": "python3 tests/ville/e2e_private.py",
-    "captures": "python3 tests/ville/captures.py"
+    "captures": "python3 tests/ville/captures.py",
+    "test:vitrine-serveur": "python3 tests/ville/e2e_vitrine_serveur.py"
   },
   "license": "MIT"
 }
