@@ -579,9 +579,11 @@
        // autre navigateur du même compte (mode recette) : la vitrine n'est pas dans ce navigateur mais sur le serveur
        sel.vitrine && sel.vitrine.remoteUrl && MODEL_SITE ? '<p class="vitrine-ok"><a href="' + esc(sel.vitrine.remoteUrl) + '" target="_blank" rel="noopener" data-vitrine-remote-link>Ouvrir la vitrine privée</a><small>Modèle sans IA · conservée par le serveur de recette local</small></p>' : '') +
       // « buildSite », jamais « build » : « build » construit une parcelle (et peut mener à un paiement de parcelle)
-      '<button class="btn-primary" type="button" data-act="buildSite"' + (can ? '' : ' disabled') + '><span class="spin"></span>' + I.send + '<span>' + (sel.url && sel.url.indexOf('/ville/site.html') >= 0 ? 'Reconstruire le site' : 'Construire le site') + '</span></button>' +
+      '<button class="btn-primary" type="button" data-act="buildSite"' + (can ? '' : ' disabled') + '><span class="spin"></span>' + I.send + '<span>' + (hasSite(sel) ? 'Reconstruire le site' : 'Construire le site') + '</span></button>' +
       '<div id="bOut"></div>';
   }
+  /* Une vitrine existe déjà pour cette parcelle : vitrine du modèle (sel.vitrine, enregistrée avec la ville) ou site IA. */
+  function hasSite(sel) { return !!(sel && (sel.vitrine || (sel.url && sel.url.indexOf('/ville/site.html') >= 0))); }
   /* Construire le site appelle l'IA connectée de l'utilisateur, que son fournisseur peut facturer :
      on demande une confirmation explicite, dans la page, avant tout appel. */
   /* Le fournisseur est choisi UNE fois, au moment de la demande : celui qu'on affiche est celui qu'on envoie,
@@ -604,7 +606,7 @@
         (p ? '<label><input type="radio" name="siteMode" value="ia"><span><b>Avec mon IA · <span data-provider-name>' + esc(name) + '</span></b><small>Appelle votre IA avec votre clé ; votre fournisseur peut facturer.</small></span></label>' : '') +
         '</fieldset>'
       : '<p class="note">' + aiLine + '</p>';
-    $('bOut').innerHTML = '<div class="confirm-ai" role="group" aria-label="Confirmer la construction du site">' + (MODEL_SITE ? '<p class="note">Construire le site de « ' + esc(sel.name) + ' ».</p>' : '') + modes +
+    $('bOut').innerHTML = '<div class="confirm-ai" role="group" aria-label="Confirmer la construction du site">' + (MODEL_SITE ? '<p class="note">' + (hasSite(sel) ? 'Reconstruire' : 'Construire') + ' le site de « ' + esc(sel.name) + ' ».</p>' : '') + modes +
       '<div class="confirm-actions"><button class="btn-primary" type="button" data-act="buildSiteGo">Confirmer et construire</button><button class="btn-ghost" type="button" data-act="buildSiteCancel">Annuler</button></div></div>';
     var go = document.querySelector('[data-act="buildSiteGo"]'); if (go) go.focus();
   }

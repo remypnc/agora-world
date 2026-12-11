@@ -30,7 +30,8 @@
     "captures": "python3 tests/ville/captures.py",
     "test:vitrine-etats": "python3 tests/ville/e2e_vitrine_etats.py",
     "test:equipe": "python3 tests/ville/e2e_equipe.py",
-    "test:parcours-recette": "python3 tests/ville/e2e_parcours_recette.py"
+    "test:parcours-recette": "python3 tests/ville/e2e_parcours_recette.py",
+    "test:reconstruire": "python3 tests/ville/e2e_reconstruire.py"
   },
   "license": "MIT"
 }
