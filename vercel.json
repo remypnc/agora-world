@@ -1,0 +1,7 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "claude/apercu-prive-boutique": false
+    }
+  }
+}

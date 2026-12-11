@@ -6,3 +6,4 @@ agents/*
 !agents/.gitkeep
 ext/
 prompts/
+__pycache__/
