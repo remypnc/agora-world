@@ -7,6 +7,8 @@ Lancer : python3 tests/ville/e2e_parcours_recette.py
   (comme on lirait un e-mail) → vérifié par le serveur. Le code n'est jamais affiché, imprimé ni capturé ;
 - A (profil 1) : crée une boutique, lui affecte un Wonq, construit la vitrine du modèle sans IA ;
 - A (profil 2, navigateur neuf) : retrouve la boutique, le Wonq et la vitrine, aussi après rechargement ;
+- A (profil 1, suite) : modifie une phrase du brief et reconstruit : même lien (serveur et local), nouveau contenu
+  après rechargement, ancienne version absente, aucun doublon, lecture serveur en no-store ;
 - B (profil 3) : sa propre boutique fonctionne (Wonq, vitrine) et il ne voit ni la boutique ni la vitrine de A.
 Aucun Supabase, Stripe, OAuth ni IA ; aucun service en ligne.
 """
@@ -20,6 +22,7 @@ OUT = os.path.join(ROOT, 'docs', 'recette', 'parcours-recette')
 ORIGIN = f'http://127.0.0.1:{PORT}'
 RPORT = 8790
 SHOP_A = 'Atelier A (recette)'
+OLD, NEW = 'location d’outils entre voisins', 'ateliers de réparation le samedi matin'  # phrase du brief avant / après reprise
 FORBID = re.compile(r'supabase\.co|stripe\.com|anthropic\.com|openai\.com|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|accounts\.google\.com/o/oauth')
 
 class Recette:
@@ -97,7 +100,7 @@ def main():
             check('[A1] mode recette : l’ancien code à l’écran est désactivé', a1.evaluate('!!(window.AgoraEnv.recette && window.AgoraEnv.backend.recette)'))
             sign_in(a1, R, 'proprietaire', 'A1')
             if a1.evaluate('!document.getElementById("app").classList.contains("closed")') and a1.viewport_size['width'] <= 820: a1.click('#panelClose')
-            a1.click('#dockNew'); a1.fill('#fName', SHOP_A); a1.fill('#fBrief', 'Projet inventé pour la recette : location d’outils entre voisins.'); a1.click('[data-act="build"]')
+            a1.click('#dockNew'); a1.fill('#fName', SHOP_A); a1.fill('#fBrief', 'Projet inventé pour la recette : ' + OLD + '.'); a1.click('[data-act="build"]')
             a1.wait_for_timeout(3000)  # chantier → ouverte (minuterie existante)
             open_shop(a1, SHOP_A)
             a1.click('#crewOpen'); a1.click('#crewList .crew-opt:has-text("Plume")'); a1.click('#crewOk'); a1.wait_for_timeout(300)
@@ -116,6 +119,32 @@ def main():
             webp(a1, 'A1-boutique-equipe')
             a1.evaluate("() => document.querySelector('[data-vitrine-remote]').scrollIntoView({ block: 'center' })"); a1.wait_for_timeout(200)
             webp(a1, 'A1-vitrine-construite')
+
+            # ---------- A, profil 1 : reprise d'une vitrine déjà construite (brief modifié, même vitrine) ----------
+            local1 = a1.get_attribute('[data-vitrine-link]', 'href')
+            check('[A1] première vitrine : ancienne phrase présente', OLD in R.data()['vitrines'][vid]['html'])
+            a1.fill('#pBrief', 'Projet inventé pour la recette : ' + NEW + '.'); a1.dispatch_event('#pBrief', 'change'); a1.wait_for_timeout(300)
+            a1.click('[data-act="buildSite"]'); a1.wait_for_selector('[data-act="buildSiteGo"]')
+            check('[A1] reprise : toujours le modèle sans IA par défaut', a1.is_checked('input[name="siteMode"][value="modele"]'))
+            a1.click('[data-act="buildSiteGo"]')
+            for _ in range(50):
+                if R.data()['vitrines'][vid]['htmlHash'] != vhash: break
+                time.sleep(0.2)
+            a1.wait_for_selector('[data-vitrine-remote]', timeout=10000)
+            v2 = R.data()['vitrines'][vid]
+            check('[A1] reprise : même vitrine réécrite, pas de doublon', v2['htmlHash'] != vhash and [k for k, v in R.data()['vitrines'].items() if v['owner'] == A['id']] == [vid])
+            check('[A1] reprise : même lien serveur et même lien local', a1.get_attribute('[data-vitrine-remote]', 'href') == remote and a1.get_attribute('[data-vitrine-link]', 'href') == local1)
+            check('[A1] reprise : nouvelle phrase enregistrée, ancienne disparue', NEW in v2['html'] and OLD not in v2['html'])
+            vhash = v2['htmlHash']
+            caches = []
+            a1.on('response', lambda r: caches.append(r.headers.get('cache-control')) if '/vitrines/' in r.url and r.request.method == 'GET' else None)
+            for label, url in (('lien serveur', remote), ('lien local', local1)):
+                a1.goto(url); a1.wait_for_selector('iframe', timeout=10000)
+                t1 = a1.frame_locator('iframe').locator('body').inner_text()
+                a1.reload(); a1.wait_for_selector('iframe')
+                t2 = a1.frame_locator('iframe').locator('body').inner_text()
+                check(f'[A1] reprise ({label}) : nouveau contenu après rechargement, ancien absent', all(NEW in t and OLD not in t for t in (t1, t2)) and a1.get_attribute('iframe', 'data-html-hash') == vhash)
+            check('[A1] le serveur interdit la mise en cache de la vitrine (no-store)', caches and all(c == 'no-store' for c in caches), str(caches))
             check('[A1] aucune IA ni service externe', not a1.bad and a1.evaluate('(window.AgoraTestInvokes || []).length') == 0, str(a1.bad))
             b1.close()
 
@@ -133,9 +162,11 @@ def main():
             a2.evaluate("() => document.querySelector('#context .crew').scrollIntoView({ block: 'center' })"); a2.wait_for_timeout(200)
             webp(a2, 'A2-390-boutique-retrouvee')
             a2.goto(remote); a2.wait_for_selector('iframe', timeout=10000)
-            check('[A2] vitrine ouverte, identique à celle construite', a2.get_attribute('iframe', 'data-html-hash') == vhash and SHOP_A in a2.frame_locator('iframe').locator('h1').inner_text())
+            body = a2.frame_locator('iframe').locator('body').inner_text()
+            check('[A2] vitrine ouverte, version reprise (nouvelle phrase, ancienne absente)', a2.get_attribute('iframe', 'data-html-hash') == vhash and SHOP_A in a2.frame_locator('iframe').locator('h1').inner_text() and NEW in body and OLD not in body)
             a2.reload(); a2.wait_for_selector('iframe')
-            check('[A2] vitrine toujours ouverte après rechargement', a2.get_attribute('iframe', 'data-html-hash') == vhash)
+            body = a2.frame_locator('iframe').locator('body').inner_text()
+            check('[A2] après rechargement : toujours la version reprise', a2.get_attribute('iframe', 'data-html-hash') == vhash and NEW in body and OLD not in body)
             webp(a2, 'A2-390-vitrine')
             check('[A2] aucune IA ni service externe', not a2.bad, str(a2.bad))
             b2.close()
@@ -168,7 +199,8 @@ def main():
     # ---------- rien de sensible dans la sortie ni dans le dépôt ----------
     secrets = [A['email'], B['email'], A['id'], B['id']]
     check('sortie du serveur sans adresse ni identifiant', not any(s in R.banner + out for s in secrets))
-    tracked = subprocess.run(['git', 'grep', '-n', '-I', '-e', 'recette-proprietaire-', '-e', 'recette-second-', '--', '.', ':!tests/server/recette.test.js'], cwd=ROOT, capture_output=True, text=True).stdout
+    # les adresses réellement générées pour cette exécution (aléatoires), dans les fichiers suivis par Git
+    tracked = subprocess.run(['git', 'grep', '-n', '-I', '-F', '-e', A['email'], '-e', B['email']], cwd=ROOT, capture_output=True, text=True).stdout
     untracked = subprocess.run(['grep', '-rIl', '-e', A['email'], '-e', B['email'], 'docs', 'tests', 'public', 'server'], cwd=ROOT, capture_output=True, text=True).stdout
     check('aucune adresse de recette dans le dépôt ni les preuves', not tracked.strip() and not untracked.strip(), tracked + untracked)
     json.dump({'serveur': 'recette LOCAL 127.0.0.1:%d, dossier temporaire hors dépôt' % RPORT, 'comptes': ['proprietaire (A)', 'second (B)'],

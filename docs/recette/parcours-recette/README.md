@@ -34,7 +34,7 @@ Sans ce paramètre, le mode local habituel est inchangé.
 
 ## Ce qui est réellement testé
 
-`npm run test:parcours-recette` : Chrome local, trois profils de navigateur neufs. Résultat : 25/25.
+`npm run test:parcours-recette` : Chrome local, trois profils de navigateur neufs. Résultat : 33/33.
 
 Chaque connexion passe par le vrai formulaire de la ville :
 1. saisie de l'adresse ;
@@ -51,10 +51,15 @@ sur les captures.
    - construit la vitrine du modèle sans IA (mode par défaut).
 
    La ville, l'affectation et la vitrine sont bien enregistrées sur le serveur, au nom de A.
+   **Reprise :** A modifie ensuite une phrase du brief, puis reconstruit (le modèle sans IA reste le mode par défaut).
+   - La même vitrine est réécrite : même lien serveur, même lien local, et aucun doublon sur le serveur.
+   - Le nouveau contenu s'affiche, aussi après rechargement, et l'ancienne phrase a disparu.
+   - Le serveur sert la vitrine en `no-store`, donc sans cache.
+   - L'interface n'a pas changé : le parcours fonctionnait déjà, seul ce scénario manquait.
 2. **A, profil 2 (390, navigateur neuf)** :
    - non connecté, il ne voit rien de A ;
    - une fois connecté, il retrouve la boutique, Plume et le lien de la vitrine, aussi après rechargement ;
-   - la vitrine s'ouvre, identique à celle construite (même empreinte), aussi après rechargement.
+   - la vitrine s'ouvre dans sa version reprise (nouvelle phrase, ancienne absente), aussi après rechargement.
 3. **B, profil 3 (1440)** :
    - sa ville ne contient pas la boutique de A ;
    - il affecte Encre à sa propre boutique et construit sa vitrine, enregistrée à son nom ;
