@@ -543,11 +543,12 @@
     $('crewFor').textContent = 'Équipe de « ' + sel.name + ' »';
     $('crewList').innerHTML = '<legend class="sr">Wonqs de la ville</legend>' + (avail.length ? avail.map(function (r) {
       var at = r.parcel && byId(r.parcel);
-      return '<label class="crew-opt"><input type="checkbox" name="crew" value="' + r.id + '">' + avatar(r.color) + '<span><b>' + esc(r.name) + ' · ' + esc(r.role) + '</b><small>' + (at ? 'Travaille à « ' + esc(at.name) + ' » : il changera de parcelle' : 'Libre') + '</small></span><i class="crew-tick" aria-hidden="true"></i></label>';
+      return '<label class="crew-opt"><input type="checkbox" name="crew" value="' + r.id + '"' + (at ? ' data-from="' + esc(at.name) + '"' : '') + '>' + avatar(r.color) + '<span><b>' + esc(r.name) + ' · ' + esc(r.role) + '</b><small>' + (at ? 'Dans l’équipe de « ' + esc(at.name) + ' »' : 'Libre') + '</small></span><i class="crew-tick" aria-hidden="true"></i></label>';
     }).join('') : '<p class="note">' + (S.city.residents.length ? 'Tous les Wonqs de la ville travaillent déjà ici.' : 'Votre ville n’a pas encore de Wonq.') + '</p>');
     $('crewNote').textContent = loans ? 'Les Wonqs prêtés par un ami se placent depuis leur fiche.' : '';
     $('crewNote').hidden = !loans;
     $('crewOk').disabled = true; $('crewOk').textContent = 'Ajouter';
+    $('crewMove').textContent = ''; $('crewMove').hidden = true;
     $('crewDlg').showModal();
     var first = $('crewList').querySelector('input'); (first || $('crewHire')).focus();
   }
@@ -982,7 +983,18 @@
     if (free.length) { S.selected = free[0]; S.selRes = null; openPanel(true); render(); var f = $('fName'); if (f) f.focus(); }
   });
   /* Sélecteur d'équipe : dialogue modal natif (focus piégé, Échap ferme sans rien écrire). */
-  $('crewList').addEventListener('change', function () { var n = $('crewList').querySelectorAll('input:checked').length; $('crewOk').disabled = !n; $('crewOk').textContent = n > 1 ? 'Ajouter ' + n + ' Wonqs' : 'Ajouter'; });
+  // Avant confirmation : si un Wonq choisi travaille déjà ailleurs, on dit d'où il part (pas de seconde confirmation).
+  function crewMoves() {
+    return Array.prototype.filter.call($('crewList').querySelectorAll('input:checked'), function (i) { return i.dataset.from; })
+      .map(function (i) { var r = resById(i.value); return { name: r ? r.name : '', from: i.dataset.from }; });
+  }
+  $('crewList').addEventListener('change', function () {
+    var n = $('crewList').querySelectorAll('input:checked').length, mv = crewMoves();
+    $('crewOk').disabled = !n;
+    $('crewOk').textContent = mv.length ? (n > 1 ? 'Ajouter ' + n + ' et déplacer' : 'Déplacer ici') : (n > 1 ? 'Ajouter ' + n + ' Wonqs' : 'Ajouter');
+    $('crewMove').textContent = mv.map(function (m) { return m.name + ' quittera l’équipe de « ' + m.from + ' ».'; }).join(' ');
+    $('crewMove').hidden = !mv.length;
+  });
   $('crewCancel').addEventListener('click', closeCrewPicker);
   $('crewDlg').addEventListener('close', function () { setTimeout(function () { var b = $('crewOpen'); if (b && !S.crewHiring) b.focus(); S.crewHiring = false; }, 0); });
   $('crewForm').addEventListener('submit', function (ev) {
@@ -990,9 +1002,11 @@
     var sel = S.selected && parcelAt(S.selected);
     var ids = Array.prototype.map.call($('crewList').querySelectorAll('input:checked'), function (i) { return i.value; });
     if (!sel || !ids.length) return;
+    var mv = crewMoves();
     ids.forEach(function (id) { var r = resById(id); if (r && !r.loan) placeResident(r, sel.id); });
     save(); renderPanel(); closeCrewPicker();
-    say(ids.length > 1 ? ids.length + ' Wonqs rejoignent « ' + sel.name + ' ».' : resById(ids[0]).name + ' rejoint « ' + sel.name + ' ».');
+    say((ids.length > 1 ? ids.length + ' Wonqs rejoignent « ' + sel.name + ' ».' : resById(ids[0]).name + ' rejoint « ' + sel.name + ' ».') +
+      mv.map(function (m) { return ' ' + m.name + ' quitte « ' + m.from + ' ».'; }).join(''));
   });
   // « Engager un nouveau Wonq » : parcours d'embauche existant de la ville, qui assigne à la parcelle ouverte.
   $('crewHire').addEventListener('click', function (ev) {

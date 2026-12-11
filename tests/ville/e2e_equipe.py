@@ -110,12 +110,62 @@ def run(p, w, h, mob, reduced=False):
     check(f'[{tag}] aucun appel d’IA ni requête Supabase/Stripe', not ai and not page.forbidden and page.evaluate('(window.AgoraTestInvokes || []).length') == 0, str(ai + page.forbidden))
     b.close()
 
+def team(page, shop):
+    page.click(f'#rows .row-btn:has-text("{shop}")'); page.wait_for_selector('#crewOpen'); page.wait_for_timeout(150)
+    return [t.split('\n')[0] for t in page.locator('#context .crew-chip').all_inner_texts()]
+
+def run_move(p, w, h, mob):
+    """Réaffecter un Wonq qui travaille dans une autre boutique."""
+    tag = f'{w}-deplacement'
+    b = p.chromium.launch(executable_path=CHROME)
+    ctx, page = new_page(b, viewport={'width': w, 'height': h}, is_mobile=mob, has_touch=mob, device_scale_factor=2 if mob else 1)
+    dialogs = []; page.on('dialog', lambda d: dialogs.append(d.message))
+    page.goto(BASE + 'app.html?env=test'); login(page, f'deplace-{w}@agora.test'); page.wait_for_timeout(400)
+    from e2e_private import dock_new
+    dock_new(page); page.fill('#fName', 'Atelier Minute'); page.fill('#fBrief', 'Projet inventé : location d’outils entre voisins.'); page.click('[data-act="build"]'); page.wait_for_timeout(400)
+    if mob and page.is_visible('#panelOpen'): page.click('#panelOpen'); page.wait_for_timeout(300)
+    check(f'[{tag}] départ : Cap dans « {SHOP} », « Atelier Minute » vide', team(page, SHOP) == ['Cap'] and team(page, 'Atelier Minute') == [])
+    # attendre la sauvegarde différée de la ville après la création de la parcelle, pour comparer un état stable
+    page.wait_for_function("() => { try { const d = JSON.parse(localStorage.getItem('agora-test:db')); return !!(d.cities && d.cities[d.session]) && d.cities[d.session].data.parcels.every(p => p.status !== 'chantier'); } catch (e) { return false; } }", timeout=10000)
+    page.wait_for_timeout(300)  # parcelle sortie du chantier (minuterie existante de 2,6 s) et sauvegardée
+    before = db(page)
+    page.click('#crewOpen'); page.wait_for_selector('#crewDlg[open]')
+    opt = page.locator('#crewList .crew-opt:has-text("Cap")')
+    check(f'[{tag}] l’option dit d’où vient le Wonq', f'Dans l’équipe de « {SHOP} »' in opt.inner_text())
+    check(f'[{tag}] rien d’annoncé tant que rien n’est choisi', page.is_hidden('#crewMove'))
+    opt.click(); page.wait_for_timeout(150)
+    check(f'[{tag}] avant confirmation : « Cap quittera l’équipe de « {SHOP} » »', page.is_visible('#crewMove') and page.inner_text('#crewMove') == f'Cap quittera l’équipe de « {SHOP} ».')
+    check(f'[{tag}] bouton explicite « Déplacer ici »', page.inner_text('#crewOk') == 'Déplacer ici')
+    page.click('#crewList .crew-opt:has-text("Plume")'); page.wait_for_timeout(100)
+    check(f'[{tag}] choix mixte : « Ajouter 2 et déplacer »', page.inner_text('#crewOk') == 'Ajouter 2 et déplacer')
+    page.click('#crewList .crew-opt:has-text("Plume")'); page.wait_for_timeout(100)
+    if mob: page.wait_for_timeout(250); webp(page, f'{w}-4-deplacement')
+    page.click('#crewCancel'); page.wait_for_timeout(200)
+    after = db(page)
+    check(f'[{tag}] Annuler : stockage inchangé', after == before)
+    check(f'[{tag}] Annuler : les deux équipes intactes', team(page, 'Atelier Minute') == [] and team(page, SHOP) == ['Cap'])
+    team(page, 'Atelier Minute')
+    page.click('#crewOpen'); page.click('#crewList .crew-opt:has-text("Cap")'); page.click('#crewOk')
+    page.wait_for_selector('#crewDlg:not([open])', state='attached'); page.wait_for_timeout(250)
+    check(f'[{tag}] une seule confirmation (aucune fenêtre en plus)', not dialogs and page.locator('dialog[open]').count() == 0)
+    check(f'[{tag}] annonce : rejoint « Atelier Minute » et quitte « {SHOP} »', page.text_content('#live') == f'Cap rejoint « Atelier Minute ». Cap quitte « {SHOP} ».', page.text_content('#live'))
+    if mob: page.evaluate("() => document.querySelector('#context .crew').scrollIntoView({ block: 'center' })"); page.wait_for_timeout(150); webp(page, f'{w}-5-apres-deplacement')
+    a, s_ = team(page, 'Atelier Minute'), team(page, SHOP)
+    check(f'[{tag}] les deux équipes à jour', a == ['Cap'] and s_ == [], f'{a} {s_}')
+    kv = page.evaluate("() => [...document.querySelectorAll('#context .kv div')].find(d => d.textContent.indexOf('Équipe') >= 0).querySelector('b').textContent")
+    check(f'[{tag}] compteur « Équipe » de « {SHOP} » à 0', kv == '0', kv)
+    page.reload(); page.wait_for_timeout(600)
+    if mob and page.is_visible('#panelOpen'): page.click('#panelOpen'); page.wait_for_timeout(300)
+    check(f'[{tag}] conservé après rechargement', team(page, 'Atelier Minute') == ['Cap'] and team(page, SHOP) == [])
+    b.close()
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     srv = serve()
     try:
         with sync_playwright() as p:
             run(p, 1440, 900, False); run(p, 390, 844, True); run(p, 390, 844, True, reduced=True)
+            run_move(p, 1440, 900, False); run_move(p, 390, 844, True)
     finally:
         srv.shutdown()
     bad = [r for r in results if not r[1]]

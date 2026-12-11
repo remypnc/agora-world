@@ -335,4 +335,5 @@ a.btn-primary{text-decoration:none;justify-content:center}
   .crew-dlg{margin:auto 0 0;width:100%;max-width:none;border-radius:26px 26px 0 0}
   .crew-dlg form{padding:26px 20px calc(20px + env(safe-area-inset-bottom))}
 }
+.crew-move{margin:0;padding:10px 12px;border-radius:12px;background:var(--soft);border-left:3px solid var(--ink);font-size:14px;line-height:1.45}
 @media (prefers-reduced-motion:reduce){.crew-dlg[open]{animation:none}}

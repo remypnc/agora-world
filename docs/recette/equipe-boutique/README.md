@@ -32,3 +32,25 @@
 2 libres), en 1440, en 390 tactile et en 390 avec mouvement réduit. Résultat : 42/42.
 
 Captures : `{1440,390}-{1-fiche,2-selecteur,3-apres-ajout}.webp`.
+
+## Réaffecter un Wonq depuis une autre boutique
+
+**Écart constaté.** L'option disait seulement « Travaille à « X » : il changera de parcelle ». Une fois la case cochée,
+rien près du bouton « Ajouter » ne rappelait que le Wonq quitterait l'autre équipe. Avec une liste longue, la ligne
+cochée pouvait même sortir de l'écran.
+
+**Maintenant**, sans seconde confirmation :
+- L'option indique « Dans l'équipe de « Ma boutique » ».
+- Dès qu'un Wonq qui travaille ailleurs est coché, une ligne apparaît au-dessus des boutons : « Cap quittera l'équipe
+  de « Ma boutique ». » Elle est lue par les lecteurs d'écran (`role=status`).
+- Le bouton devient « Déplacer ici », ou « Ajouter 2 et déplacer » pour un choix mixte.
+- Après validation, l'annonce indique les deux côtés : « Cap rejoint « Atelier Minute ». Cap quitte « Ma boutique ». »
+
+**Vérifié** (`e2e_equipe.py`, 1440 et 390) :
+- Annuler laisse le stockage et les deux équipes intacts.
+- Après validation, les deux équipes sont à jour (compteur « Équipe » compris), et elles le restent après rechargement.
+- Aucune fenêtre de confirmation supplémentaire ne s'ouvre.
+
+Résultat : 68/68 sur deux exécutions.
+
+Captures : `390-4-deplacement.webp` (avant confirmation) et `390-5-apres-deplacement.webp`.
