@@ -22,6 +22,8 @@ OUT = os.path.join(ROOT, 'docs', 'recette', 'parcours-recette')
 ORIGIN = f'http://127.0.0.1:{PORT}'
 RPORT = 8790
 SHOP_A = 'Atelier A (recette)'
+FX = json.load(open(os.path.join(HERE, '..', 'fixtures', 'scripteur-recette.json')))  # rendu de test local, jamais une IA
+REQ_A, REQ_PENDING = 'Script de 30 s pour présenter l’atelier du samedi matin.', 'Script court pour annoncer la boutique.'
 OLD, NEW = 'location d’outils entre voisins', 'ateliers de réparation le samedi matin'  # phrase du brief avant / après reprise
 FORBID = re.compile(r'supabase\.co|stripe\.com|anthropic\.com|openai\.com|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|accounts\.google\.com/o/oauth')
 
@@ -79,6 +81,14 @@ def open_shop(page, name):
     page.click(f'#rows .row-btn:has-text("{name}")'); page.wait_for_selector('#crewOpen')
 
 def team(page): return [t.split('\n')[0] for t in page.locator('#context .crew-chip').all_inner_texts()]
+
+def ask_scripteur(page, text):
+    """Remplit la demande une fois la fiche du Scripteur chargée (un nouveau rendu du panneau remet le texte par défaut)."""
+    page.wait_for_selector('#scrBox [data-act="jobNew"]'); page.wait_for_load_state('networkidle'); page.wait_for_timeout(200)
+    for _ in range(5):
+        page.fill('#jReq', text); page.wait_for_timeout(150)
+        if page.input_value('#jReq') == text: break
+    page.click('[data-act="jobNew"]')
 
 def wait_saved(R, uid, pred, what):
     for _ in range(60):
@@ -145,6 +155,21 @@ def main():
                 t2 = a1.frame_locator('iframe').locator('body').inner_text()
                 check(f'[A1] reprise ({label}) : nouveau contenu après rechargement, ancien absent', all(NEW in t and OLD not in t for t in (t1, t2)) and a1.get_attribute('iframe', 'data-html-hash') == vhash)
             check('[A1] le serveur interdit la mise en cache de la vitrine (no-store)', caches and all(c == 'no-store' for c in caches), str(caches))
+
+            # ---------- A, profil 1 : commandes Scripteur, puis la ville est fermée ----------
+            a1.goto(app); a1.wait_for_timeout(600); open_shop(a1, SHOP_A)
+            a1.evaluate('fx => { window.AgoraTestFixture = { text: fx }; }', FX['text'])  # canal test, affiché comme fixture
+            ask_scripteur(a1, REQ_A); a1.wait_for_selector('.job[data-status="rendu"]')
+            a1.evaluate('() => { delete window.AgoraTestFixture; }')
+            check('[A1] rendu de test étiqueté, affiché comme fixture et jamais comme IA', FX['label'] in a1.inner_text('#scrBox') and a1.locator('.job-src[data-ai="0"]').count() == 1 and 'pas une réponse d’IA' in a1.inner_text('.job-src'))
+            open_shop(a1, 'Ma boutique')
+            ask_scripteur(a1, REQ_PENDING); a1.wait_for_selector('.job[data-status="bloque"]')
+            def jobs_of(d, name): return next(p_ for p_ in d['parcels'] if p_['name'] == name).get('jobs') or []
+            saved = wait_saved(R, A['id'], lambda d: len(jobs_of(d, SHOP_A)) == 1 and len(jobs_of(d, 'Ma boutique')) == 1, 'commandes')
+            d0 = R.data()['cities'][A['id']]['data']
+            job0, pend0 = jobs_of(d0, SHOP_A)[0], jobs_of(d0, 'Ma boutique')[0]
+            check('[A1] commandes enregistrées sur le serveur (rendu de test + commande en attente)', saved and job0['status'] == 'rendu' and job0['output']['source'] == 'fixture-test' and job0['output']['ai'] is False and pend0['status'] == 'bloque' and pend0['output'] is None)
+            check('[A1] la commande porte le brief de reprise et la demande saisie', NEW in job0['brief'] and job0['request'] == REQ_A, job0['request'][:60])
             check('[A1] aucune IA ni service externe', not a1.bad and a1.evaluate('(window.AgoraTestInvokes || []).length') == 0, str(a1.bad))
             b1.close()
 
@@ -161,6 +186,23 @@ def main():
             check('[A2] toujours là après rechargement', team(a2) == ['Plume'] and a2.locator('[data-vitrine-remote-link]').count() == 1)
             a2.evaluate("() => document.querySelector('#context .crew').scrollIntoView({ block: 'center' })"); a2.wait_for_timeout(200)
             webp(a2, 'A2-390-boutique-retrouvee')
+
+            # ---------- A, profil 2 : la commande Scripteur repart de ce qui a été sauvegardé ----------
+            a2.evaluate("() => document.getElementById('scrBox').scrollIntoView({ block: 'center' })")
+            check('[A2] brief retrouvé à l’identique', a2.input_value('#pBrief') == next(p_ for p_ in R.data()['cities'][A['id']]['data']['parcels'] if p_['name'] == SHOP_A)['brief'] and NEW in a2.input_value('#pBrief'))
+            check('[A2] Wonq assigné retrouvé', team(a2) == ['Plume'])
+            box = a2.inner_text('#scrBox')
+            check('[A2] rendu de test retrouvé : même état, même demande, même texte, toujours étiqueté fixture', a2.locator('.job[data-status="rendu"]').count() == 1 and REQ_A in box and FX['label'] in box and a2.locator('.job-src[data-ai="0"]').count() == 1)
+            check('[A2] aucun travail rejoué : aucune fixture dans ce navigateur, rien d’envoyé', a2.evaluate('typeof window.AgoraTestFixture === "undefined" && (window.AgoraTestInvokes || []).length === 0'))
+            a2.click('[data-act="jobAccept"]'); a2.wait_for_selector('.job[data-status="accepte"]')
+            ok = wait_saved(R, A['id'], lambda d: jobs_of(d, SHOP_A) and jobs_of(d, SHOP_A)[-1]['status'] == 'accepte', 'décision')
+            j2 = jobs_of(R.data()['cities'][A['id']]['data'], SHOP_A)
+            same = len(j2) == 1 and j2[0]['id'] == job0['id'] and j2[0]['output'] == job0['output'] and j2[0]['briefHash'] == job0['briefHash']
+            check('[A2] décision prise sur le rendu sauvegardé : même commande, même rendu, pas de doublon', ok and same and j2[0]['decision']['by'] == A['id'])
+            a2.reload(); a2.wait_for_timeout(800); open_shop(a2, SHOP_A)
+            check('[A2] après rechargement : script accepté, rendu inchangé', a2.locator('.job[data-status="accepte"]').count() == 1 and FX['label'] in a2.inner_text('#scrBox'))
+            open_shop(a2, 'Ma boutique')
+            check('[A2] commande en attente retrouvée telle quelle (en attente d’une IA, même demande, sans rendu)', a2.locator('.job[data-status="bloque"]').count() == 1 and REQ_PENDING in a2.inner_text('#scrBox') and jobs_of(R.data()['cities'][A['id']]['data'], 'Ma boutique') == [pend0])
             a2.goto(remote); a2.wait_for_selector('iframe', timeout=10000)
             body = a2.frame_locator('iframe').locator('body').inner_text()
             check('[A2] vitrine ouverte, version reprise (nouvelle phrase, ancienne absente)', a2.get_attribute('iframe', 'data-html-hash') == vhash and SHOP_A in a2.frame_locator('iframe').locator('h1').inner_text() and NEW in body and OLD not in body)
@@ -176,6 +218,7 @@ def main():
             bp.goto(app); bp.wait_for_timeout(400)
             sign_in(bp, R, 'second', 'B')
             check('[B] ville de B sans la boutique de A', SHOP_A not in bp.inner_text('#rows'))
+            check('[B] aucune commande Scripteur de A dans la ville de B', not any(p_.get('jobs') for p_ in R.data()['cities'].get(B['id'], {'data': {'parcels': []}})['data']['parcels']) and REQ_PENDING not in bp.inner_text('body'))
             open_shop(bp, 'Ma boutique')
             bp.click('#crewOpen'); bp.click('#crewList .crew-opt:has-text("Encre")'); bp.click('#crewOk'); bp.wait_for_timeout(300)
             check('[B] Wonq affecté à sa boutique', 'Encre' in team(bp), str(team(bp)))

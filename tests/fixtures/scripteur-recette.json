@@ -1,0 +1,5 @@
+{
+  "_fixture": "Rendu de TEST local pour le Scripteur, utilisé par tests/ville/e2e_parcours_recette.py via window.AgoraTestFixture (canal test). Ce n'est pas une réponse d'IA : la ville l'affiche « Fixture de test — pas une réponse d'IA ». Aucun crédit, aucun appel externe.",
+  "label": "Résultat importé pour la recette",
+  "text": "## Accroche\n[Résultat importé pour la recette] Une main pose une clé à molette sur l'établi du samedi matin.\n\n## Script\n1. 0–3 s · [Résultat importé pour la recette] plan serré sur l'établi\n2. 3–30 s · [Résultat importé pour la recette] un voisin repart avec son vélo réparé\n\n## Texte à l’écran\n[Résultat importé pour la recette] Atelier de réparation, samedi matin\n\n## Variante\n[Résultat importé pour la recette] Même script, tourné à la verticale depuis la porte\n\n## À vérifier\nRésultat importé pour la recette : texte de test local, pas une réponse d’IA."
+}

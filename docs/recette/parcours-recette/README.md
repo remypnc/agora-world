@@ -34,7 +34,7 @@ Sans ce paramètre, le mode local habituel est inchangé.
 
 ## Ce qui est réellement testé
 
-`npm run test:parcours-recette` : Chrome local, trois profils de navigateur neufs. Résultat : 33/33.
+`npm run test:parcours-recette` : Chrome local, trois profils de navigateur neufs. Résultat : 44/44.
 
 Chaque connexion passe par le vrai formulaire de la ville :
 1. saisie de l'adresse ;
@@ -56,12 +56,22 @@ sur les captures.
    - Le nouveau contenu s'affiche, aussi après rechargement, et l'ancienne phrase a disparu.
    - Le serveur sert la vitrine en `no-store`, donc sans cache.
    - L'interface n'a pas changé : le parcours fonctionnait déjà, seul ce scénario manquait.
+   **Scripteur :** A passe deux commandes, puis la ville est fermée.
+   - Dans sa boutique : le rendu de test local `tests/fixtures/scripteur-recette.json`, étiqueté « Résultat importé pour
+     la recette ». Il passe par le canal test existant et s'affiche « Fixture de test — pas une réponse d'IA ».
+     L'import de fichier ou de texte collé n'accepte que des sources d'IA : il n'a pas été utilisé, pour ne pas
+     présenter un texte de test comme une réponse d'IA.
+   - Dans « Ma boutique » : une commande laissée en attente.
 2. **A, profil 2 (390, navigateur neuf)** :
    - non connecté, il ne voit rien de A ;
    - une fois connecté, il retrouve la boutique, Plume et le lien de la vitrine, aussi après rechargement ;
+   - il retrouve à l'identique le brief, le Wonq assigné et le rendu de test (état, demande, texte, étiquette) ;
+   - rien n'est rejoué : pas de fixture dans ce navigateur, rien d'envoyé ;
+   - il accepte le rendu sauvegardé : même commande, même rendu, aucun doublon, et c'est conservé après rechargement ;
+   - la commande en attente est retrouvée telle quelle ;
    - la vitrine s'ouvre dans sa version reprise (nouvelle phrase, ancienne absente), aussi après rechargement.
 3. **B, profil 3 (1440)** :
-   - sa ville ne contient pas la boutique de A ;
+   - sa ville ne contient ni la boutique ni les commandes Scripteur de A ;
    - il affecte Encre à sa propre boutique et construit sa vitrine, enregistrée à son nom ;
    - le lien de la vitrine de A affiche « Vitrine introuvable », au caractère près le même écran qu'un lien inexistant.
 4. **Rien de sensible ne sort** :
