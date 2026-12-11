@@ -122,7 +122,7 @@ body.prive .msg{display:flex;min-height:calc(100% - 34px);box-sizing:border-box;
     if (!ENV.test || !ENV.backend || !base) return etat('indisponible');
     return session().then(function (u) {
       if (!u) return etat('connexion');
-      return delai(VS.get(base, u.email, remote), 8000).then(function (v) {
+      return delai(VS.get(remote), 8000).then(function (v) {
         show(v.title, v.html, v.htmlHash, 'Vitrine privée du modèle <a href="/ville/app.html?env=test">AGORA</a>, sans IA · serveur de recette LOCAL (éphémère)');
       }, function (e) { etat(e && e.status === 404 ? 'introuvable' : 'reseau'); });
     }).catch(function () { etat('reseau'); });

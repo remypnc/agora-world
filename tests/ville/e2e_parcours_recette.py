@@ -1,0 +1,182 @@
+"""Parcours privé de bout en bout, deux comptes de recette séparés, connexion réelle par code.
+
+Lancer : python3 tests/ville/e2e_parcours_recette.py
+- démarre server/recette/server.mjs (127.0.0.1, dossier temporaire HORS du dépôt) : comptes « proprietaire » (A) et
+  « second » (B) générés au démarrage, codes à 6 chiffres déposés dans la boîte locale du serveur ;
+- chaque connexion passe par le vrai formulaire de la ville : adresse → code demandé → code lu dans la boîte
+  (comme on lirait un e-mail) → vérifié par le serveur. Le code n'est jamais affiché, imprimé ni capturé ;
+- A (profil 1) : crée une boutique, lui affecte un Wonq, construit la vitrine du modèle sans IA ;
+- A (profil 2, navigateur neuf) : retrouve la boutique, le Wonq et la vitrine, aussi après rechargement ;
+- B (profil 3) : sa propre boutique fonctionne (Wonq, vitrine) et il ne voit ni la boutique ni la vitrine de A.
+Aucun Supabase, Stripe, OAuth ni IA ; aucun service en ligne.
+"""
+import io, json, os, re, subprocess, sys, tempfile, time
+sys.path.insert(0, os.path.dirname(__file__))
+from e2e_private import serve, BASE, PORT, CHROME, check, results  # noqa
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+OUT = os.path.join(ROOT, 'docs', 'recette', 'parcours-recette')
+ORIGIN = f'http://127.0.0.1:{PORT}'
+RPORT = 8790
+SHOP_A = 'Atelier A (recette)'
+FORBID = re.compile(r'supabase\.co|stripe\.com|anthropic\.com|openai\.com|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|accounts\.google\.com/o/oauth')
+
+class Recette:
+    def __init__(self):
+        self.dir = tempfile.mkdtemp(prefix='agora-recette-')
+        assert not os.path.abspath(self.dir).startswith(ROOT)
+        self.start()
+        self.accounts = {a['role']: a for a in json.load(open(os.path.join(self.dir, 'comptes.json')))}
+        self.url = f'http://127.0.0.1:{RPORT}'
+    def start(self):
+        self.p = subprocess.Popen(['node', 'server/recette/server.mjs', '--origin', ORIGIN, '--port', str(RPORT), '--dir', self.dir], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        self.banner = self.p.stdout.readline() + self.p.stdout.readline()
+        assert 'Serveur de recette LOCAL' in self.banner
+    def code(self, role):
+        f = os.path.join(self.dir, 'boite', role + '.code')
+        for _ in range(50):
+            if os.path.exists(f) and os.path.getmtime(f) >= self.asked - 1: return open(f).read().strip()
+            time.sleep(0.1)
+        raise RuntimeError('aucun code reçu')
+    def data(self):
+        f = os.path.join(self.dir, 'donnees.json')
+        return json.load(open(f)) if os.path.exists(f) else {'cities': {}, 'vitrines': {}}
+    def stop(self):
+        self.p.terminate(); self.p.wait()
+
+def webp(page, name):
+    from PIL import Image
+    # l'adresse de recette (bouton de compte, champs de connexion) est masquée sur toutes les captures
+    shot = page.screenshot(mask=[page.locator('#accountBtn'), page.locator('#authEmail'), page.locator('#authCode')], mask_color='#111')
+    Image.open(io.BytesIO(shot)).convert('RGB').save(os.path.join(OUT, name + '.webp'), 'WEBP', quality=82)
+
+def profile(p, w=1440, h=900, mob=False):
+    b = p.chromium.launch(executable_path=CHROME)  # chaque appel : un navigateur et un profil neufs
+    ctx = b.new_context(viewport={'width': w, 'height': h}, is_mobile=mob, has_touch=mob, device_scale_factor=2 if mob else 1)
+    ctx.route(re.compile(r'cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com'), lambda r: r.abort())
+    page = ctx.new_page(); page.bad = []
+    page.on('request', lambda r: page.bad.append(r.url) if FORBID.search(r.url) else None)
+    return b, page
+
+def sign_in(page, R, role, tag):
+    email = R.accounts[role]['email']
+    page.click('#accountBtn'); page.wait_for_selector('#authDlg[open]')
+    page.fill('#authEmail', email)
+    R.asked = time.time(); page.click('#authSubmit'); page.wait_for_selector('#otpRow:not([hidden])')
+    code = R.code(role)
+    shown = code in page.inner_text('body') or not page.is_hidden('#testInbox')
+    page.fill('#authCode', code); page.click('#authSubmit')
+    page.wait_for_function('document.getElementById("accountBtn").textContent.indexOf("Se connecter") < 0', timeout=10000)
+    check(f'[{tag}] connexion par code vérifié côté serveur, code jamais affiché', not shown and page.locator('#authDlg[open]').count() == 0)
+    page.wait_for_timeout(500)
+
+def open_shop(page, name):
+    if page.is_visible('#panelOpen'): page.click('#panelOpen'); page.wait_for_timeout(250)
+    page.click(f'#rows .row-btn:has-text("{name}")'); page.wait_for_selector('#crewOpen')
+
+def team(page): return [t.split('\n')[0] for t in page.locator('#context .crew-chip').all_inner_texts()]
+
+def wait_saved(R, uid, pred, what):
+    for _ in range(60):
+        c = R.data()['cities'].get(uid)
+        if c and pred(c['data']): return True
+        time.sleep(0.2)
+    return False
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    srv, R = serve(), Recette()
+    A, B = R.accounts['proprietaire'], R.accounts['second']
+    app = BASE + 'app.html?env=test&recette=' + R.url
+    try:
+        with sync_playwright() as p:
+            # ---------- A, profil 1 : créer une boutique, affecter un Wonq, construire la vitrine ----------
+            b1, a1 = profile(p)
+            a1.goto(app); a1.wait_for_timeout(400)
+            check('[A1] mode recette : l’ancien code à l’écran est désactivé', a1.evaluate('!!(window.AgoraEnv.recette && window.AgoraEnv.backend.recette)'))
+            sign_in(a1, R, 'proprietaire', 'A1')
+            if a1.evaluate('!document.getElementById("app").classList.contains("closed")') and a1.viewport_size['width'] <= 820: a1.click('#panelClose')
+            a1.click('#dockNew'); a1.fill('#fName', SHOP_A); a1.fill('#fBrief', 'Projet inventé pour la recette : location d’outils entre voisins.'); a1.click('[data-act="build"]')
+            a1.wait_for_timeout(3000)  # chantier → ouverte (minuterie existante)
+            open_shop(a1, SHOP_A)
+            a1.click('#crewOpen'); a1.click('#crewList .crew-opt:has-text("Plume")'); a1.click('#crewOk'); a1.wait_for_timeout(300)
+            check('[A1] Wonq affecté à la boutique', team(a1) == ['Plume'], str(team(a1)))
+            a1.click('[data-act="buildSite"]'); a1.wait_for_selector('[data-act="buildSiteGo"]')
+            check('[A1] mode par défaut : modèle sans IA', a1.is_checked('input[name="siteMode"][value="modele"]'))
+            a1.click('[data-act="buildSiteGo"]'); a1.wait_for_selector('[data-vitrine-remote]', timeout=10000)
+            remote = a1.get_attribute('[data-vitrine-remote]', 'href')
+            ok = wait_saved(R, A['id'], lambda d: any(p_['name'] == SHOP_A and (p_.get('vitrine') or {}).get('remoteId') for p_ in d['parcels'])
+                            and any(r['name'] == 'Plume' and r['parcel'] == next(p_['id'] for p_ in d['parcels'] if p_['name'] == SHOP_A) for r in d['residents']), 'ville A')
+            check('[A1] ville, Wonq et vitrine enregistrés sur le serveur pour A', ok)
+            vid = re.search(r'remote=(srv-[0-9a-f]{8})', remote).group(1)
+            vhash = R.data()['vitrines'][vid]['htmlHash']
+            check('[A1] vitrine du serveur appartient à A', R.data()['vitrines'][vid]['owner'] == A['id'])
+            a1.evaluate("() => document.querySelector('#context .crew').scrollIntoView({ block: 'center' })"); a1.wait_for_timeout(200)
+            webp(a1, 'A1-boutique-equipe')
+            a1.evaluate("() => document.querySelector('[data-vitrine-remote]').scrollIntoView({ block: 'center' })"); a1.wait_for_timeout(200)
+            webp(a1, 'A1-vitrine-construite')
+            check('[A1] aucune IA ni service externe', not a1.bad and a1.evaluate('(window.AgoraTestInvokes || []).length') == 0, str(a1.bad))
+            b1.close()
+
+            # ---------- A, profil 2 (navigateur neuf) : tout est retrouvé ----------
+            b2, a2 = profile(p, 390, 844, True)
+            a2.goto(app); a2.wait_for_timeout(500)
+            check('[A2] profil neuf, non connecté : la boutique de A n’apparaît pas', SHOP_A not in a2.inner_text('body'))
+            check('[A2] rien dans le stockage local du navigateur au départ', not a2.evaluate("Object.keys(localStorage).some(k => k.indexOf('agora-sites') >= 0)"))
+            sign_in(a2, R, 'proprietaire', 'A2')
+            open_shop(a2, SHOP_A)
+            check('[A2] même boutique, même Wonq', team(a2) == ['Plume'])
+            check('[A2] lien vers la vitrine conservée par le serveur', a2.locator('[data-vitrine-remote-link]').count() == 1)
+            a2.reload(); a2.wait_for_timeout(800); open_shop(a2, SHOP_A)
+            check('[A2] toujours là après rechargement', team(a2) == ['Plume'] and a2.locator('[data-vitrine-remote-link]').count() == 1)
+            a2.evaluate("() => document.querySelector('#context .crew').scrollIntoView({ block: 'center' })"); a2.wait_for_timeout(200)
+            webp(a2, 'A2-390-boutique-retrouvee')
+            a2.goto(remote); a2.wait_for_selector('iframe', timeout=10000)
+            check('[A2] vitrine ouverte, identique à celle construite', a2.get_attribute('iframe', 'data-html-hash') == vhash and SHOP_A in a2.frame_locator('iframe').locator('h1').inner_text())
+            a2.reload(); a2.wait_for_selector('iframe')
+            check('[A2] vitrine toujours ouverte après rechargement', a2.get_attribute('iframe', 'data-html-hash') == vhash)
+            webp(a2, 'A2-390-vitrine')
+            check('[A2] aucune IA ni service externe', not a2.bad, str(a2.bad))
+            b2.close()
+
+            # ---------- B, profil 3 : sa boutique fonctionne, celle de A reste invisible ----------
+            b3, bp = profile(p)
+            bp.goto(app); bp.wait_for_timeout(400)
+            sign_in(bp, R, 'second', 'B')
+            check('[B] ville de B sans la boutique de A', SHOP_A not in bp.inner_text('#rows'))
+            open_shop(bp, 'Ma boutique')
+            bp.click('#crewOpen'); bp.click('#crewList .crew-opt:has-text("Encre")'); bp.click('#crewOk'); bp.wait_for_timeout(300)
+            check('[B] Wonq affecté à sa boutique', 'Encre' in team(bp), str(team(bp)))
+            bp.click('[data-act="buildSite"]'); bp.click('[data-act="buildSiteGo"]'); bp.wait_for_selector('[data-vitrine-remote]', timeout=10000)
+            b_remote = bp.get_attribute('[data-vitrine-remote]', 'href')
+            check('[B] sa vitrine est construite et enregistrée à son nom', R.data()['vitrines'][re.search(r'remote=(srv-[0-9a-f]{8})', b_remote).group(1)]['owner'] == B['id'])
+            ok_b = wait_saved(R, B['id'], lambda d: any(r['name'] == 'Encre' and r['parcel'] for r in d['residents']), 'ville B')
+            check('[B] ville de B enregistrée à part', ok_b and A['id'] != B['id'] and SHOP_A not in json.dumps(R.data()['cities'][B['id']]))
+            bp.evaluate("() => document.querySelector('#context .crew').scrollIntoView({ block: 'center' })"); bp.wait_for_timeout(200)
+            webp(bp, 'B-sa-boutique')
+            bp.goto(remote); bp.wait_for_selector('.etat'); seen = bp.inner_html('#msg')
+            bp.goto(re.sub(r'remote=srv-[0-9a-f]{8}', 'remote=srv-00000000', remote)); bp.wait_for_selector('.etat'); none = bp.inner_html('#msg')
+            check('[B] la vitrine de A est introuvable, même écran qu’un lien inexistant', 'data-etat="introuvable"' in seen and seen == none)
+            webp(bp, 'B-vitrine-de-A-introuvable')
+            check('[B] aucune IA ni service externe', not bp.bad and bp.evaluate('(window.AgoraTestInvokes || []).length') == 0, str(bp.bad))
+            b3.close()
+    finally:
+        out = R.p.stdout.read() if R.p.poll() is not None else ''
+        R.stop(); srv.shutdown()
+
+    # ---------- rien de sensible dans la sortie ni dans le dépôt ----------
+    secrets = [A['email'], B['email'], A['id'], B['id']]
+    check('sortie du serveur sans adresse ni identifiant', not any(s in R.banner + out for s in secrets))
+    tracked = subprocess.run(['git', 'grep', '-n', '-I', '-e', 'recette-proprietaire-', '-e', 'recette-second-', '--', '.', ':!tests/server/recette.test.js'], cwd=ROOT, capture_output=True, text=True).stdout
+    untracked = subprocess.run(['grep', '-rIl', '-e', A['email'], '-e', B['email'], 'docs', 'tests', 'public', 'server'], cwd=ROOT, capture_output=True, text=True).stdout
+    check('aucune adresse de recette dans le dépôt ni les preuves', not tracked.strip() and not untracked.strip(), tracked + untracked)
+    json.dump({'serveur': 'recette LOCAL 127.0.0.1:%d, dossier temporaire hors dépôt' % RPORT, 'comptes': ['proprietaire (A)', 'second (B)'],
+               'connexion': 'code à 6 chiffres vérifié côté serveur, 10 min, 5 essais, usage unique ; jeton 32 octets, 12 h'},
+              open(os.path.join(OUT, 'preuve.json'), 'w'), ensure_ascii=False, indent=2)
+    bad = [r for r in results if not r[1]]
+    print(f'\n{len(results) - len(bad)}/{len(results)} vérifications réussies')
+    sys.exit(1 if bad else 0)
+
+if __name__ == '__main__':
+    main()

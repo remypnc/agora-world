@@ -104,4 +104,75 @@
     functions: { invoke: function (name, o) { (window.AgoraTestInvokes = window.AgoraTestInvokes || []).push({ name: name, body: o && o.body }); return ko('Les IA ne sont pas appelées dans l’environnement de test.'); } },
     _reset: function () { localStorage.removeItem(DBK); }
   };
+
+  /* ---------- mode RECETTE : vraie connexion par code, vérifiée par le serveur local (server/recette) ----------
+     Actif seulement en test, avec ?recette=http://127.0.0.1:PORT (adresse locale vérifiée, gardée pour l'onglet).
+     Le code n'est jamais affiché : le serveur le dépose dans sa boîte locale, hors du dépôt. Le jeton de session,
+     aléatoire et expirable, reste dans ce profil de navigateur ; le serveur décide seul qui lit quoi. */
+  function localUrl(u) { return /^http:\/\/(127\.0\.0\.1|localhost):\d{2,5}$/.test(String(u || '')) ? String(u) : null; }
+  var recette = null;
+  try {
+    var q = localUrl(new URLSearchParams(location.search).get('recette'));
+    if (q) sessionStorage.setItem('agora-recette', q);
+    recette = q || localUrl(sessionStorage.getItem('agora-recette'));
+  } catch (e) { recette = localUrl(new URLSearchParams(location.search).get('recette')); }
+  if (!recette) return;
+  Env.recette = recette;
+  var TK = 'agora-test:recette-jeton', cachedUser = null;
+  function token() { try { return localStorage.getItem(TK); } catch (e) { return null; } }
+  function call(method, path, body) {
+    var h = { 'content-type': 'application/json' }, t = token();
+    if (t) h.authorization = 'Bearer ' + t;
+    return fetch(recette + path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, ok: r.ok, body: j }; }); });
+  }
+  var B = Env.backend;
+  B.recette = true;
+  B._token = token;
+  B.auth.getUser = function () {
+    if (!token()) return ok({ user: null });
+    return call('GET', '/auth/user').then(function (r) {
+      if (r.status === 401) { try { localStorage.removeItem(TK); } catch (e) {} cachedUser = null; return { data: { user: null }, error: null }; }
+      if (!r.ok) throw new Error('recette injoignable');
+      cachedUser = r.body.user; return { data: { user: cachedUser }, error: null };
+    });
+  };
+  B.auth.signInWithOtp = function (o) {
+    var email = String(o && o.email || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ko('E-mail invalide.');
+    return call('POST', '/auth/code', { email: email }).then(function (r) { return r.status === 202 ? { data: {}, error: null } : { data: null, error: { message: 'Serveur de recette : envoi impossible.' } }; },
+      function () { return { data: null, error: { message: 'Serveur de recette injoignable.' } }; });
+  };
+  B.auth.verifyOtp = function (o) {
+    return call('POST', '/auth/verify', { email: String(o && o.email || '').trim().toLowerCase(), code: String(o && o.token || '').trim() }).then(function (r) {
+      if (!r.ok) return { data: null, error: { message: r.body.error || 'Code incorrect ou expiré.' } };
+      try { localStorage.setItem(TK, r.body.token); } catch (e) {}
+      cachedUser = r.body.user; emit();
+      return { data: { user: cachedUser, session: { user: cachedUser } }, error: null };
+    }, function () { return { data: null, error: { message: 'Serveur de recette injoignable.' } }; });
+  };
+  B.auth.signInWithOAuth = function () { return ko('Aucune connexion externe en recette.'); };
+  B.auth.signOut = function () {
+    var done = function () { try { localStorage.removeItem(TK); } catch (e) {} cachedUser = null; emit(); return { data: null, error: null }; };
+    return token() ? call('POST', '/auth/signout').then(done, done) : Promise.resolve(done());
+  };
+  Query.prototype.run = function () {
+    if (this.t !== 'agora_cities') return ok(this.single ? null : []);
+    var owner = (this.f.find(function (x) { return x[0] === 'owner'; }) || [])[1], single = this.single;
+    if (!owner || !token()) return ok(single ? null : []);
+    return call('GET', '/cities/' + encodeURIComponent(owner)).then(function (r) {
+      var row = r.ok ? r.body : null;
+      return { data: single ? row : (row ? [row] : []), error: r.ok || r.status === 404 ? null : { message: r.body.error || 'Serveur de recette' } };
+    });
+  };
+  Query.prototype.upsert = function (row) {
+    if (this.t !== 'agora_cities') return ko('recette : table non simulée');
+    return call('PUT', '/cities/me', row).then(function (r) { return r.ok ? { data: null, error: null } : { data: null, error: { message: r.body.error || 'Sauvegarde refusée' } }; },
+      function () { return { data: null, error: { message: 'Serveur de recette injoignable.' } }; });
+  };
+  B.rpc = (function (local) { return function (name) {
+    if (name === 'agora_is_admin') return ok(false);
+    if (name === 'agora_my_profile') return ok(cachedUser ? [{ code: 'RECETTE-' + cachedUser.id.slice(-4).toUpperCase() }] : []);
+    return local.apply(null, arguments);
+  }; })(B.rpc);
 })();

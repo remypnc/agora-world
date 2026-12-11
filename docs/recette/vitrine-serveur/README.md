@@ -1,3 +1,7 @@
+> **Remplacé (12 déc.)** par `docs/recette/parcours-recette/` : le serveur `server/vitrine-store` et son raccourci
+> « adresse seule » (`/sessions`) ont été supprimés au profit de `server/recette` (connexion réelle par code).
+> Ce qui suit décrit l'état au commit 71fcb68.
+
 # Vitrine du modèle : conservation sur un second navigateur, contrôle propriétaire
 
 **Ce lot est entièrement local.** Aucune instance de recette authentifiée et isolée n'existe :

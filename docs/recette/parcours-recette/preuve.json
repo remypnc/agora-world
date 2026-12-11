@@ -1,0 +1,8 @@
+{
+  "serveur": "recette LOCAL 127.0.0.1:8790, dossier temporaire hors dépôt",
+  "comptes": [
+    "proprietaire (A)",
+    "second (B)"
+  ],
+  "connexion": "code à 6 chiffres vérifié côté serveur, 10 min, 5 essais, usage unique ; jeton 32 octets, 12 h"
+}

@@ -1,37 +1,21 @@
-/* AGORA — client du serveur ÉPHÉMÈRE LOCAL de vitrines (recette seulement).
-   Actif uniquement en environnement de test et si la page a été ouverte avec ?vitrineStore=http://127.0.0.1:PORT.
-   Sans ce paramètre, rien ne change : la vitrine reste dans le navigateur (mode local).
-   Le contrôle propriétaire est fait par le serveur ; ce fichier ne protège rien à lui seul. */
+/* AGORA — vitrines du modèle sur le serveur de RECETTE local (server/recette).
+   Actif seulement en mode recette (?recette=http://127.0.0.1:PORT, voir env.js) : la vitrine est envoyée avec le jeton
+   de la session réellement ouverte par code. Sans mode recette, rien ne change : la vitrine reste dans le navigateur.
+   L'ancien raccourci « adresse seule » (/sessions) n'existe plus. Le serveur décide seul qui lit quoi. */
 (function (root) {
   'use strict';
-  var KEY = 'agora-vitrine-store';
-  function valid(u) { return /^http:\/\/(127\.0\.0\.1|localhost):\d{2,5}$/.test(String(u || '')); }
-  function configured() {
-    var env = root.AgoraEnv; if (!env || !env.test) return null;
-    var q = new URLSearchParams(location.search).get('vitrineStore');
-    try { if (valid(q)) sessionStorage.setItem(KEY, q); return valid(sessionStorage.getItem(KEY)) ? sessionStorage.getItem(KEY) : (valid(q) ? q : null); }
-    catch (e) { return valid(q) ? q : null; }
-  }
-  function token(base, email) {
-    var k = KEY + ':jeton:' + email;
-    try { var t = sessionStorage.getItem(k); if (t) return Promise.resolve(t); } catch (e) {}
-    return fetch(base + '/sessions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email }) })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Session refusée'); try { sessionStorage.setItem(k, j.token); } catch (e) {} return j.token; }); });
-  }
-  function call(base, email, method, path, body, retried) {
-    return token(base, email).then(function (t) {
-      return fetch(base + path, { method: method, headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-    }).then(function (r) {
-      // serveur redémarré : les sessions sont perdues (pas les vitrines) ; une seule nouvelle session, puis on réessaie
-      if (r.status === 401 && !retried) { try { sessionStorage.removeItem(KEY + ':jeton:' + email); } catch (e) {} return call(base, email, method, path, body, true); }
-      return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.error || ('Erreur ' + r.status)); e.status = r.status; throw e; } return j; });
-    });
+  function env() { return root.AgoraEnv || {}; }
+  function configured() { var e = env(); return e.test && e.recette && e.backend && e.backend.recette ? e.recette : null; }
+  function call(method, path, body) {
+    var base = configured(), t = base && env().backend._token();
+    if (!base) return Promise.reject(new Error('Mode recette non configuré'));
+    if (!t) { var e0 = new Error('Session requise'); e0.status = 401; return Promise.reject(e0); }
+    return fetch(base + path, { method: method, headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.error || ('Erreur ' + r.status)); e.status = r.status; throw e; } return j; }); });
   }
   root.AgoraVitrineStore = {
     configured: configured,
-    put: function (base, email, parcelKey, site) { return call(base, email, 'PUT', '/vitrines/by-parcel/' + encodeURIComponent(parcelKey), { title: site.title, html: site.html, htmlHash: site.htmlHash }); },
-    get: function (base, email, id) { return call(base, email, 'GET', '/vitrines/' + encodeURIComponent(id)); },
-    list: function (base, email) { return call(base, email, 'GET', '/vitrines'); },
-    valid: valid
+    put: function (parcelKey, site) { return call('PUT', '/vitrines/by-parcel/' + encodeURIComponent(parcelKey), { title: site.title, html: site.html, htmlHash: site.htmlHash }); },
+    get: function (id) { return call('GET', '/vitrines/' + encodeURIComponent(id)); }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
