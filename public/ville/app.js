@@ -546,16 +546,27 @@
   }
   /* Construire le site appelle l'IA connectée de l'utilisateur, que son fournisseur peut facturer :
      on demande une confirmation explicite, dans la page, avant tout appel. */
+  /* Le fournisseur est choisi UNE fois, au moment de la demande : celui qu'on affiche est celui qu'on envoie,
+     avec ou sans Wonq sur la parcelle (le sélecteur « aProv » n'existe que s'il y a un Wonq). */
+  function siteProvider() {
+    var known = S.providers.map(function (x) { return x.provider; });
+    var picked = $('aProv') ? $('aProv').value : '';
+    return known.indexOf(picked) >= 0 ? picked : (known[0] || '');
+  }
   function askBuildSite() {
     var sel = parcelAt(S.selected); if (!sel || !S.user) return;
-    var p = $('aProv') ? $('aProv').value : (S.providers[0] && S.providers[0].provider) || '';
-    var name = (PROVIDERS.find(function (x) { return x[0] === p; }) || [0, p || 'votre IA'])[1];
+    var p = siteProvider();
+    if (!p) { S.siteAsk = null; $('bOut').innerHTML = '<p class="note" role="alert">Aucune IA connectée : rien n’a été envoyé.</p>'; return; }
+    S.siteAsk = { parcelId: sel.id, provider: p };
+    var name = (PROVIDERS.find(function (x) { return x[0] === p; }) || [0, p])[1];
     $('bOut').innerHTML = '<div class="confirm-ai" role="group" aria-label="Confirmer l’appel à votre IA"><p class="note">Construire le site de « ' + esc(sel.name) + ' » appelle <b>' + esc(name) + '</b> avec votre clé. Votre fournisseur peut facturer cet appel.</p>' +
       '<div class="confirm-actions"><button class="btn-primary" type="button" data-act="buildSiteGo">Confirmer et construire</button><button class="btn-ghost" type="button" data-act="buildSiteCancel">Annuler</button></div></div>';
     var go = document.querySelector('[data-act="buildSiteGo"]'); if (go) go.focus();
   }
   function buildSite(btn) {
-    var sel = parcelAt(S.selected); if (!sel || !S.user) return;
+    var sel = parcelAt(S.selected), ask = S.siteAsk; S.siteAsk = null;
+    // sans demande confirmée pour CETTE parcelle, rien ne part
+    if (!sel || !S.user || !ask || ask.parcelId !== sel.id || !ask.provider) { if ($('bOut')) $('bOut').innerHTML = '<p class="note">Rien n’a été envoyé.</p>'; return; }
     btn = btn || document.querySelector('[data-act="buildSite"]');
     if (btn) { btn.classList.add('busy'); btn.disabled = true; }
     $('bOut').innerHTML = '<p class="note">Le Wonq Développeur construit le site… (30 s à 2 min)</p>';
@@ -563,7 +574,7 @@
     var data = Object.assign({}, S.city, { residents: S.city.residents.filter(function (r) { return !r.loan; }) });
     clearTimeout(saveT);
     supa.from('agora_cities').upsert({ owner: S.user.id, data: data, title: S.city.name, public: vis === 'public', visibility: vis }).then(function () {
-      return supa.functions.invoke('agora-build', { body: { parcelId: sel.id, provider: $('aProv') ? $('aProv').value : '', request: $('aReq') ? $('aReq').value.trim() : '' } });
+      return supa.functions.invoke('agora-build', { body: { parcelId: sel.id, provider: ask.provider, request: $('aReq') ? $('aReq').value.trim() : '' } });
     }).then(function (r) {
       if (btn) { btn.classList.remove('busy'); btn.disabled = false; }
       var id = r.data && r.data.siteId, err = (r.data && r.data.error) || (r.error && r.error.message);
@@ -1043,7 +1054,7 @@
     else if (act === 'ask') ask(b);
     else if (act === 'buildSite') askBuildSite();
     else if (act === 'buildSiteGo') buildSite();
-    else if (act === 'buildSiteCancel') { $('bOut').innerHTML = '<p class="note">Rien n’a été envoyé.</p>'; }
+    else if (act === 'buildSiteCancel') { S.siteAsk = null; $('bOut').innerHTML = '<p class="note">Rien n’a été envoyé.</p>'; }
     else if (act === 'ask-again') ask(document.querySelector('[data-act="ask"]'));
     else if (act === 'ask-clear') { $('aOut').innerHTML = ''; }
     else if (act === 'cancelMove') { S.mode = 'idle'; S.movingId = null; render(); }

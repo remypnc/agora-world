@@ -36,7 +36,9 @@ def main():
             check(f'[{tag}] « Construire le site » demande une confirmation', 'peut facturer' in page.inner_text('#bOut'))
             out = os.path.join(os.path.dirname(__file__), '..', '..', 'docs', 'recette', 'collision-construire'); os.makedirs(out, exist_ok=True)
             page.evaluate("() => document.getElementById('bOut').scrollIntoView({ block: 'center' })"); page.wait_for_timeout(150)
-            page.screenshot(path=os.path.join(out, f'{tag}-confirmation.png'))
+            import io
+            from PIL import Image
+            Image.open(io.BytesIO(page.screenshot())).convert('RGB').save(os.path.join(out, f'{tag}-confirmation.webp'), 'WEBP', quality=80)
             check(f'[{tag}] avant confirmation : aucun appel, aucune parcelle en plus', invokes(page) == [] and parcels(page) == n1)
             page.click('[data-act="buildSiteCancel"]'); page.wait_for_timeout(150)
             check(f'[{tag}] annuler : rien n’est envoyé', invokes(page) == [] and 'Rien n’a été envoyé' in page.inner_text('#bOut'))

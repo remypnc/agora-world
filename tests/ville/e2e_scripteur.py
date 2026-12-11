@@ -91,6 +91,7 @@ def run(b, w, h, mobile, tag):
     page.fill('#jNote', 'Sortie de test, pas un vrai script'); page.click('[data-act="jobRefuse"]')
     page.wait_for_selector('.job[data-status="refuse"]')
     page.reload(); page.wait_for_timeout(300); select_shop(page)
+    page.wait_for_selector('.job[data-status="refuse"]', timeout=5000)  # la fiche du Scripteur se charge après le panneau
     check(f'[{tag}] refus conservé après rechargement', 'Refusé le' in page.inner_text('.job') and 'Sortie de test' in page.inner_text('.job'))
     check(f'[{tag}] après décision : plus de bouton Accepter/Refuser', page.locator('[data-act="jobAccept"]').count() == 0)
 
