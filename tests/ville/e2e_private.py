@@ -14,6 +14,8 @@ ROOT = os.path.join(os.path.dirname(__file__), '..', '..', 'public')
 PORT = int(os.environ.get('PORT', '8765'))
 BASE = f'http://127.0.0.1:{PORT}/ville/'
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
+if not os.path.isfile(CHROME):  # message clair plutôt qu'une erreur Playwright ; aucun téléchargement, bac à sable inchangé
+    sys.exit(f"Chrome introuvable : {CHROME}. Indiquez l'exécutable avec CHROME=/chemin/vers/chrome (aucun navigateur n'est installé par ce test).")
 FORBIDDEN = re.compile(r'supabase\.co|stripe\.com')
 
 def serve():

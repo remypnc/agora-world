@@ -1,0 +1,105 @@
+{
+  "_fixture": "Catalogue SYNTHÉTIQUE pour les tests (tests/preview, tests/ville). Aucune donnée Roblox réelle : identifiants, titres et liens sont inventés, au format accepté par robloxLinkOk, et ne sont jamais ouverts. Robux non relevés (null).",
+  "source": {
+    "kind": "fixture",
+    "lastReading": "2026-01-01"
+  },
+  "games": [
+    {
+      "id": "fictif-1",
+      "title": "Jeu fictif 1",
+      "status": "publie",
+      "url": "https://www.roblox.com/games/900000001/jeu-fictif-1",
+      "thumb": null,
+      "robux": null
+    },
+    {
+      "id": "fictif-2",
+      "title": "Jeu fictif 2",
+      "status": "publie",
+      "url": "https://www.roblox.com/games/900000002/jeu-fictif-2",
+      "thumb": null,
+      "robux": null
+    },
+    {
+      "id": "fictif-3",
+      "title": "Jeu fictif 3",
+      "status": "publie",
+      "url": "https://www.roblox.com/games/900000003/jeu-fictif-3",
+      "thumb": null,
+      "robux": null
+    },
+    {
+      "id": "fictif-4",
+      "title": "Jeu fictif 4",
+      "status": "publie",
+      "url": "https://www.roblox.com/games/900000004/jeu-fictif-4",
+      "thumb": null,
+      "robux": null
+    },
+    {
+      "id": "fictif-5",
+      "title": "Jeu fictif 5",
+      "status": "publie",
+      "url": "https://www.roblox.com/games/900000005/jeu-fictif-5",
+      "thumb": null,
+      "robux": null
+    },
+    {
+      "id": "fictif-6",
+      "title": "Jeu fictif 6",
+      "status": "publie",
+      "url": "https://www.roblox.com/games/900000006/jeu-fictif-6",
+      "thumb": null,
+      "robux": null
+    },
+    {
+      "id": "fictif-7",
+      "title": "Jeu fictif 7",
+      "status": "publie",
+      "url": "https://www.roblox.com/games/900000007/jeu-fictif-7",
+      "thumb": null,
+      "robux": null
+    },
+    {
+      "id": "fictif-8",
+      "title": "Jeu fictif 8",
+      "status": "publie",
+      "url": "https://www.roblox.com/games/900000008/jeu-fictif-8",
+      "thumb": null,
+      "robux": null
+    },
+    {
+      "id": "fictif-9",
+      "title": "Jeu fictif 9",
+      "status": "publie",
+      "url": "https://www.roblox.com/games/900000009/jeu-fictif-9",
+      "thumb": null,
+      "robux": null
+    },
+    {
+      "id": "fictif-b1",
+      "title": "Brouillon fictif 1",
+      "status": "brouillon",
+      "url": null,
+      "thumb": null,
+      "robux": null
+    },
+    {
+      "id": "fictif-b2",
+      "title": "Brouillon fictif 2",
+      "status": "brouillon",
+      "url": null,
+      "thumb": null,
+      "robux": null
+    },
+    {
+      "id": "fictif-b3",
+      "title": "Brouillon fictif 3",
+      "status": "brouillon",
+      "url": null,
+      "thumb": null,
+      "robux": null
+    }
+  ]
+}

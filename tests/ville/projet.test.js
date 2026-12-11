@@ -7,7 +7,7 @@ import vm from 'node:vm';
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(readFileSync(new URL('../../public/ville/projet.js', import.meta.url), 'utf8'), ctx);
 const PJ = ctx.AgoraProjet;
-const catalog = JSON.parse(readFileSync(new URL('../../public/ville/data/studio-roblox.json', import.meta.url)));
+const catalog = JSON.parse(readFileSync(new URL('../fixtures/studio-roblox.json', import.meta.url)));
 
 test('catalogue : 9 jeux publiés, tous avec un lien Roblox valide ; les autres sans lien', () => {
   const live = catalog.games.filter((g) => g.status === 'publie');

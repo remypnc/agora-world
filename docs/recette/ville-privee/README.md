@@ -33,6 +33,8 @@ npm run captures -- apres
 ```
 Prérequis du test navigateur : Python 3, Playwright, un Chrome (variable `CHROME`).
 
+Les tests Node (`npm test`) lisent un catalogue synthétique, `tests/fixtures/studio-roblox.json`, partagé par `tests/preview/preview.test.js` et `tests/ville/projet.test.js`, et ne dépendent plus de `public/ville/data/studio-roblox.json`, qui est ignoré par Git.
+
 ## Boucle de critique visuelle
 
 Un seul brief. Captures au même cadrage avant/après à 1440, 390 et 320 px, sur l'image réelle et l'interaction

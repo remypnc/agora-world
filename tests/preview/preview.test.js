@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { preparePreview, simulatedAdapters, Ledger, buildBundle, connectionStatus, liveAdapters } from '../../src/preview/index.js';
 
-const catalog = JSON.parse(readFileSync(new URL('../../public/ville/data/studio-roblox.json', import.meta.url)));
+const catalog = JSON.parse(readFileSync(new URL('../fixtures/studio-roblox.json', import.meta.url)));
 const parcel = () => ({ id: 7, name: 'Studio Roblox', brief: 'Brief de travail interne, à ne pas publier', spec: { v: 1, goal: 'Faire jouer', audience: 'Joueurs', cta: 'Jouer sur Roblox', catalog: 'studio-roblox' } });
 const ledgerPath = () => join(mkdtempSync(join(tmpdir(), 'agora-ledger-')), 'ledger.json');
 
