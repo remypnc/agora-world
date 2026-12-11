@@ -3,11 +3,11 @@
   "liens": [
     {
       "taille": "1440",
-      "lien": "<origine>/ville/site.html?env=test&local=loc-a07af2e6"
+      "lien": "<origine>/ville/site.html?env=test&local=loc-a07af2e6&parcelle=2"
     },
     {
       "taille": "390",
-      "lien": "<origine>/ville/site.html?env=test&local=loc-667130cd"
+      "lien": "<origine>/ville/site.html?env=test&local=loc-667130cd&parcelle=2"
     }
   ]
 }

@@ -12,6 +12,29 @@ iframe{position:fixed;inset:0 0 34px 0;width:100%;height:calc(100% - 34px);borde
 .bar{position:fixed;left:0;right:0;bottom:0;height:34px;display:flex;align-items:center;justify-content:center;gap:8px;background:#111;color:#eee;font-size:12.5px}
 .bar a{color:#fff}
 .msg{max-width:520px;margin:0 auto;padding:96px 24px;text-align:center;line-height:1.6}
+/* États d'une vitrine privée (environnement de test) : mêmes repères que la ville */
+body.prive{--paper:#fff;--soft:#f3f3f0;--mute:#5e5e5e;--line:#e2e2de;background:radial-gradient(circle at 1px 1px,rgba(0,0,0,.07) 1px,transparent 1.5px) 0 0/28px 28px,radial-gradient(ellipse at 50% 40%,#f6f6f3 0%,#e4e4e0 60%,#d3d3cf 100%);font-family:'Onest',system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:#111}
+body.prive .msg{display:flex;min-height:calc(100% - 34px);box-sizing:border-box;align-items:center;justify-content:center;max-width:none;padding:24px 18px 58px;text-align:left}
+.etat{width:100%;max-width:440px;box-sizing:border-box;padding:28px 26px 26px;border-radius:22px;background:var(--paper);border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.08)}
+.etat-k{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.etat-k i{width:8px;height:8px;border-radius:50%;background:#b9b9b4;flex:none}
+.etat[data-etat="reseau"] .etat-k i{background:#111}
+.etat h1:focus{outline:none}
+.etat h1{margin:0 0 10px;font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 112;font-weight:600;font-size:26px;line-height:1.15;letter-spacing:-.01em}
+.etat p{margin:0 0 8px;color:#3a3a3a;font-size:15px;line-height:1.55}
+.etat .etat-n{margin-top:12px;color:var(--mute);font-size:13px}
+.etat-a{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:22px}
+.etat-a a,.etat-a button{height:50px;border-radius:25px;display:inline-flex;align-items:center;justify-content:center;padding:0 18px;font:600 15px 'Onest',system-ui,sans-serif;text-decoration:none;cursor:pointer;box-sizing:border-box;white-space:nowrap}
+.etat-a .p{border:1px solid #111;background:#111;color:#fff;font-family:'Anybody',sans-serif;font-variation-settings:'wdth' 112;font-size:16px;box-shadow:inset 0 2px 0 rgba(255,255,255,.16),inset 0 -5px 8px rgba(0,0,0,.45)}
+.etat-a .p:hover{background:#2a2a2a}
+.etat-a .g{border:1px solid #cfcfcb;background:#fff;color:#111}
+.etat-a .g:hover{border-color:#111;background:var(--soft)}
+.etat-a a:focus-visible,.etat-a button:focus-visible{outline:2px solid #111;outline-offset:3px}
+.charge{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:15px}
+.charge i{width:16px;height:16px;border-radius:50%;border:2px solid rgba(0,0,0,.18);border-top-color:#111;animation:tour .8s linear infinite}
+@keyframes tour{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.charge i{animation:none}}
+@media (max-width:420px){.etat{padding:24px 20px 22px}.etat h1{font-size:23px}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111;--ink:#eee}}
 </style>
 </head>
@@ -26,9 +49,64 @@ iframe{position:fixed;inset:0 0 34px 0;width:100%;height:calc(100% - 34px);borde
   var qs = new URLSearchParams(location.search), id = qs.get('s') || '', local = qs.get('local') || '', remote = qs.get('remote') || '';
   var msg = document.getElementById('msg'), ENV = window.AgoraEnv || { test: false };
   function fail(t) { msg.textContent = t || 'Ce projet n’existe pas ou n’est plus publié.'; }
-  if (remote || local) document.getElementById('bar').innerHTML = 'Aperçu privé <a href="/ville/app.html">AGORA</a> · environnement de test';
+  /* ---------- Vitrine privée (environnement de test) : trois issues distinctes quand elle ne s'ouvre pas ----------
+     connexion : aucune session ; introuvable : rien pour CE compte (même réponse qu'elle existe ailleurs ou non) ;
+     reseau : la session ou le serveur de recette n'a pas répondu. Le texte ne dépend que du lien, jamais des données
+     d'un autre compte. */
+  var parcelle = qs.get('parcelle') || '';
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function retour() {
+    var u = '/ville/app.html?env=test';
+    if (/^[\w-]{1,40}$/.test(parcelle)) u += '&parcelle=' + encodeURIComponent(parcelle);
+    return u;
+  }
+  var ETATS = {
+    connexion: { k: 'Session', t: 'Connectez-vous pour ouvrir cette vitrine',
+      p: [local ? 'Cette vitrine privée n’est visible que par le compte qui l’a construite, dans le navigateur où elle a été construite.' : 'Cette vitrine privée n’est visible que par le compte qui l’a construite.',
+          'Connectez-vous dans la ville avec ce compte, puis rouvrez le lien.'],
+      a: [['p', 'Se connecter', 'lien']] },
+    introuvable: { k: 'Lien', t: 'Vitrine introuvable',
+      p: ['Aucune vitrine ne correspond à ce lien pour le compte connecté.',
+          local ? 'Une vitrine du mode local reste dans le navigateur où elle a été construite.' : 'Vérifiez que vous êtes connecté avec le compte qui l’a construite.'],
+      a: [['p', parcelle ? 'Retour à la parcelle' : 'Retour à la ville', 'lien']] },
+    reseau: { k: 'Connexion', t: 'Connexion impossible',
+      p: [remote ? 'Le serveur de recette local n’a pas répondu. Rien n’a été modifié.' : 'La session n’a pas pu être lue. Rien n’a été modifié.',
+          'Vérifiez la connexion, puis réessayez.'],
+      a: [['p', 'Réessayer', 'reessayer'], ['g', parcelle ? 'Retour à la parcelle' : 'Retour à la ville', 'lien']] },
+    indisponible: { k: 'Hors test', t: 'Aperçu indisponible',
+      p: ['Ce lien ne s’ouvre que dans l’environnement de test de la ville.'],
+      a: [['p', 'Retour à la ville', 'lien']] }
+  };
+  function etat(nom) {
+    var e = ETATS[nom];
+    document.title = e.t + ' · AGORA';
+    msg.setAttribute('role', nom === 'reseau' ? 'alert' : 'status');
+    msg.innerHTML = '<section class="etat" data-etat="' + nom + '" aria-labelledby="etatT">' +
+      '<p class="etat-k"><i aria-hidden="true"></i>Vitrine privée · ' + esc(e.k) + '</p>' +
+      '<h1 id="etatT" tabindex="-1">' + esc(e.t) + '</h1>' + e.p.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
+      '<div class="etat-a">' + e.a.map(function (b) {
+        return b[2] === 'reessayer' ? '<button class="' + b[0] + '" type="button" data-action="reessayer">' + esc(b[1]) + '</button>'
+          : '<a class="' + b[0] + '" href="' + esc(retour()) + '" data-action="retour">' + esc(b[1]) + '</a>';
+      }).join('') + '</div>' +
+      '<p class="etat-n">Environnement de test · modèle sans IA · rien n’est publié.</p></section>';
+    var r = msg.querySelector('[data-action="reessayer"]'); if (r) r.addEventListener('click', function () { location.reload(); });
+    var h = document.getElementById('etatT'); if (h) h.focus({ preventScroll: true });
+  }
+  function delai(pr, ms) { return Promise.race([pr, new Promise(function (_, ko) { setTimeout(function () { ko(new Error('délai dépassé')); }, ms); })]); }
+  function session() {
+    return delai(Promise.resolve().then(function () { return ENV.backend.auth.getUser(); }), 8000).then(function (r) { return r && r.data && r.data.user || null; });
+  }
+  if (remote || local) {
+    document.body.classList.add('prive');
+    document.getElementById('bar').innerHTML = 'Aperçu privé <a href="/ville/app.html?env=test">AGORA</a> · environnement de test';
+    var fl = document.createElement('link'); fl.rel = 'stylesheet';
+    fl.href = 'https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Onest:wght@400;500;600;700&display=swap';
+    document.head.appendChild(fl);
+    msg.innerHTML = '<p class="charge" role="status"><i aria-hidden="true"></i>Ouverture de la vitrine…</p>';
+  }
   function show(title, html, hash, barHtml) {
     document.title = title + ' · vitrine privée';
+    document.body.classList.remove('prive');
     document.getElementById('bar').innerHTML = barHtml;
     var f = document.createElement('iframe');
     f.setAttribute('sandbox', ''); // page du modèle : aucun script, origine opaque
@@ -41,33 +119,23 @@ iframe{position:fixed;inset:0 0 34px 0;width:100%;height:calc(100% - 34px);borde
   /* Recette : vitrine lue sur le serveur éphémère LOCAL, qui ne la rend qu'à son propriétaire. */
   if (remote) {
     var VS = window.AgoraVitrineStore, base = VS && VS.configured();
-    if (!ENV.test || !ENV.backend || !base) return fail('Serveur de recette local non configuré.');
-    return ENV.backend.auth.getUser().then(function (r) {
-      var u = r.data && r.data.user;
-      if (!u) return fail('Connectez-vous dans la ville (compte de test) pour voir cette vitrine.');
-      return VS.get(base, u.email, remote).then(function (v) {
-        show(v.title, v.html, v.htmlHash, 'Vitrine privée du modèle <a href="/ville/app.html">AGORA</a>, sans IA · serveur de recette LOCAL (éphémère)');
-      }, function (e) { fail(e.status === 404 ? 'Vitrine introuvable pour ce compte.' : 'Serveur de recette injoignable.'); });
-    });
+    if (!ENV.test || !ENV.backend || !base) return etat('indisponible');
+    return session().then(function (u) {
+      if (!u) return etat('connexion');
+      return delai(VS.get(base, u.email, remote), 8000).then(function (v) {
+        show(v.title, v.html, v.htmlHash, 'Vitrine privée du modèle <a href="/ville/app.html?env=test">AGORA</a>, sans IA · serveur de recette LOCAL (éphémère)');
+      }, function (e) { etat(e && e.status === 404 ? 'introuvable' : 'reseau'); });
+    }).catch(function () { etat('reseau'); });
   }
   /* Vitrine du modèle sans IA : lue dans le stockage local du compte connecté, jamais sur un serveur. */
   if (local) {
-    if (!ENV.test || !ENV.backend || !window.AgoraVitrineModele) return fail('Vitrine locale disponible seulement dans l’environnement de test.');
-    return ENV.backend.auth.getUser().then(function (r) {
-      var u = r.data && r.data.user;
-      if (!u) return fail('Connectez-vous dans la ville (même navigateur) pour voir cette vitrine privée.');
+    if (!ENV.test || !ENV.backend || !window.AgoraVitrineModele) return etat('indisponible');
+    return session().then(function (u) {
+      if (!u) return etat('connexion');
       var v = window.AgoraVitrineModele.load(localStorage, ENV.storePrefix, u.id, local);
-      if (!v) return fail('Vitrine introuvable pour ce compte, dans ce navigateur.');
-      document.title = v.title + ' · vitrine privée';
-      document.getElementById('bar').innerHTML = 'Vitrine privée assemblée par le modèle <a href="/ville/app.html">AGORA</a>, sans IA · stockée dans ce navigateur';
-      var f = document.createElement('iframe');
-      f.setAttribute('sandbox', ''); // page du modèle : aucun script, origine opaque
-      f.setAttribute('title', v.title);
-      f.dataset.htmlHash = v.htmlHash;
-      f.srcdoc = v.html;
-      msg.remove();
-      document.body.insertBefore(f, document.body.firstChild);
-    });
+      if (!v) return etat('introuvable');
+      show(v.title, v.html, v.htmlHash, 'Vitrine privée assemblée par le modèle <a href="/ville/app.html?env=test">AGORA</a>, sans IA · stockée dans ce navigateur');
+    }).catch(function () { etat('reseau'); });
   }
   if (ENV.test) return fail('Environnement de test : les sites publiés ne sont pas lus ici (aucune donnée de production).');
   if (!/^[0-9a-f-]{36}$/i.test(id)) return fail();

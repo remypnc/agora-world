@@ -84,7 +84,7 @@ def main():
             bp.goto(BASE + 'app.html?env=test'); bp.evaluate('window.AgoraEnv.backend.auth.signOut()'); bp.reload()
             login(bp, 'autre@agora.test'); bp.wait_for_timeout(300)
             bp.goto(remote); bp.wait_for_selector('#msg:has-text("introuvable")')
-            check('autre compte : refusé par le serveur (404)', 'introuvable pour ce compte' in bp.inner_text('#msg'))
+            check('autre compte : refusé par le serveur (404)', bp.get_attribute('.etat', 'data-etat') == 'introuvable')
             webp(bp.screenshot(), '3-autre-compte-refuse')
             forbidden += bp.forbidden; b2.close()
             check('aucune requête Supabase, Stripe ni IA', not forbidden, str(forbidden))

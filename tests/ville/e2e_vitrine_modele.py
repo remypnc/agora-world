@@ -50,7 +50,7 @@ def run(b, w, h, mob, links):
     sites = page.evaluate("() => { const db = JSON.parse(localStorage.getItem('agora-test:db')); return JSON.parse(localStorage.getItem('agora-test:agora-sites:' + db.session) || '{}'); }")
     check(f'[{tag}] vitrine écrite dans le stockage du compte (1 vitrine)', len(sites) == 1 and list(sites.values())[0]['mode'] == 'modele')
     check(f'[{tag}] aucun appel d’IA', page.evaluate('(window.AgoraTestInvokes || []).length') == 0)
-    check(f'[{tag}] lien de vitrine privée', bool(re.search(r'/ville/site\.html\?env=test&local=loc-[0-9a-f]{8}$', href or '')), href)
+    check(f'[{tag}] lien de vitrine privée', bool(re.search(r'/ville/site\.html\?env=test&local=loc-[0-9a-f]{8}&parcelle=[\w-]+$', href or '')), href)
     page.evaluate("() => document.getElementById('bOut').scrollIntoView({ block: 'center' })"); page.wait_for_timeout(150)
     webp(page.screenshot(), f'{tag}-1-construite')
     first_hash = list(sites.values())[0]['htmlHash']
@@ -88,8 +88,8 @@ def run(b, w, h, mob, links):
 
     # 7. Un autre compte du même navigateur ne voit pas la vitrine ; un lien de production n'est pas lu en test
     page.evaluate('window.AgoraEnv.backend.auth.signOut()'); page.reload(); login(page, f'autre-vitrine-{tag}@agora.test'); page.wait_for_timeout(300)
-    page.goto(href); page.wait_for_selector('#msg')
-    check(f'[{tag}] autre compte : vitrine introuvable', 'introuvable pour ce compte' in page.inner_text('#msg'))
+    page.goto(href); page.wait_for_selector('.etat')
+    check(f'[{tag}] autre compte : vitrine introuvable', page.get_attribute('.etat', 'data-etat') == 'introuvable' and 'Vitrine introuvable' in page.inner_text('#msg'))
     page.goto(BASE + 'site.html?s=00000000-0000-0000-0000-000000000000'); page.wait_for_selector('#msg')
     check(f'[{tag}] en test, un site de production n’est jamais lu', 'aucune donnée de production' in page.inner_text('#msg'))
     check(f'[{tag}] aucune requête Supabase, Stripe ni IA', not page.forbidden, str(page.forbidden))

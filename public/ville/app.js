@@ -579,7 +579,7 @@
   function buildModelSite(sel) {
     var M = window.AgoraVitrineModele, site = M.build(sel, S.city);
     var rec = M.save(localStorage, ENV.storePrefix, S.user.id, sel.id, site);
-    sel.vitrine = { id: rec.id, url: location.origin + '/ville/site.html?env=test&local=' + rec.id, mode: 'modele', builtAt: rec.builtAt, htmlHash: rec.htmlHash };
+    sel.vitrine = { id: rec.id, url: location.origin + '/ville/site.html?env=test&local=' + rec.id + '&parcelle=' + encodeURIComponent(sel.id), mode: 'modele', builtAt: rec.builtAt, htmlHash: rec.htmlHash };
     save(); renderPanel();
     var out = $('bOut'); if (out) out.innerHTML = '<p class="note" role="status">Vitrine construite par le modèle, sans IA. <a href="' + esc(sel.vitrine.url) + '" target="_blank" rel="noopener" data-vitrine-new>Ouvrir la vitrine</a></p>';
     // Recette seulement : copie sur le serveur éphémère local, si la page a été ouverte avec ?vitrineStore=…
@@ -587,7 +587,7 @@
     if (!base || !S.user.email) return;
     VS.put(base, S.user.email, String(sel.id), site).then(function (r) {
       sel.vitrine.remoteId = r.id;
-      sel.vitrine.remoteUrl = location.origin + '/ville/site.html?env=test&vitrineStore=' + encodeURIComponent(base) + '&remote=' + r.id;
+      sel.vitrine.remoteUrl = location.origin + '/ville/site.html?env=test&vitrineStore=' + encodeURIComponent(base) + '&remote=' + r.id + '&parcelle=' + encodeURIComponent(sel.id);
       save(); renderPanel();
       var o = $('bOut'); if (o) o.innerHTML = '<p class="note" role="status">Vitrine construite par le modèle, sans IA, et copiée sur le serveur de recette local. <a href="' + esc(sel.vitrine.remoteUrl) + '" target="_blank" rel="noopener" data-vitrine-remote>Ouvrir depuis le serveur de recette</a></p>';
     }, function (e) {
@@ -1138,6 +1138,15 @@
       });
     })();
   }
+  /* Retour depuis une vitrine privée : ?parcelle=<id> rouvre cette parcelle, seulement dans la ville du compte connecté.
+     Le paramètre est retiré une fois lu ; sans session il attend la connexion (boot() est rappelé après). */
+  function openParcelFromQuery() {
+    var pid = new URLSearchParams(location.search).get('parcelle');
+    if (!pid || !S.user) return;
+    try { var u = new URL(location.href); u.searchParams.delete('parcelle'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) {}
+    var p = S.city.parcels.find(function (x) { return String(x.id) === pid; });
+    if (p) select(key(p.i, p.j)); else say('Cette parcelle n’est pas dans votre ville.');
+  }
   function fitZoom() { if (S.city.parcels.length > 8) { S.zoom = 0.6; } }
   function boot() {
     if (!supa) return;
@@ -1168,7 +1177,7 @@
           save(); render(); spawnPeople();
         }
       }).then(function () {
-        loadProviders(); loadSocial();
+        loadProviders(); loadSocial(); openParcelFromQuery();
         if (location.hash === '#nouveau') $('dockNew').click();
         if (/[?&]paid=/.test(location.search)) { history.replaceState(null, '', location.pathname); resumePending(); }
       });
