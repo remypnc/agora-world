@@ -17,12 +17,34 @@ iframe{position:fixed;inset:0 0 34px 0;width:100%;height:calc(100% - 34px);borde
 </head>
 <body>
 <div class="msg" id="msg">Chargement du projet…</div>
-<div class="bar">Projet construit dans <a href="/ville/">AGORA</a> par une IA connectée par son créateur</div>
+<div class="bar" id="bar">Projet construit dans <a href="/ville/">AGORA</a> par une IA connectée par son créateur</div>
+<script src="env.js"></script>
+<script src="vitrine-modele.js"></script>
 <script>
 (function () {
-  var id = new URLSearchParams(location.search).get('s') || '';
-  var msg = document.getElementById('msg');
-  function fail() { msg.textContent = 'Ce projet n’existe pas ou n’est plus publié.'; }
+  var qs = new URLSearchParams(location.search), id = qs.get('s') || '', local = qs.get('local') || '';
+  var msg = document.getElementById('msg'), ENV = window.AgoraEnv || { test: false };
+  function fail(t) { msg.textContent = t || 'Ce projet n’existe pas ou n’est plus publié.'; }
+  /* Vitrine du modèle sans IA : lue dans le stockage local du compte connecté, jamais sur un serveur. */
+  if (local) {
+    if (!ENV.test || !ENV.backend || !window.AgoraVitrineModele) return fail('Vitrine locale disponible seulement dans l’environnement de test.');
+    return ENV.backend.auth.getUser().then(function (r) {
+      var u = r.data && r.data.user;
+      if (!u) return fail('Connectez-vous dans la ville (même navigateur) pour voir cette vitrine privée.');
+      var v = window.AgoraVitrineModele.load(localStorage, ENV.storePrefix, u.id, local);
+      if (!v) return fail('Vitrine introuvable pour ce compte, dans ce navigateur.');
+      document.title = v.title + ' · vitrine privée';
+      document.getElementById('bar').innerHTML = 'Vitrine privée assemblée par le modèle <a href="/ville/app.html">AGORA</a>, sans IA · stockée dans ce navigateur';
+      var f = document.createElement('iframe');
+      f.setAttribute('sandbox', ''); // page du modèle : aucun script, origine opaque
+      f.setAttribute('title', v.title);
+      f.dataset.htmlHash = v.htmlHash;
+      f.srcdoc = v.html;
+      msg.remove();
+      document.body.insertBefore(f, document.body.firstChild);
+    });
+  }
+  if (ENV.test) return fail('Environnement de test : les sites publiés ne sont pas lus ici (aucune donnée de production).');
   if (!/^[0-9a-f-]{36}$/i.test(id)) return fail();
   fetch('https://kkcbmbfxuwzpptsgqjin.supabase.co/rest/v1/rpc/agora_site', {
     method: 'POST', headers: { apikey: 'sb_publishable_mhRZm1xU_qgXjvEZfKuPJA_Y5svfBsX', 'Content-Type': 'application/json' },
@@ -37,7 +59,7 @@ iframe{position:fixed;inset:0 0 34px 0;width:100%;height:calc(100% - 34px);borde
     f.srcdoc = s.html;
     msg.remove();
     document.body.insertBefore(f, document.body.firstChild);
-  }).catch(fail);
+  }).catch(function () { fail(); });
 })();
 </script>
 </body>

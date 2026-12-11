@@ -33,7 +33,7 @@ def main():
             # 2. construire le site : demande de confirmation d'abord, aucune parcelle en plus
             page.click('#rows .row-btn:has-text("Boutique test")'); page.wait_for_selector('[data-act="buildSite"]')
             page.click('[data-act="buildSite"]'); page.wait_for_selector('[data-act="buildSiteGo"]')
-            check(f'[{tag}] « Construire le site » demande une confirmation', 'peut facturer' in page.inner_text('#bOut'))
+            check(f'[{tag}] « Construire le site » demande une confirmation', 'peut facturer' in page.inner_text('#bOut') and page.is_checked('input[name="siteMode"][value="modele"]'))
             out = os.path.join(os.path.dirname(__file__), '..', '..', 'docs', 'recette', 'collision-construire'); os.makedirs(out, exist_ok=True)
             page.evaluate("() => document.getElementById('bOut').scrollIntoView({ block: 'center' })"); page.wait_for_timeout(150)
             import io
@@ -43,7 +43,7 @@ def main():
             page.click('[data-act="buildSiteCancel"]'); page.wait_for_timeout(150)
             check(f'[{tag}] annuler : rien n’est envoyé', invokes(page) == [] and 'Rien n’a été envoyé' in page.inner_text('#bOut'))
             # 3. confirmer : un seul appel agora-build (noté par le backend de test, jamais envoyé)
-            page.click('[data-act="buildSite"]'); page.click('[data-act="buildSiteGo"]'); page.wait_for_timeout(400)
+            page.click('[data-act="buildSite"]'); page.check('input[name="siteMode"][value="ia"]'); page.click('[data-act="buildSiteGo"]'); page.wait_for_timeout(400)
             check(f'[{tag}] confirmer : un seul appel agora-build, aucune parcelle en plus', invokes(page) == ['agora-build'] and parcels(page) == n1, str(invokes(page)))
             check(f'[{tag}] en test : l’appel est refusé et l’écran le dit', 'environnement de test' in page.inner_text('#bOut'))
             check(f'[{tag}] aucune requête réseau vers Supabase, Stripe ou une IA', not page.forbidden, str(page.forbidden))

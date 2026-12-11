@@ -23,6 +23,7 @@
     "test:construire": "python3 tests/ville/e2e_construire.py",
     "test:boutons": "python3 tests/ville/e2e_boutons.py",
     "test:fournisseur": "python3 tests/ville/e2e_fournisseur.py",
+    "test:vitrine": "python3 tests/ville/e2e_vitrine_modele.py",
     "test:e2e": "python3 tests/ville/e2e_private.py",
     "captures": "python3 tests/ville/captures.py"
   },

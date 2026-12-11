@@ -535,11 +535,15 @@
       buildBox(sel) +
       (w.length ? '<div class="works">' + w.map(function (x) { return '<details><summary>' + esc(x.role || '') + ' — ' + esc(String(x.request).slice(0, 60)) + '</summary><p>' + esc(x.output) + '</p></details>'; }).join('') + '</div>' : '');
   }
+  // Modèle sans IA : disponible en environnement de test (aperçu, local) ; la production reste sur l'IA connectée.
+  var MODEL_SITE = ENV.test && !!window.AgoraVitrineModele;
   function buildBox(sel) {
     if (S.readOnly) return '';
-    var can = S.user && S.providers.length;
+    var can = S.user && (S.providers.length || MODEL_SITE);
+    var v = sel.vitrine && MODEL_SITE ? window.AgoraVitrineModele.load(localStorage, ENV.storePrefix, S.user && S.user.id, sel.vitrine.id) : null;
     return '<h2 class="sec-title" style="margin-top:6px">' + I.send + 'Construire le site</h2>' +
-      '<p class="note">' + (can ? 'Votre IA fabrique le site de ce projet à partir du brief et du travail des parcelles reliées, puis le publie. Le lien s’ajoute au bâtiment.' : (S.user ? 'Connectez votre IA plus bas, dans « Mes IA », pour construire le site.' : 'Connectez-vous puis votre IA pour construire le site.')) + '</p>' +
+      '<p class="note">' + (MODEL_SITE && S.user ? 'Le modèle AGORA, sans IA, assemble une vitrine privée à partir du brief, sans aucun appel. ' + (S.providers.length ? 'Votre IA connectée reste disponible à part.' : '') : can ? 'Votre IA fabrique le site de ce projet à partir du brief et du travail des parcelles reliées, puis le publie. Le lien s’ajoute au bâtiment.' : (S.user ? 'Connectez votre IA plus bas, dans « Mes IA », pour construire le site.' : 'Connectez-vous puis votre IA pour construire le site.')) + '</p>' +
+      (v ? '<p class="vitrine-ok"><a href="' + esc(sel.vitrine.url) + '" target="_blank" rel="noopener" data-vitrine-link>Ouvrir la vitrine privée</a><small>Modèle sans IA · construite le ' + esc(new Date(v.builtAt).toLocaleString('fr-FR')) + ' · stockée dans ce navigateur</small></p>' : '') +
       // « buildSite », jamais « build » : « build » construit une parcelle (et peut mener à un paiement de parcelle)
       '<button class="btn-primary" type="button" data-act="buildSite"' + (can ? '' : ' disabled') + '><span class="spin"></span>' + I.send + '<span>' + (sel.url && sel.url.indexOf('/ville/site.html') >= 0 ? 'Reconstruire le site' : 'Construire le site') + '</span></button>' +
       '<div id="bOut"></div>';
@@ -556,15 +560,33 @@
   function askBuildSite() {
     var sel = parcelAt(S.selected); if (!sel || !S.user) return;
     var p = siteProvider();
-    if (!p) { S.siteAsk = null; $('bOut').innerHTML = '<p class="note" role="alert">Aucune IA connectée : rien n’a été envoyé.</p>'; return; }
+    if (!p && !MODEL_SITE) { S.siteAsk = null; $('bOut').innerHTML = '<p class="note" role="alert">Aucune IA connectée : rien n’a été envoyé.</p>'; return; }
     S.siteAsk = { parcelId: sel.id, provider: p };
-    var name = (PROVIDERS.find(function (x) { return x[0] === p; }) || [0, p])[1];
-    $('bOut').innerHTML = '<div class="confirm-ai" role="group" aria-label="Confirmer l’appel à votre IA"><p class="note">Construire le site de « ' + esc(sel.name) + ' » appelle <b>' + esc(name) + '</b> avec votre clé. Votre fournisseur peut facturer cet appel.</p>' +
+    var name = p ? (PROVIDERS.find(function (x) { return x[0] === p; }) || [0, p])[1] : '';
+    var aiLine = 'Construire le site de « ' + esc(sel.name) + ' » appelle <b>' + esc(name) + '</b> avec votre clé. Votre fournisseur peut facturer cet appel.';
+    var modes = MODEL_SITE
+      ? '<fieldset class="site-modes"><legend>Mode de construction</legend>' +
+        '<label><input type="radio" name="siteMode" value="modele" checked><span><b>Modèle AGORA, sans IA</b><small>Vitrine assemblée à partir du brief. Aucun appel, rien de facturé. Privée, dans ce navigateur.</small></span></label>' +
+        (p ? '<label><input type="radio" name="siteMode" value="ia"><span><b>Avec mon IA · <span data-provider-name>' + esc(name) + '</span></b><small>Appelle votre IA avec votre clé ; votre fournisseur peut facturer.</small></span></label>' : '') +
+        '</fieldset>'
+      : '<p class="note">' + aiLine + '</p>';
+    $('bOut').innerHTML = '<div class="confirm-ai" role="group" aria-label="Confirmer la construction du site">' + (MODEL_SITE ? '<p class="note">Construire le site de « ' + esc(sel.name) + ' ».</p>' : '') + modes +
       '<div class="confirm-actions"><button class="btn-primary" type="button" data-act="buildSiteGo">Confirmer et construire</button><button class="btn-ghost" type="button" data-act="buildSiteCancel">Annuler</button></div></div>';
     var go = document.querySelector('[data-act="buildSiteGo"]'); if (go) go.focus();
   }
+  /* Mode modèle : déterministe, sans appel ; écrit seulement la vitrine (stockage local du compte) et son lien dans la parcelle. */
+  function buildModelSite(sel) {
+    var M = window.AgoraVitrineModele, site = M.build(sel, S.city);
+    var rec = M.save(localStorage, ENV.storePrefix, S.user.id, sel.id, site);
+    sel.vitrine = { id: rec.id, url: location.origin + '/ville/site.html?env=test&local=' + rec.id, mode: 'modele', builtAt: rec.builtAt, htmlHash: rec.htmlHash };
+    save(); renderPanel();
+    var out = $('bOut'); if (out) out.innerHTML = '<p class="note" role="status">Vitrine construite par le modèle, sans IA. <a href="' + esc(sel.vitrine.url) + '" target="_blank" rel="noopener" data-vitrine-new>Ouvrir la vitrine</a></p>';
+  }
   function buildSite(btn) {
     var sel = parcelAt(S.selected), ask = S.siteAsk; S.siteAsk = null;
+    var modeEl = document.querySelector('input[name="siteMode"]:checked');
+    var mode = MODEL_SITE ? (modeEl ? modeEl.value : 'modele') : 'ia';
+    if (sel && S.user && ask && ask.parcelId === sel.id && mode === 'modele') return buildModelSite(sel);
     // sans demande confirmée pour CETTE parcelle, rien ne part
     if (!sel || !S.user || !ask || ask.parcelId !== sel.id || !ask.provider) { if ($('bOut')) $('bOut').innerHTML = '<p class="note">Rien n’a été envoyé.</p>'; return; }
     btn = btn || document.querySelector('[data-act="buildSite"]');

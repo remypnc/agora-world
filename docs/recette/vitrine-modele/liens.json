@@ -1,0 +1,13 @@
+{
+  "stockage": "localStorage du navigateur, clé agora-test:agora-sites:<compte>",
+  "liens": [
+    {
+      "taille": "1440",
+      "lien": "<origine>/ville/site.html?env=test&local=loc-a07af2e6"
+    },
+    {
+      "taille": "390",
+      "lien": "<origine>/ville/site.html?env=test&local=loc-667130cd"
+    }
+  ]
+}

@@ -9,7 +9,10 @@ from playwright.sync_api import sync_playwright
 
 NAMES = {'anthropic': 'Anthropic (Claude)', 'gemini': 'Google Gemini', 'openai': 'OpenAI (ChatGPT)'}
 def sent(page): return page.evaluate('(window.AgoraTestInvokes || []).map(x => x.body && x.body.provider)')
-def ask(page): page.click('[data-act="buildSite"]'); page.wait_for_selector('[data-act="buildSiteGo"]'); return page.inner_text('.confirm-ai b')
+def ask(page):
+    page.click('[data-act="buildSite"]'); page.wait_for_selector('[data-act="buildSiteGo"]')
+    page.check('input[name="siteMode"][value="ia"]')  # en test, le modèle sans IA est coché par défaut
+    return page.inner_text('[data-provider-name]')
 
 def main():
     srv = serve()
