@@ -5,14 +5,17 @@ Lancer : python3 tests/ville/e2e_vitrine_echec.py   (Chrome local, 390 px ; serv
 HTTP 502 sans JSON. Vérifie : pas de faux succès ; la vitrine précédente et son lien restent ouvrables, y compris
 depuis la ville enregistrée ; le brief est gardé et « Reconstruire le site » reste disponible ; au retour du service,
 le réessai met à jour le même lien, sans doublon.
+Puis PREMIÈRE sauvegarde en échec (nouvelle boutique, aucune version ni lien distant) : aucun faux lien enregistré,
+brief et aperçu local accessibles ; le réessai crée une seule vitrine, ouvrable par A, introuvable pour B.
 """
 import json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 import e2e_parcours_recette as T
-from e2e_private import serve, BASE, check, results  # noqa
+from e2e_private import serve, BASE, check, results, dock_new  # noqa
 from playwright.sync_api import sync_playwright
 
 SHOP = 'Ma boutique'
+FIRST, FIRST_BRIEF = 'Atelier neuf (recette)', 'Projet inventé pour la recette : réparation de vélos le dimanche.'
 OLD, NEW = 'premiers produits', 'atelier de réparation le samedi matin'
 PUT = re.compile(r'127\.0\.0\.1:\d+/vitrines/by-parcel/')
 
@@ -73,8 +76,49 @@ def main():
             t, h = frame_text(viewer, link); viewer.reload(); viewer.wait_for_selector('iframe')
             t2 = viewer.frame_locator('iframe').locator('body').inner_text()
             check('réessai : le lien montre la nouvelle version, aussi après rechargement', NEW in t and NEW in t2 and OLD not in t2 and h == v['htmlHash'])
+
+            # ---------- Première sauvegarde en échec : nouvelle boutique, aucune version ni lien distant ----------
+            dock_new(page); page.fill('#fName', FIRST); page.fill('#fBrief', FIRST_BRIEF); page.click('[data-act="build"]'); page.wait_for_timeout(3000)
+            T.open_shop(page, FIRST)
+            before = set(owned(R, A['id']))
+            def fail503(route, request=None):
+                (route.fulfill(status=503, content_type='application/json', body=json.dumps({'error': 'Service temporairement indisponible'}))
+                 if route.request.method == 'PUT' else route.continue_())
+            page.route(PUT, fail503)
+            page.click('[data-act="buildSite"]'); page.wait_for_selector('[data-act="buildSiteGo"]')
+            check('[1re] confirmation de première construction', f'Construire le site de « {FIRST} »' in page.inner_text('#bOut'))
+            page.click('[data-act="buildSiteGo"]'); page.wait_for_selector('#bOut [role="alert"]', timeout=10000); page.wait_for_timeout(500)
+            msg = page.inner_text('#bOut')
+            check('[1re] pas de faux succès ni de faux lien : aucun lien serveur dans le message ni la fiche', 'copiée' not in msg and page.locator('[data-vitrine-remote], [data-vitrine-remote-link]').count() == 0, msg)
+            check('[1re] message : seulement dans ce navigateur, réessayer ; aucune « version précédente »', 'que dans ce navigateur' in msg and 'Réessayez' in msg and 'précédente' not in msg, msg)
+            time.sleep(1.0)  # sauvegarde différée de la ville
+            fr = next(x for x in city(R, A['id'])['parcels'] if x['name'] == FIRST)
+            check('[1re] ville enregistrée sans lien distant inventé', fr.get('vitrine') and not fr['vitrine'].get('remoteUrl') and not fr['vitrine'].get('remoteId'), str(fr.get('vitrine')))
+            check('[1re] serveur : aucune vitrine créée', set(owned(R, A['id'])) == before)
+            check('[1re] brief gardé, bouton disponible pour réessayer', page.input_value('#pBrief') == FIRST_BRIEF and page.is_enabled('[data-act="buildSite"]'))
+            local = page.get_attribute('[data-vitrine-link]', 'href')
+            t, _ = frame_text(viewer, local)
+            check('[1re] aperçu local ouvrable dans ce navigateur, avec le brief', FIRST in t and 'réparation de vélos' in t)
+            page.unroute(PUT, fail503)
+            page.click('[data-act="buildSite"]'); page.click('[data-act="buildSiteGo"]'); page.wait_for_selector('#bOut [data-vitrine-remote]', timeout=10000)
+            first_link = page.get_attribute('#bOut [data-vitrine-remote]', 'href'); fid = re.search(r'remote=(srv-[0-9a-f]{8})', first_link).group(1)
+            new = set(owned(R, A['id'])) - before
+            check('[1re] réessai : une seule vitrine créée, au nom de A', new == {fid} and R.data()['vitrines'][fid]['owner'] == A['id'])
+            T.wait_saved(R, A['id'], lambda d: any(x['name'] == FIRST and (x.get('vitrine') or {}).get('remoteUrl') == first_link for x in d['parcels']), 'lien 1re')
+            check('[1re] réessai : le lien est enregistré avec la ville et dans la fiche', page.get_attribute('[data-vitrine-remote-link]', 'href') == first_link)
+            t, h = frame_text(viewer, first_link)
+            check('[1re] A ouvre sa vitrine', FIRST in t and h == R.data()['vitrines'][fid]['htmlHash'])
             check('aucune IA ni service externe', not page.bad and page.evaluate('(window.AgoraTestInvokes || []).length') == 0, str(page.bad))
             b.close()
+
+            # ---------- B, autre profil : la vitrine de A lui reste introuvable ----------
+            b2, bp = T.profile(p, 390, 844, True)
+            bp.goto(app); bp.wait_for_timeout(400); T.sign_in(bp, R, 'second', 'B')
+            bp.goto(first_link); bp.wait_for_selector('.etat'); seen = bp.inner_html('#msg')
+            bp.goto(re.sub(r'remote=srv-[0-9a-f]{8}', 'remote=srv-00000000', first_link)); bp.wait_for_selector('.etat'); none = bp.inner_html('#msg')
+            check('[B] la vitrine de A est introuvable, même écran qu’un lien inexistant', 'data-etat="introuvable"' in seen and seen == none)
+            check('[B] aucune IA ni service externe', not bp.bad, str(bp.bad))
+            b2.close()
     finally:
         R.stop(); srv.shutdown()
     bad = [r for r in results if not r[1]]
