@@ -10,8 +10,15 @@
     var base = configured(), t = base && env().backend._token();
     if (!base) return Promise.reject(new Error('Mode recette non configuré'));
     if (!t) { var e0 = new Error('Session requise'); e0.status = 401; return Promise.reject(e0); }
+    // messages lisibles : jamais d'erreur technique brute (réseau coupé, réponse qui n'est pas du JSON)
     return fetch(base + path, { method: method, headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.error || ('Erreur ' + r.status)); e.status = r.status; throw e; } return j; }); });
+      .then(function (r) {
+        return r.text().then(function (txt) {
+          var j = null; try { j = txt ? JSON.parse(txt) : {}; } catch (e) {}
+          if (!r.ok || !j) { var e = new Error(j && j.error ? j.error : 'réponse ' + r.status + ' du serveur de recette'); e.status = r.status; throw e; }
+          return j;
+        });
+      }, function () { var e = new Error('serveur de recette injoignable'); e.status = 0; throw e; });
   }
   root.AgoraVitrineStore = {
     configured: configured,

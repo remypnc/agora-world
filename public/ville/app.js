@@ -626,8 +626,10 @@
   /* Mode modèle : déterministe, sans appel ; écrit seulement la vitrine (stockage local du compte) et son lien dans la parcelle. */
   function buildModelSite(sel) {
     var M = window.AgoraVitrineModele, site = M.build(sel, S.city);
-    var rec = M.save(localStorage, ENV.storePrefix, S.user.id, sel.id, site);
+    var rec = M.save(localStorage, ENV.storePrefix, S.user.id, sel.id, site), prev = sel.vitrine || {};
     sel.vitrine = { id: rec.id, url: location.origin + '/ville/site.html?env=test&local=' + rec.id + '&parcelle=' + encodeURIComponent(sel.id), mode: 'modele', builtAt: rec.builtAt, htmlHash: rec.htmlHash };
+    // le lien serveur de la version précédente reste valable tant que la nouvelle n'y est pas enregistrée
+    if (prev.remoteId) { sel.vitrine.remoteId = prev.remoteId; sel.vitrine.remoteUrl = prev.remoteUrl; }
     save(); renderPanel();
     var out = $('bOut'); if (out) out.innerHTML = '<p class="note" role="status">Vitrine construite par le modèle, sans IA. <a href="' + esc(sel.vitrine.url) + '" target="_blank" rel="noopener" data-vitrine-new>Ouvrir la vitrine</a></p>';
     // Mode recette seulement : copie sur le serveur local, avec le jeton de la session ouverte par code
@@ -639,7 +641,9 @@
       save(); renderPanel();
       var o = $('bOut'); if (o) o.innerHTML = '<p class="note" role="status">Vitrine construite par le modèle, sans IA, et copiée sur le serveur de recette local. <a href="' + esc(sel.vitrine.remoteUrl) + '" target="_blank" rel="noopener" data-vitrine-remote>Ouvrir depuis le serveur de recette</a></p>';
     }, function (e) {
-      var o = $('bOut'); if (o) o.innerHTML = '<p class="note" role="alert">Serveur de recette injoignable (' + esc(e.message) + ') : la vitrine reste seulement dans ce navigateur.</p>';
+      var o = $('bOut'); if (o) o.innerHTML = '<p class="note" role="alert">Sauvegarde de la vitrine impossible pour l’instant (' + esc(e.message) + '). ' +
+        (sel.vitrine.remoteUrl ? 'La version précédente reste ouvrable à son lien ; la nouvelle n’est que dans ce navigateur. ' : 'Elle n’est pour l’instant que dans ce navigateur. ') +
+        'Réessayez avec « ' + (hasSite(sel) ? 'Reconstruire' : 'Construire') + ' le site ».</p>';
     });
   }
   function buildSite(btn) {
