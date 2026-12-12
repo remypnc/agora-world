@@ -256,7 +256,15 @@
     people: '<svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5M15 15.2c2.6-.3 4.8 1 5.6 4"/></svg>'
   };
   function avatar(color) { return '<span class="avatar" style="background:' + color + '"><i></i><b></b></span>'; }
+  /* Un nouveau rendu de la fiche ne doit pas faire perdre la demande au Scripteur en cours de saisie : le texte vient du
+     brouillon (reqDrafts), et le focus et la sélection sont rendus au champ s'il était actif. */
   function renderPanel() {
+    var a = document.activeElement, keep = a && a.id === 'jReq' ? { s: a.selectionStart, e: a.selectionEnd } : null;
+    renderPanelNow();
+    var t = keep && $('jReq');
+    if (t) { t.focus({ preventScroll: true }); try { t.setSelectionRange(keep.s, keep.e); } catch (e) {} }
+  }
+  function renderPanelNow() {
     var c = S.city, k = rank();
     $('cityTitle').textContent = c.name || 'Ma ville';
     $('cityDesc').textContent = c.description || (S.readOnly ? '' : 'Ajoutez une description pour présenter votre ville.');
@@ -358,6 +366,10 @@
       return '<p>' + b.replace(/\n/g, '<br>') + '</p>';
     }).join('');
   }
+  // Brouillons de demande au Scripteur non envoyés : mémoire de la page seulement (jamais enregistrés avec la ville),
+  // rangés par compte et par parcelle, pour ne jamais passer d'une boutique ou d'un compte à l'autre.
+  var reqDrafts = {}, REQ_DEFAULT = 'Script d’un Reel vertical de 30 s pour présenter la boutique.';
+  function draftKey(sel) { return (S.user ? S.user.id : '') + ':' + sel.id; }
   function lastJob(sel) { return sel.jobs && sel.jobs.length ? sel.jobs[sel.jobs.length - 1] : null; }
   function scripteurBox(sel) {
     if (!SC || S.readOnly) return '';
@@ -394,7 +406,7 @@
       h += '</div>';
     }
     if (canNew) {
-      h += '<label class="field">' + (job ? 'Nouvelle commande' : 'Demande au Scripteur') + '<textarea id="jReq" maxlength="400">Script d’un Reel vertical de 30 s pour présenter la boutique.</textarea></label>' +
+      h += '<label class="field">' + (job ? 'Nouvelle commande' : 'Demande au Scripteur') + '<textarea id="jReq" maxlength="400">' + esc(Object.prototype.hasOwnProperty.call(reqDrafts, draftKey(sel)) ? reqDrafts[draftKey(sel)] : REQ_DEFAULT) + '</textarea></label>' +
         '<details class="sent"><summary>Ce qui sera transmis</summary><p>Uniquement le nom de la boutique, son brief et cette demande. Ni compte, ni e-mail, ni autre parcelle.</p></details>' +
         '<button class="btn-primary" type="button" data-act="jobNew"' + (sel.brief ? '' : ' disabled') + '>' + I.send + 'Confier au Scripteur</button>' +
         (sel.brief ? '' : '<p class="note">Écrivez d’abord le brief de la boutique.</p>');
@@ -411,6 +423,7 @@
     if (fx) SC.deliver(job, SCRIPTEUR, { text: fx.text, source: 'fixture-test', provider: 'fixture' });
     else SC.block(job, BLOCKER);
     sel.jobs = (sel.jobs || []).concat([job]);
+    delete reqDrafts[draftKey(sel)]; // envoyé : le brouillon n'a plus lieu d'être
     save(); renderPanel();
     $('live').textContent = job.status === 'rendu' ? 'Rendu reçu.' : 'Commande enregistrée, en attente d’une IA.';
   }
@@ -1121,6 +1134,10 @@
   });
   world.addEventListener('pointerover', function (e) { if (dragP) return; var t = e.target.closest('[data-k]'); if (t) { var k = t.getAttribute('data-k'); if (k !== S.hover) { S.hover = k; renderFx(); } } });
 
+  $('panel').addEventListener('input', function (e) {
+    if (e.target.id !== 'jReq' || !S.user) return;
+    var sel = S.selected && parcelAt(S.selected); if (sel) reqDrafts[draftKey(sel)] = e.target.value;
+  });
   $('panel').addEventListener('change', function (e) {
     var sel = S.selected && parcelAt(S.selected), res = S.selRes && resById(S.selRes), id = e.target.id;
     if (sel && id === 'pName') { sel.name = e.target.value.trim() || sel.name; save(); render(); }
