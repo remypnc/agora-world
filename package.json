@@ -34,7 +34,8 @@
     "test:reconstruire": "python3 tests/ville/e2e_reconstruire.py",
     "test:brouillon": "python3 tests/ville/e2e_brouillon_scripteur.py",
     "test:vitrine-echec": "python3 tests/ville/e2e_vitrine_echec.py",
-    "test:vitrine-ailleurs": "python3 tests/ville/e2e_vitrine_ailleurs.py"
+    "test:vitrine-ailleurs": "python3 tests/ville/e2e_vitrine_ailleurs.py",
+    "test:redemarrage": "python3 tests/ville/e2e_redemarrage.py"
   },
   "license": "MIT"
 }
