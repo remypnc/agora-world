@@ -33,7 +33,8 @@
     "test:parcours-recette": "python3 tests/ville/e2e_parcours_recette.py",
     "test:reconstruire": "python3 tests/ville/e2e_reconstruire.py",
     "test:brouillon": "python3 tests/ville/e2e_brouillon_scripteur.py",
-    "test:vitrine-echec": "python3 tests/ville/e2e_vitrine_echec.py"
+    "test:vitrine-echec": "python3 tests/ville/e2e_vitrine_echec.py",
+    "test:vitrine-ailleurs": "python3 tests/ville/e2e_vitrine_ailleurs.py"
   },
   "license": "MIT"
 }

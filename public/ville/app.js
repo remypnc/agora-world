@@ -590,13 +590,24 @@
       (v ? '<p class="vitrine-ok"><a href="' + esc(sel.vitrine.url) + '" target="_blank" rel="noopener" data-vitrine-link>Ouvrir la vitrine privée</a><small>Modèle sans IA · construite le ' + esc(new Date(v.builtAt).toLocaleString('fr-FR')) + ' · stockée dans ce navigateur</small>' +
         (sel.vitrine.remoteUrl ? '<a href="' + esc(sel.vitrine.remoteUrl) + '" target="_blank" rel="noopener" data-vitrine-remote-link>Ouvrir depuis le serveur de recette local</a>' : '') + '</p>' :
        // autre navigateur du même compte (mode recette) : la vitrine n'est pas dans ce navigateur mais sur le serveur
-       sel.vitrine && sel.vitrine.remoteUrl && MODEL_SITE ? '<p class="vitrine-ok"><a href="' + esc(sel.vitrine.remoteUrl) + '" target="_blank" rel="noopener" data-vitrine-remote-link>Ouvrir la vitrine privée</a><small>Modèle sans IA · conservée par le serveur de recette local</small></p>' : '') +
+       sel.vitrine && sel.vitrine.remoteUrl && MODEL_SITE ? '<p class="vitrine-ok"><a href="' + esc(sel.vitrine.remoteUrl) + '" target="_blank" rel="noopener" data-vitrine-remote-link>Ouvrir la vitrine privée</a><small>Modèle sans IA · conservée par le serveur de recette local</small></p>' :
+       // construite dans un autre navigateur, sauvegarde non aboutie : on le dit, sans lien qui n'ouvrirait rien
+       builtElsewhere(sel) ? '<p class="note vitrine-ailleurs" role="note">Une vitrine a été construite dans un autre navigateur, mais elle n’a pas été enregistrée : elle n’est pas disponible ici. Construisez-la ici pour l’enregistrer.</p>' : '') +
       // « buildSite », jamais « build » : « build » construit une parcelle (et peut mener à un paiement de parcelle)
       '<button class="btn-primary" type="button" data-act="buildSite"' + (can ? '' : ' disabled') + '><span class="spin"></span>' + I.send + '<span>' + (hasSite(sel) ? 'Reconstruire le site' : 'Construire le site') + '</span></button>' +
       '<div id="bOut"></div>';
   }
-  /* Une vitrine existe déjà pour cette parcelle : vitrine du modèle (sel.vitrine, enregistrée avec la ville) ou site IA. */
-  function hasSite(sel) { return !!(sel && (sel.vitrine || (sel.url && sel.url.indexOf('/ville/site.html') >= 0))); }
+  /* Une vitrine est ouvrable depuis CE navigateur : site IA, vitrine enregistrée sur le serveur, ou aperçu local présent ici.
+     Une vitrine construite dans un autre navigateur et jamais enregistrée ne compte pas : rien à « reconstruire » ici. */
+  function hasSite(sel) {
+    if (!sel) return false;
+    if (sel.url && sel.url.indexOf('/ville/site.html') >= 0) return true;
+    var v = sel.vitrine, M = window.AgoraVitrineModele;
+    if (!v) return false;
+    if (v.remoteUrl) return true;
+    return !!(M && S.user && M.load(localStorage, ENV.storePrefix, S.user.id, v.id));
+  }
+  function builtElsewhere(sel) { return !!(MODEL_SITE && sel.vitrine && !hasSite(sel)); }
   /* Construire le site appelle l'IA connectée de l'utilisateur, que son fournisseur peut facturer :
      on demande une confirmation explicite, dans la page, avant tout appel. */
   /* Le fournisseur est choisi UNE fois, au moment de la demande : celui qu'on affiche est celui qu'on envoie,
@@ -627,7 +638,7 @@
   function buildModelSite(sel) {
     var M = window.AgoraVitrineModele, site = M.build(sel, S.city);
     var rec = M.save(localStorage, ENV.storePrefix, S.user.id, sel.id, site), prev = sel.vitrine || {};
-    sel.vitrine = { id: rec.id, url: location.origin + '/ville/site.html?env=test&local=' + rec.id + '&parcelle=' + encodeURIComponent(sel.id), mode: 'modele', builtAt: rec.builtAt, htmlHash: rec.htmlHash };
+    sel.vitrine = { id: rec.id, url: location.origin + '/ville/site.html?env=test' + (ENV.recette ? '&recette=' + encodeURIComponent(ENV.recette) : '') + '&local=' + rec.id + '&parcelle=' + encodeURIComponent(sel.id), mode: 'modele', builtAt: rec.builtAt, htmlHash: rec.htmlHash };
     // le lien serveur de la version précédente reste valable tant que la nouvelle n'y est pas enregistrée
     if (prev.remoteId) { sel.vitrine.remoteId = prev.remoteId; sel.vitrine.remoteUrl = prev.remoteUrl; }
     save(); renderPanel();
