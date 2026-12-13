@@ -55,9 +55,12 @@ body.prive .msg{display:flex;min-height:calc(100% - 34px);box-sizing:border-box;
      d'un autre compte. */
   var parcelle = qs.get('parcelle') || '';
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function retour() {
+  function retour(nom) {
     var u = '/ville/app.html?env=test';
     if (/^[\w-]{1,40}$/.test(parcelle)) u += '&parcelle=' + encodeURIComponent(parcelle);
+    // « Se connecter » sur le serveur de recette : la ville ramènera à cette vitrine après la connexion
+    // (seulement un identifiant de vitrine conforme, jamais une adresse)
+    if (nom === 'connexion' && ENV.recette && /^srv-[0-9a-f]{8}$/.test(remote)) u += '&retour=' + remote;
     return u;
   }
   var ETATS = {
@@ -86,7 +89,7 @@ body.prive .msg{display:flex;min-height:calc(100% - 34px);box-sizing:border-box;
       '<h1 id="etatT" tabindex="-1">' + esc(e.t) + '</h1>' + e.p.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
       '<div class="etat-a">' + e.a.map(function (b) {
         return b[2] === 'reessayer' ? '<button class="' + b[0] + '" type="button" data-action="reessayer">' + esc(b[1]) + '</button>'
-          : '<a class="' + b[0] + '" href="' + esc(retour()) + '" data-action="retour">' + esc(b[1]) + '</a>';
+          : '<a class="' + b[0] + '" href="' + esc(retour(nom)) + '" data-action="retour">' + esc(b[1]) + '</a>';
       }).join('') + '</div>' +
       '<p class="etat-n">Environnement de test · modèle sans IA · rien n’est publié.</p></section>';
     var r = msg.querySelector('[data-action="reessayer"]'); if (r) r.addEventListener('click', function () { location.reload(); });

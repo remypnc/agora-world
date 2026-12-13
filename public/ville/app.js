@@ -1249,6 +1249,20 @@
     var p = S.city.parcels.find(function (x) { return String(x.id) === pid; });
     if (p) select(key(p.i, p.j)); else say('Cette parcelle n’est pas dans votre ville.');
   }
+  /* Retour vers une vitrine privée après connexion (serveur de recette seulement) : ?retour=<identifiant de vitrine>.
+     Seul un identifiant conforme est accepté ; la destination est reconstruite ici, en chemin interne, jamais lue dans
+     l'URL. Toute autre valeur est retirée et la ville s'ouvre normalement. Sans session, le paramètre attend la connexion. */
+  var VITRINE_ID = /^srv-[0-9a-f]{8}$/;
+  function openReturnFromQuery() {
+    var qs = new URLSearchParams(location.search), id = qs.get('retour');
+    if (id === null || !S.user) return false;
+    try { var u = new URL(location.href); u.searchParams.delete('retour'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) {}
+    if (!ENV.test || !ENV.recette || !VITRINE_ID.test(id)) return false;
+    var pid = qs.get('parcelle');
+    location.replace('/ville/site.html?env=test&recette=' + encodeURIComponent(ENV.recette) + '&remote=' + id +
+      (pid && /^[\w-]{1,40}$/.test(pid) ? '&parcelle=' + encodeURIComponent(pid) : ''));
+    return true;
+  }
   function fitZoom() { if (S.city.parcels.length > 8) { S.zoom = 0.6; } }
   function boot() {
     if (!supa) return;
@@ -1279,7 +1293,7 @@
           save(); render(); spawnPeople();
         }
       }).then(function () {
-        loadProviders(); loadSocial(); openParcelFromQuery();
+        loadProviders(); loadSocial(); if (!openReturnFromQuery()) openParcelFromQuery();
         if (location.hash === '#nouveau') $('dockNew').click();
         if (/[?&]paid=/.test(location.search)) { history.replaceState(null, '', location.pathname); resumePending(); }
       });
