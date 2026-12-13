@@ -27,6 +27,11 @@ import { fileURLToPath } from 'node:url';
 
 const CODE_TTL = 10 * 60 * 1000, SESSION_TTL = 12 * 60 * 60 * 1000, MAX_TRIES = 5;
 const MAX_HTML = 200_000, MAX_CITY = 1_000_000;
+// Quota de parcelles (recette) : UNE parcelle offerte par compte. « Ma boutique », l'emplacement de départ (id 1),
+// ne compte jamais. Le droit offert est consommé durablement à la première parcelle réelle acceptée (supprimer la
+// parcelle ne le rend pas). Au-delà : un droit payé par parcelle, lu côté serveur seulement (jamais envoyé par le
+// navigateur ; aucun paiement en recette, donc 0).
+const FREE_PARCELS = 1, PRESET_ID = 1;
 const REPO = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const sha = (s) => createHash('sha256').update(String(s)).digest();
 const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
@@ -54,6 +59,12 @@ export function startServer({ port = 0, origin, dir = mkdtempSync(join(tmpdir(),
   const byEmail = new Map(accounts.map((a) => [a.email, a]));
   const dataFile = join(dir, 'donnees.json');
   const data = existsSync(dataFile) ? JSON.parse(readFileSync(dataFile, 'utf8')) : { cities: {}, vitrines: {} };
+  data.quota = data.quota || {}; // compte → { freeUsed, paidUsed, known: { idParcelle: empreinte de création } }
+  const quotaOf = (uid) => (data.quota[uid] = data.quota[uid] || { freeUsed: false, paidUsed: 0, known: {} });
+  const quotaView = (uid) => {
+    const q = quotaOf(uid), credits = (data.cities[uid] && data.cities[uid].credits) || 0, paid = Math.max(0, credits - q.paidUsed);
+    return { offertes: FREE_PARCELS, offerteUtilisee: q.freeUsed, droitsPayes: paid, restantes: (q.freeUsed ? 0 : FREE_PARCELS) + paid };
+  };
   const persist = () => writeJson(dataFile, data);
   const codes = new Map();    // email → { hash, exp, tries }
   const sessions = new Map(); // hex(sha(jeton)) → { id, email, exp }
@@ -115,9 +126,20 @@ export function startServer({ port = 0, origin, dir = mkdtempSync(join(tmpdir(),
       const row = owner === u.id ? data.cities[u.id] : null; // villes privées : seulement la sienne
       return row ? send(res, 200, row) : send(res, 404, { error: 'Aucune ville' });
     }
+    if (req.method === 'GET' && path === '/quota') return send(res, 200, quotaView(u.id));
     if (req.method === 'PUT' && path === '/cities/me') {
       if (body.owner !== u.id) return send(res, 403, { error: 'Écriture refusée (pas votre ville)' });
       if (!body.data || typeof body.data !== 'object' || JSON.stringify(body.data).length > MAX_CITY) return send(res, 400, { error: 'Ville invalide' });
+      const parcels = Array.isArray(body.data.parcels) ? body.data.parcels : null;
+      if (!parcels || parcels.some((p) => !p || !Number.isInteger(p.id)) || new Set(parcels.map((p) => p.id)).size !== parcels.length) return send(res, 400, { error: 'Parcelles invalides' });
+      // Contrôle et consommation du quota dans la même étape synchrone : deux confirmations simultanées ne peuvent
+      // pas toutes deux utiliser le droit offert. Une parcelle déjà connue (même id, même empreinte) n'est pas recomptée,
+      // ce qui préserve les parcelles existantes ; une parcelle supprimée garde son droit consommé.
+      const q = quotaOf(u.id), fresh = parcels.filter((p) => p.id !== PRESET_ID && q.known[p.id] !== (p.cid || ''));
+      if (fresh.length > quotaView(u.id).restantes) {
+        return send(res, 402, { code: 'quota', error: 'Une seule parcelle offerte par compte : elle est déjà utilisée. Une parcelle de plus demande un droit payé.' });
+      }
+      fresh.forEach((p) => { if (!q.freeUsed) q.freeUsed = true; else q.paidUsed++; q.known[p.id] = p.cid || ''; });
       const prev = data.cities[u.id] || { credits: 0 };
       data.cities[u.id] = { owner: u.id, data: body.data, title: String(body.title || '').slice(0, 120), visibility: 'private', public: false, credits: prev.credits || 0, updated_at: new Date(now()).toISOString() };
       persist(); return send(res, 200, {});

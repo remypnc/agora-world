@@ -116,8 +116,36 @@
   function resById(id) { return S.city.residents.find(function (r) { return r.id === id; }); }
   function rank() { return S.city.parcels.length + 1; }
   function priceOf(k) { return (S.admin || S.owner || k <= FREE) ? 0 : k - FREE; }
-  function priceText(k) { var p = priceOf(k); return p ? p + ' $' : 'gratuite'; }
-  function canBuild() { return S.admin || S.owner || S.city.parcels.length < FREE + S.credits; }
+  function priceText(k) { if (QUOTA_SRV()) return canBuild() ? 'offerte' : 'droit payé requis'; var p = priceOf(k); return p ? p + ' $' : 'gratuite'; }
+  /* Recette : le quota vient du serveur de recette (une parcelle offerte par compte, « Ma boutique » ne compte pas).
+     Production : règle d'origine inchangée (FREE et crédits). */
+  function QUOTA_SRV() { return !!(ENV.recette && S.user && supa && supa.recetteQuota); }
+  function canBuild() {
+    if (QUOTA_SRV()) return !!(S.quota && S.quota.restantes > 0);
+    return S.admin || S.owner || S.city.parcels.length < FREE + S.credits;
+  }
+  function loadQuota() {
+    if (!QUOTA_SRV()) return Promise.resolve();
+    return supa.recetteQuota().then(function (q) {
+      var changed = JSON.stringify(q) !== JSON.stringify(S.quota);
+      S.quota = q;
+      // Le quota ne s'affiche que dans le formulaire « Nouveau projet » : on ne redessine que lui, et seulement si le
+      // quota a changé (sinon les messages en cours, comme le lien d'une vitrine, seraient effacés). Saisie conservée.
+      if (!changed || !$('fName')) return;
+      var keep = ['fName', 'fBrief', 'fLink'].map(function (id) { return $(id) ? [id, $(id).value] : null; }).filter(Boolean);
+      renderPanel();
+      keep.forEach(function (k) { if ($(k[0])) $(k[0]).value = k[1]; });
+    });
+  }
+  // Refus du serveur (quota) : on reprend la ville enregistrée, sans garder la parcelle refusée ni écraser une autre.
+  function quotaRefused(msg) {
+    return supa.from('agora_cities').select('data,credits,public,visibility').eq('owner', S.user.id).maybeSingle().then(function (r) {
+      if (r.data && r.data.data) { S.city = migrate(r.data.data); try { localStorage.setItem(cacheKey(), JSON.stringify(r.data.data)); } catch (e) {} }
+      else { S.city = starter(); save(); } // aucune ville enregistrée : on repart de la ville de départ
+      S.selected = null; render(); spawnPeople();
+      return loadQuota();
+    }).then(function () { say(msg); $('live').textContent = msg; });
+  }
 
   var saveT = null;
   function save() {
@@ -131,7 +159,10 @@
     clearTimeout(saveT);
     pendingSave = function () {
       pendingSave = null;
-      supa.from('agora_cities').upsert({ owner: S.user.id, data: data, title: S.city.name, public: vis === 'public', visibility: vis }).then(function (r) { if (r.error) say('Sauvegarde impossible : ' + r.error.message); });
+      supa.from('agora_cities').upsert({ owner: S.user.id, data: data, title: S.city.name, public: vis === 'public', visibility: vis }).then(function (r) {
+        if (r.error && r.error.code === 'quota') return quotaRefused(r.error.message);
+        if (r.error) say('Sauvegarde impossible : ' + r.error.message); else loadQuota();
+      });
     };
     saveT = setTimeout(pendingSave, 600);
   }
@@ -312,12 +343,19 @@
         '<p class="note">100 $ la première parcelle, puis 10 $ de plus à chaque vente. Au-delà de 1 000 $, 100 $ de plus à chaque vente.</p>';
     } else if (S.selected && !S.readOnly) {
       var need = !canBuild(), pr = priceOf(k);
-      h = '<div class="ctx-head"><h2>Nouveau projet</h2><span class="price">Parcelle ' + k + ' · ' + priceText(k) + '</span></div>' +
+      h = '<div class="ctx-head"><h2>Nouveau projet</h2><span class="price">' + (QUOTA_SRV() ? (!S.quota ? 'Vérification…' : need ? 'Droit payé requis' : 'Parcelle offerte') : 'Parcelle ' + k + ' · ' + priceText(k)) + '</span></div>' +
         '<label class="field">Nom du projet<input id="fName" maxlength="60" placeholder="Projet ' + k + '"></label>' +
         '<label class="field">Ce que la parcelle doit faire<textarea id="fBrief" maxlength="600" placeholder="Ex. faire des vidéos courtes pour ma boutique"></textarea></label>' +
         (c.parcels.length ? '<label class="field">Travaille avec<select id="fLink"><option value="">Aucune parcelle pour l’instant</option>' + c.parcels.map(function (o) { return '<option value="' + o.id + '">' + esc(o.name) + '</option>'; }).join('') + '</select></label>' : '') +
-        '<button class="btn-primary" type="button" data-act="build">' + (need ? I.card + 'Payer ' + pr + ' $ et construire' : I.build + 'Construire (' + (S.admin && k > FREE ? 'admin' : 'gratuit') + ')') + '</button>' +
-        '<p class="note">Les 3 premières parcelles sont gratuites, puis chacune coûte 1 $ de plus que la précédente.</p>';
+        (QUOTA_SRV() ? (!S.quota
+          ? '<button class="btn-primary" type="button" data-act="build" disabled>' + I.build + 'Vérification de la parcelle offerte…</button>'
+          : need
+          ? '<button class="btn-primary" type="button" data-act="build" disabled aria-describedby="quotaNote">' + I.build + 'Parcelle offerte déjà utilisée</button>' +
+            '<p class="note" id="quotaNote">Une seule parcelle offerte par compte, et la vôtre est utilisée. Une parcelle de plus demande un droit payé (pas de paiement en recette).</p>'
+          : '<button class="btn-primary" type="button" data-act="build">' + I.build + 'Construire (offerte)</button>' +
+            '<p class="note" id="quotaNote">Une parcelle offerte par compte. « Ma boutique », la parcelle de départ, ne compte pas.</p>')
+        : '<button class="btn-primary" type="button" data-act="build">' + (need ? I.card + 'Payer ' + pr + ' $ et construire' : I.build + 'Construire (' + (S.admin && k > FREE ? 'admin' : 'gratuit') + ')') + '</button>' +
+        '<p class="note">Les 3 premières parcelles sont gratuites, puis chacune coûte 1 $ de plus que la précédente.</p>');
     } else {
       h = S.place ? '<p class="ctx-text">La carte publique commune. Cliquez sur un bâtiment pour le visiter, ou sur une case libre pour y exposer votre projet.</p>' : S.readOnly ? '<p class="ctx-text">Cliquez sur un bâtiment pour voir le projet.</p>' : '';
     }
@@ -801,6 +839,11 @@
     var k = rank(), pr = priceOf(k), a = S.selected.split(',').map(Number);
     var name = ($('fName').value || '').trim() || ('Projet ' + k), brief = ($('fBrief').value || '').trim() || 'Brief à préciser.';
     var link = $('fLink') ? Number($('fLink').value) || null : null;
+    if (QUOTA_SRV()) {
+      if (!canBuild()) { var m = S.quota ? 'Une seule parcelle offerte par compte : elle est déjà utilisée.' : 'Vérification de la parcelle offerte en cours, réessayez dans un instant.'; say(m); $('live').textContent = m; return; }
+      S.quota.restantes--; // réservée tout de suite : une seconde confirmation dans cet onglet est refusée ; le serveur décide
+      place(a[0], a[1], name, brief, link); return;
+    }
     if (!canBuild()) {
       if (S.owner) { place(a[0], a[1], name, brief, link); return; } // ville du propriétaire : jamais d'achat
       if (!S.user) { openAuth('signup', 'Créez votre compte pour acheter la parcelle ' + k + '.'); return; }
@@ -815,14 +858,15 @@
   }
   function place(i, j, name, brief, link) {
     var c = S.city, id = c.nextId++;
-    var p = { id: id, i: i, j: j, name: name.slice(0, 60), brief: brief.slice(0, 600), kind: KINDS[(id - 2) % KINDS.length], status: 'chantier', links: link ? [link] : [], color: null, url: '', revenue: 0 };
+    var p = { id: id, cid: Math.random().toString(36).slice(2, 12), i: i, j: j, name: name.slice(0, 60), brief: brief.slice(0, 600), kind: KINDS[(id - 2) % KINDS.length], status: 'chantier', links: link ? [link] : [], color: null, url: '', revenue: 0 };
     c.parcels.push(p);
     var g = sets(); grow(g.island, i, j); c.island = Array.from(g.island);
     route(i, j, id);
     S.fresh[id] = 1; S.selected = key(i, j); S.hover = null;
     save(); render(); spawnPeople();
     say('Chantier lancé : ' + p.name);
-    setTimeout(function () { p.status = 'ouvert'; S.fresh[id] = 1; save(); render(); say(p.name + ' est ouverte.'); }, reduced ? 300 : 2600);
+    // si la parcelle a été retirée entre-temps (refus du serveur), rien à ouvrir ni à annoncer
+    setTimeout(function () { if (S.city.parcels.indexOf(p) < 0) return; p.status = 'ouvert'; S.fresh[id] = 1; save(); render(); say(p.name + ' est ouverte.'); }, reduced ? 300 : 2600);
   }
   function hire(key, custom) {
     var r = newResident(key, S.city.residents.length, custom);
@@ -1293,7 +1337,7 @@
           save(); render(); spawnPeople();
         }
       }).then(function () {
-        loadProviders(); loadSocial(); if (!openReturnFromQuery()) openParcelFromQuery();
+        loadProviders(); loadSocial(); loadQuota(); if (!openReturnFromQuery()) openParcelFromQuery();
         if (location.hash === '#nouveau') $('dockNew').click();
         if (/[?&]paid=/.test(location.search)) { history.replaceState(null, '', location.pathname); resumePending(); }
       });

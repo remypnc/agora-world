@@ -167,9 +167,11 @@
   };
   Query.prototype.upsert = function (row) {
     if (this.t !== 'agora_cities') return ko('recette : table non simulée');
-    return call('PUT', '/cities/me', row).then(function (r) { return r.ok ? { data: null, error: null } : { data: null, error: { message: r.body.error || 'Sauvegarde refusée' } }; },
+    return call('PUT', '/cities/me', row).then(function (r) { return r.ok ? { data: null, error: null } : { data: null, error: { message: r.body.error || 'Sauvegarde refusée', code: r.body.code || '' } }; },
       function () { return { data: null, error: { message: 'Serveur de recette injoignable.' } }; });
   };
+  // Quota de parcelles décidé par le serveur de recette (le navigateur ne fournit jamais de crédits)
+  B.recetteQuota = function () { return call('GET', '/quota').then(function (r) { return r.ok ? r.body : null; }, function () { return null; }); };
   B.rpc = (function (local) { return function (name) {
     if (name === 'agora_is_admin') return ok(false);
     if (name === 'agora_my_profile') return ok(cachedUser ? [{ code: 'RECETTE-' + cachedUser.id.slice(-4).toUpperCase() }] : []);

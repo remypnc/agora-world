@@ -115,3 +115,64 @@ test('villes et vitrines : chacun la sienne, l’autre compte reçoit 404, persi
     assert.equal((await req(s.url, 'GET', '/vitrines/' + put.json.id, { token: A2.token })).json.htmlHash, site.htmlHash);
   } finally { s.server.close(); }
 });
+
+// ---------- AG-QUOTA-01 : une parcelle offerte par compte (recette) ----------
+const PRESET = { id: 1, name: 'Ma boutique', i: 0, j: 0 };
+const city = (uid, parcels, extra = {}) => ({ owner: uid, data: { name: 'Ville', parcels, ...extra }, title: 'Ville' });
+const real = (id, cid) => ({ id, cid, name: 'Projet ' + id, i: id, j: 0 });
+
+test('quota : « Ma boutique » ne compte pas, première parcelle offerte, seconde refusée (402)', async () => {
+  const s = await fresh();
+  try {
+    const A = await signIn(s, 'proprietaire');
+    assert.deepEqual((await req(s.url, 'GET', '/quota', { token: A.token })).json, { offertes: 1, offerteUtilisee: false, droitsPayes: 0, restantes: 1 });
+    assert.equal((await req(s.url, 'PUT', '/cities/me', { token: A.token, body: city(A.user.id, [PRESET]) })).status, 200, 'ville de départ seule');
+    assert.equal((await req(s.url, 'GET', '/quota', { token: A.token })).json.restantes, 1, 'Ma boutique n’a rien consommé');
+    assert.equal((await req(s.url, 'PUT', '/cities/me', { token: A.token, body: city(A.user.id, [PRESET, real(2, 'a')]) })).status, 200);
+    assert.deepEqual((await req(s.url, 'GET', '/quota', { token: A.token })).json, { offertes: 1, offerteUtilisee: true, droitsPayes: 0, restantes: 0 });
+    const r = await req(s.url, 'PUT', '/cities/me', { token: A.token, body: city(A.user.id, [PRESET, real(2, 'a'), real(3, 'b')]) });
+    assert.deepEqual([r.status, r.json.code], [402, 'quota']);
+    assert.deepEqual((await req(s.url, 'GET', '/cities/me', { token: A.token })).json.data.parcels.map((p) => p.id), [1, 2], 'ville inchangée');
+    // les autres modifications des parcelles connues restent possibles (parcelles existantes préservées)
+    assert.equal((await req(s.url, 'PUT', '/cities/me', { token: A.token, body: city(A.user.id, [{ ...PRESET, name: 'Renommée' }, { ...real(2, 'a'), i: 9 }]) })).status, 200);
+  } finally { s.server.close(); }
+});
+
+test('quota : comptes isolés, droit consommé durable (suppression), crédits du navigateur ignorés, redémarrage', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agora-quota-'));
+  let s = await fresh({ dir });
+  try {
+  const A = await signIn(s, 'proprietaire'), B = await signIn(s, 'second');
+  assert.equal((await req(s.url, 'PUT', '/cities/me', { token: A.token, body: city(A.user.id, [PRESET, real(2, 'a')]) })).status, 200);
+  assert.equal((await req(s.url, 'PUT', '/cities/me', { token: B.token, body: city(B.user.id, [PRESET, real(2, 'x')]) })).status, 200, 'B a sa propre parcelle offerte');
+  assert.equal((await req(s.url, 'PUT', '/cities/me', { token: A.token, body: city(A.user.id, [PRESET]) })).status, 200, 'suppression acceptée');
+  assert.equal((await req(s.url, 'PUT', '/cities/me', { token: A.token, body: city(A.user.id, [PRESET, real(3, 'c')]) })).status, 402, 'la suppression ne rend pas le droit');
+  // remettre exactement la parcelle supprimée (même id, même empreinte) : acceptée sans consommer, le compte reste à 1
+  assert.equal((await req(s.url, 'PUT', '/cities/me', { token: A.token, body: city(A.user.id, [PRESET, real(2, 'a')]) })).status, 200);
+  assert.equal((await req(s.url, 'PUT', '/cities/me', { token: A.token, body: city(A.user.id, [PRESET, real(2, 'a'), real(3, 'c')]) })).status, 402, 'mais aucune parcelle de plus');
+  const forged = { ...city(A.user.id, [PRESET, real(4, 'd')], { credits: 99 }), credits: 99 };
+  assert.equal((await req(s.url, 'PUT', '/cities/me', { token: A.token, body: forged })).status, 402, 'crédits envoyés par le navigateur ignorés');
+  assert.equal((await req(s.url, 'GET', '/cities/me', { token: A.token })).json.credits, 0);
+  } finally { s.server.close(); }
+  s = await fresh({ dir });
+  try {
+    const A2 = await signIn(s, 'proprietaire');
+    assert.equal((await req(s.url, 'GET', '/quota', { token: A2.token })).json.restantes, 0, 'droit consommé conservé après redémarrage');
+    assert.equal((await req(s.url, 'PUT', '/cities/me', { token: A2.token, body: city(A2.user.id, [PRESET, real(5, 'e')]) })).status, 402);
+  } finally { s.server.close(); }
+});
+
+test('quota : confirmations concurrentes → une seule création acceptée', async () => {
+  const s = await fresh();
+  try {
+    const A = await signIn(s, 'proprietaire');
+    // deux onglets partis du même état : même id, empreintes différentes, positions différentes
+    const tabs = [city(A.user.id, [PRESET, { ...real(2, 'onglet1'), i: 3 }]), city(A.user.id, [PRESET, { ...real(2, 'onglet2'), i: -3 }]),
+                  city(A.user.id, [PRESET, real(3, 'onglet3')])];
+    const out = await Promise.all(tabs.map((b) => req(s.url, 'PUT', '/cities/me', { token: A.token, body: b })));
+    assert.deepEqual(out.map((r) => r.status).sort(), [200, 402, 402]);
+    const kept = (await req(s.url, 'GET', '/cities/me', { token: A.token })).json.data.parcels.filter((p) => p.id !== 1);
+    assert.equal(kept.length, 1, 'une seule parcelle réelle enregistrée');
+    assert.equal((await req(s.url, 'GET', '/quota', { token: A.token })).json.restantes, 0);
+  } finally { s.server.close(); }
+});
