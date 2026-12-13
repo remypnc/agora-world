@@ -36,7 +36,8 @@
     "test:vitrine-echec": "python3 tests/ville/e2e_vitrine_echec.py",
     "test:vitrine-ailleurs": "python3 tests/ville/e2e_vitrine_ailleurs.py",
     "test:redemarrage": "python3 tests/ville/e2e_redemarrage.py",
-    "test:retour-vitrine": "python3 tests/ville/e2e_retour_vitrine.py"
+    "test:retour-vitrine": "python3 tests/ville/e2e_retour_vitrine.py",
+    "test:vitrine-pied": "python3 tests/ville/e2e_vitrine_pied.py"
   },
   "license": "MIT"
 }

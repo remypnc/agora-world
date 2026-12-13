@@ -8,13 +8,16 @@
 <style>
 :root{--bg:#f4f4f1;--ink:#111}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
-iframe{position:fixed;inset:0 0 34px 0;width:100%;height:calc(100% - 34px);border:0;background:#fff}
-.bar{position:fixed;left:0;right:0;bottom:0;height:34px;display:flex;align-items:center;justify-content:center;gap:8px;background:#111;color:#eee;font-size:12.5px}
-.bar a{color:#fff}
+/* Bandeau du bas : une seule phrase en flux normal (le lien en fait partie), hauteur selon le contenu, taille en rem
+   (12,5 px par défaut, suit la taille de texte choisie). La page s'arrête où commence le bandeau (--bar-h, voir script). */
+iframe{position:fixed;inset:0 0 var(--bar-h,34px) 0;width:100%;height:calc(100% - var(--bar-h,34px));border:0;background:#fff}
+.bar{position:fixed;left:0;right:0;bottom:0;box-sizing:border-box;min-height:34px;padding:8px 14px;background:#111;color:#eee;font-size:.78125rem;line-height:1.4;text-align:center;overflow-wrap:anywhere}
+.bar a{color:#fff;text-underline-offset:2px}
+.bar a:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:2px}
 .msg{max-width:520px;margin:0 auto;padding:96px 24px;text-align:center;line-height:1.6}
 /* États d'une vitrine privée (environnement de test) : mêmes repères que la ville */
 body.prive{--paper:#fff;--soft:#f3f3f0;--mute:#5e5e5e;--line:#e2e2de;background:radial-gradient(circle at 1px 1px,rgba(0,0,0,.07) 1px,transparent 1.5px) 0 0/28px 28px,radial-gradient(ellipse at 50% 40%,#f6f6f3 0%,#e4e4e0 60%,#d3d3cf 100%);font-family:'Onest',system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:#111}
-body.prive .msg{display:flex;min-height:calc(100% - 34px);box-sizing:border-box;align-items:center;justify-content:center;max-width:none;padding:24px 18px 58px;text-align:left}
+body.prive .msg{display:flex;min-height:calc(100% - var(--bar-h,34px));box-sizing:border-box;align-items:center;justify-content:center;max-width:none;padding:24px 18px calc(var(--bar-h,34px) + 24px);text-align:left}
 .etat{width:100%;max-width:440px;box-sizing:border-box;padding:28px 26px 26px;border-radius:22px;background:var(--paper);border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.08)}
 .etat-k{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .etat-k i{width:8px;height:8px;border-radius:50%;background:#b9b9b4;flex:none}
@@ -44,6 +47,16 @@ body.prive .msg{display:flex;min-height:calc(100% - 34px);box-sizing:border-box;
 <script src="env.js"></script>
 <script src="vitrine-modele.js"></script>
 <script src="vitrine-store.js"></script>
+<script>
+/* Hauteur réelle du bandeau du bas → --bar-h : la vitrine et les écrans d'état s'arrêtent au-dessus, quelle que soit
+   la largeur ou la taille du texte. */
+(function () {
+  var bar = document.getElementById('bar'), root = document.documentElement;
+  function fit() { root.style.setProperty('--bar-h', Math.ceil(bar.getBoundingClientRect().height) + 'px'); }
+  fit();
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(bar); else window.addEventListener('resize', fit);
+})();
+</script>
 <script>
 (function () {
   var qs = new URLSearchParams(location.search), id = qs.get('s') || '', local = qs.get('local') || '', remote = qs.get('remote') || '';
