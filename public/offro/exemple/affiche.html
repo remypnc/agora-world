@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Affiche comptoir — exemple OFFRO</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/offro/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/offro/offro.css">
+<style>
+body{background:var(--cream-2)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:16px}
+.a4{width:min(210mm,calc(100vw - 32px));aspect-ratio:210/297;margin:0 auto 40px;background:var(--paper);box-shadow:0 20px 50px rgba(60,30,10,.16);position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;padding:7% 8%;container-type:inline-size}
+.a4 .rb{position:absolute;left:0;right:0;top:15%;height:3.2%;background:var(--brick)}
+.a4 .rb.v{top:0;bottom:0;left:auto;right:12%;width:3.2%;height:auto}
+.a4 small{position:relative;font-size:3cqw;letter-spacing:.2em;text-transform:uppercase;font-weight:700;color:var(--mute);background:var(--paper);padding:0 3cqw}
+.a4 h1{position:relative;font-family:'Instrument Serif',serif;font-weight:400;font-size:13cqw;line-height:.92;margin:12cqw 0 4cqw;background:var(--paper);padding:0 2cqw}
+.a4 p{position:relative;font-size:3.6cqw;color:var(--mute);margin:0 0 6cqw;max-width:30ch;background:var(--paper)}
+#qr{position:relative;background:#fff;padding:3cqw;border-radius:3cqw;box-shadow:0 0 0 1px var(--line)}
+#qr img,#qr canvas{width:36cqw!important;height:36cqw!important;image-rendering:pixelated}
+#qr .fb{width:36cqw;font-size:3cqw;word-break:break-all}
+.a4 .u{position:relative;margin-top:4cqw;font-weight:700;font-size:3.4cqw;background:var(--paper)}
+.a4 .who{position:relative;margin-top:auto;font-family:'Instrument Serif',serif;font-size:6cqw;background:var(--paper);padding:0 2cqw}
+.a4 .tiny{position:relative;font-size:2.2cqw;color:var(--mute);margin-top:1cqw;background:var(--paper)}
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}
+  .demo,.bar{display:none}
+  .a4{width:210mm;height:297mm;margin:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="demo">Exemple OFFRO · restaurant fictif · <a href="/offro/">Retour à OFFRO</a></div>
+<div class="bar"><button class="btn btn-brick" type="button" onclick="window.print()">Imprimer l'affiche A4</button><a class="btn btn-ghost" href="/offro/exemple/">Voir la page « Offrir »</a></div>
+<div class="a4">
+  <span class="rb v"></span>
+  <small>Le Petit Comptoir</small>
+  <h1>Offrez-nous à Noël</h1>
+  <p>Un dîner, un brunch ou le montant de votre choix. Le bon arrive tout de suite, prêt à imprimer.</p>
+  <div id="qr" role="img" aria-label="QR code vers la page Offrir"></div>
+  <div class="u" id="u"></div>
+  <div class="who">Bons cadeaux en vente ici</div>
+  <div class="tiny">Valables 12 mois · demandez au comptoir</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function () {
+  var url = location.origin + '/offro/exemple/';
+  document.getElementById('u').textContent = url.replace(/^https?:\/\//, '');
+  var box = document.getElementById('qr');
+  if (window.QRCode) { new QRCode(box, { text: url, width: 512, height: 512, colorDark: '#1d1713', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); }
+  else { var d = document.createElement('div'); d.className = 'fb'; d.textContent = url; box.appendChild(d); }
+})();
+</script>
+</body>
+</html>

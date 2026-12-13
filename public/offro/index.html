@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OFFRO — Le bon cadeau de votre restaurant, prêt avant Noël</title>
+<meta name="description" content="Pour les petits restaurants, salons et ateliers : une page « Offrir », un bon cadeau PDF numéroté, un registre des bons et une affiche QR. Prêt en 48 h, 39 €, sans commission.">
+<link rel="icon" type="image/svg+xml" href="/offro/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/offro/offro.css">
+<style>
+/* hero */
+.hero{background:var(--cream);overflow:hidden}
+.hero nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.hero nav a.small{font-size:15px;text-decoration:none;opacity:.8}
+.hero nav a.small:hover{opacity:1;text-decoration:underline}
+.hero-in{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding:48px 0 96px}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;background:var(--paper);border:1px solid var(--line);padding:7px 14px;border-radius:999px}
+.kicker i{width:8px;height:8px;border-radius:50%;background:var(--brick);box-shadow:0 0 0 4px rgba(180,69,47,.18)}
+.hero h1{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(46px,7vw,92px);line-height:.95;letter-spacing:-.02em;margin:22px 0}
+.hero h1 em{color:var(--brick)}
+.lead{font-size:clamp(18px,1.8vw,21px);max-width:36ch;color:var(--mute);margin:0 0 30px}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+/* the voucher mock */
+.stack{position:relative;justify-self:center;width:min(420px,88vw);aspect-ratio:1.45}
+.bon{position:absolute;inset:0;background:var(--paper);border-radius:18px;box-shadow:0 30px 60px rgba(60,30,10,.18),0 0 0 1px var(--line);padding:26px 28px;display:flex;flex-direction:column;overflow:hidden}
+.bon.back{transform:rotate(-6deg) translate(-18px,14px);background:var(--cream-2)}
+.bon.front{transform:rotate(2deg)}
+.bon::before{content:'';position:absolute;top:0;bottom:0;right:92px;border-left:2px dashed var(--line)}
+.bon .ribbon{position:absolute;top:0;bottom:0;right:34px;width:16px;background:var(--brick)}
+.bon small,.bon .for{max-width:calc(100% - 90px)}
+.bon small{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.bon .t{font-family:'Instrument Serif',serif;font-size:clamp(26px,3.6vw,36px);line-height:1;margin:10px 0 6px;max-width:calc(100% - 90px)}
+.bon .for{color:var(--mute);font-size:15px}
+.bon .foot{margin-top:auto;display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);max-width:calc(100% - 90px)}
+.bon .foot b{color:var(--ink);font-variant-numeric:tabular-nums}
+/* sections */
+section{padding:96px 0}
+.h2{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(36px,4.6vw,58px);line-height:1;letter-spacing:-.015em;margin:0 0 18px;max-width:20ch}
+.sub{color:var(--mute);font-size:19px;max-width:58ch;margin:0}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:48px}
+.facts div{background:var(--paper);border-radius:var(--r);padding:26px;border:1px solid var(--line)}
+.facts b{display:block;font-family:'Instrument Serif',serif;font-weight:400;font-size:46px;line-height:1;margin-bottom:10px;color:var(--brick)}
+.facts p{margin:0;color:var(--mute)}
+.src{font-size:14px;color:var(--mute);margin-top:18px}
+.get{background:var(--ink);color:#fff}
+.get .sub{color:rgba(255,255,255,.72)}
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px}
+.item{border:1px solid rgba(255,255,255,.14);border-radius:var(--r);padding:24px;background:rgba(255,255,255,.04)}
+.item svg{width:34px;height:34px;margin-bottom:14px}
+.item b{display:block;font-size:19px;margin-bottom:6px}
+.item p{margin:0;color:rgba(255,255,255,.72);font-size:15.5px}
+.item.bonus{background:var(--brick);border-color:var(--brick)}
+.item.bonus p{color:rgba(255,255,255,.88)}
+.get .ctas{margin-top:40px}
+.get .btn-ghost{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6)}
+.how{background:var(--cream-2)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:48px;counter-reset:s}
+.steps div{background:var(--paper);border-radius:var(--r);padding:24px}
+.steps div::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--brick);color:#fff;font-weight:800;margin-bottom:14px}
+.steps b{display:block;font-size:18px;margin-bottom:6px}
+.steps p{margin:0;color:var(--mute);font-size:15.5px}
+.agora{margin-top:40px;background:var(--paper);border-radius:var(--r);padding:26px;border:1px solid var(--line)}
+.agora h3{margin:0 0 14px;font-size:18px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;padding:0;list-style:none}
+.chain li{background:var(--cream);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:600;font-size:15px}
+.chain li.new{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chain .arr{border:0;background:none;padding:0;color:var(--mute)}
+.agora p{margin:14px 0 0;color:var(--mute);font-size:15.5px}
+.price{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:18px;margin-top:48px}
+.plan{background:var(--paper);border-radius:var(--r);padding:30px;border:1px solid var(--line);display:flex;flex-direction:column}
+.plan.main{background:var(--brick);color:#fff;border:0}
+.plan h3{margin:0;font-size:20px}
+.plan .amt{font-family:'Instrument Serif',serif;font-size:68px;line-height:1;margin:14px 0 4px}
+.plan .per{opacity:.8;margin-bottom:20px}
+.plan ul{margin:0 0 28px;padding-left:20px;display:grid;gap:6px}
+.plan .btn{margin-top:auto;align-self:flex-start}
+.plan.main .btn{background:#fff;color:var(--brick)}
+.fine{font-size:14.5px;color:var(--mute);margin-top:22px;max-width:72ch}
+details{background:var(--paper);border-radius:16px;padding:18px 22px;border:1px solid var(--line);margin-top:10px}
+summary{cursor:pointer;font-weight:700;font-size:17.5px;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'+';font-size:22px;line-height:1;color:var(--mute)}
+details[open] summary::after{content:'–'}
+details p{margin:12px 0 0;color:var(--mute)}
+footer{background:var(--ink);color:rgba(255,255,255,.7);padding:40px 0;font-size:14.5px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:center}
+footer a{color:#fff}
+@media (max-width:960px){
+  .hero-in{grid-template-columns:1fr;padding-bottom:72px}
+  .items,.steps{grid-template-columns:repeat(2,1fr)}
+  .facts,.price{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  section{padding:72px 0}
+  .items,.steps{grid-template-columns:1fr}
+  .ctas .btn{flex:1 1 100%}
+  .hero nav a.small{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="/offro/"><img src="/offro/favicon.svg" alt="" width="26" height="26">OFFRO</a>
+      <a class="small" href="/offro/exemple/">Voir un exemple</a>
+    </nav>
+    <div class="hero-in">
+      <div>
+        <span class="kicker"><i></i>Prêt en 48 h · jusqu'au 23 décembre</span>
+        <h1>Vos clients veulent vous <em>offrir</em>. Donnez-leur un bon cadeau.</h1>
+        <p class="lead">Restaurants, salons, ateliers : OFFRO crée votre page « Offrir », un bon cadeau PDF numéroté et le registre qui va avec. Vous gardez votre moyen de paiement, sans commission.</p>
+        <div class="ctas">
+          <a class="btn btn-brick" href="#prix">Commander mon kit · 39 €</a>
+          <a class="btn btn-ghost" href="/offro/exemple/">Voir un exemple</a>
+        </div>
+      </div>
+      <div class="stack" aria-hidden="true">
+        <div class="bon back"><span class="ribbon"></span></div>
+        <div class="bon front">
+          <span class="ribbon"></span>
+          <small>Bon cadeau · Le Petit Comptoir</small>
+          <div class="t">Le dîner du dimanche, pour deux</div>
+          <div class="for">Pour Camille, de la part de Jules</div>
+          <div class="foot"><span>N° <b>PC-7K2P</b></span><span>Valable jusqu'au <b>31/12/2027</b></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section>
+  <div class="wrap">
+    <h2 class="h2">À Noël, on compte chaque euro… et on veut quand même faire plaisir.</h2>
+    <p class="sub">Un bon cadeau chez vous, c'est un cadeau qui a du sens pour celui qui offre, et un client de plus pour vous en janvier. Encore faut-il qu'il puisse l'acheter.</p>
+    <div class="facts">
+      <div><b>383 €</b><p>Budget moyen des fêtes cette année dans le Grand Est, contre 449 € en 2025. Le prix devient « l'arbitre absolu » pour un habitant sur deux.</p></div>
+      <div><b>13 %</b><p>des clients de l'an dernier prévoient de bouder les boutiques indépendantes cette année, surtout pour réduire leurs dépenses.</p></div>
+      <div><b>34 %</b><p>des TPE et PME utilisent déjà l'IA pour produire textes, voix ou images. Vos concurrents s'y mettent.</p></div>
+    </div>
+    <p class="src">Sources : étude Ankorstore relayée par <a href="https://www.lagazettefrance.fr/article/noel-2026-les-commercants-de-meurthe-et-moselle-ripostent-face-au-recul-des-budgets" target="_blank" rel="noopener">La Gazette France</a> (18 nov. 2026) ; <a href="https://presse.economie.gouv.fr/barometre-france-num-2026-quatre-tpe-pme-sur-dix-utilisent-desormais-lintelligence-artificielle/" target="_blank" rel="noopener">Baromètre France Num 2026</a>, ministère de l'Économie.</p>
+  </div>
+</section>
+
+<section class="get" id="kit">
+  <div class="wrap">
+    <h2 class="h2">Ce que vous recevez en 48 h</h2>
+    <p class="sub">Tout est à votre nom, avec vos vrais prix. Vous relisez et validez avant que quoi que ce soit soit en ligne.</p>
+    <div class="items">
+      <div class="item">
+        <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="16" height="28" rx="3"/><path d="M14 26h6"/></svg>
+        <b>Une page « Offrir »</b><p>Sur mobile, 3 bons au choix : un montant, une expérience (« le dîner pour deux »), un bon libre.</p>
+      </div>
+      <div class="item">
+        <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="28" height="18" rx="2"/><path d="M23 8v18" stroke-dasharray="2 3"/></svg>
+        <b>Un bon PDF élégant</b><p>Prénom, petit mot, numéro unique et date de validité. À imprimer ou à envoyer par e-mail.</p>
+      </div>
+      <div class="item">
+        <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h20v26H7z"/><path d="M12 11l2 2 4-4M12 19l2 2 4-4M21 12h2M21 20h2"/></svg>
+        <b>Le registre des bons</b><p>Chaque bon y a son numéro. Vous le cochez « utilisé » depuis votre téléphone, au moment de l'encaissement.</p>
+      </div>
+      <div class="item">
+        <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="9" height="9"/><rect x="20" y="5" width="9" height="9"/><rect x="5" y="20" width="9" height="9"/><path d="M20 20h3v3h-3zM26 26h3v3h-3zM26 20h3M20 26v3"/></svg>
+        <b>Une affiche QR</b><p>Format A4 pour le comptoir ou la vitrine. Le QR code mène à votre page « Offrir ».</p>
+      </div>
+      <div class="item">
+        <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="26" height="26" rx="7"/><circle cx="17" cy="17" r="6"/><circle cx="24.5" cy="9.5" r="1"/></svg>
+        <b>4 visuels + un message</b><p>Pour Instagram ou Facebook, et un message prêt à envoyer à vos clients fidèles.</p>
+      </div>
+      <div class="item bonus">
+        <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="26" height="23" rx="3"/><path d="M4 13h26M11 4v6M23 4v6"/></svg>
+        <b>Option « Bonus janvier »</b><p>Pour 50 € offerts, 10 € à dépenser du 7 janvier au 28 février. De quoi remplir les semaines creuses.</p>
+      </div>
+    </div>
+    <div class="ctas">
+      <a class="btn btn-brick" href="/offro/exemple/">Essayer la page d'exemple</a>
+      <a class="btn btn-ghost" href="/offro/exemple/registre.html">Voir le registre</a>
+    </div>
+  </div>
+</section>
+
+<section class="how">
+  <div class="wrap">
+    <h2 class="h2">Comment ça marche</h2>
+    <div class="steps">
+      <div><b>Vous nous écrivez</b><p>Votre carte ou vos prestations, vos prix, votre logo, quelques photos, votre moyen de paiement et la durée de validité voulue.</p></div>
+      <div><b>On prépare tout</b><p>Textes, page « Offrir », bon PDF, registre, affiche et visuels, sous 48 h.</p></div>
+      <div><b>Vous validez</b><p>Vous relisez chaque texte et chaque prix. Rien n'est en ligne sans votre accord.</p></div>
+      <div><b>Vous encaissez</b><p>Comme d'habitude : au comptoir, au terminal ou avec votre lien de paiement. OFFRO ne touche à rien.</p></div>
+    </div>
+    <div class="agora">
+      <h3>Fabriqué dans AGORA, par 5 parcelles reliées</h3>
+      <ul class="chain">
+        <li>Accueil commerçant</li><li class="arr">→</li>
+        <li>Scripteur</li><li class="arr">→</li>
+        <li>Page « Offrir »</li><li class="arr">→</li>
+        <li class="new">Greffier</li><li class="arr">+</li>
+        <li>Atelier affiche</li>
+      </ul>
+      <p>L'Accueil fait la fiche de votre commerce. Le Scripteur nomme vos bons et écrit les textes, sans aucun prix inventé. La page « Offrir » génère les bons, le Greffier tient le registre et vous prévient 30 jours avant l'expiration d'un bon non utilisé, l'Atelier fait l'affiche et les visuels. Un humain valide chaque kit avant envoi.</p>
+    </div>
+  </div>
+</section>
+
+<section id="prix">
+  <div class="wrap">
+    <h2 class="h2">Un prix, une fois</h2>
+    <p class="sub">Pas d'abonnement, pas de commission sur vos bons.</p>
+    <div class="price">
+      <div class="plan main">
+        <h3>Kit Noël</h3>
+        <div class="amt">39 €</div>
+        <div class="per">pour un commerce · livré en 48 h</div>
+        <ul>
+          <li>Page « Offrir » avec 3 bons</li>
+          <li>Bon cadeau PDF numéroté</li>
+          <li>Registre des bons</li>
+          <li>Affiche QR A4 + 4 visuels</li>
+          <li>Message aux clients fidèles</li>
+        </ul>
+        <a class="btn" href="mailto:contact@okeysho.com?subject=OFFRO%20%E2%80%94%20Kit%20No%C3%ABl&body=Nom%20du%20commerce%20%3A%0AAdresse%20%3A%0AType%20(restaurant%2C%20salon%2C%20atelier%E2%80%A6)%20%3A%0AMoyen%20de%20paiement%20actuel%20%3A%0ADur%C3%A9e%20de%20validit%C3%A9%20souhait%C3%A9e%20%3A%0AOption%20Bonus%20janvier%20(oui%2Fnon)%20%3A%0A">Commander par e-mail</a>
+      </div>
+      <div class="plan">
+        <h3>Rue commerçante</h3>
+        <div class="amt">149 €</div>
+        <div class="per">pour 5 commerces</div>
+        <ul>
+          <li>Un kit complet par commerce</li>
+          <li>Une affiche commune « Offrez local »</li>
+          <li>Idéal pour une union de commerçants</li>
+        </ul>
+        <a class="btn btn-ink" href="mailto:contact@okeysho.com?subject=OFFRO%20%E2%80%94%20Pack%20rue%20commer%C3%A7ante">Nous écrire</a>
+      </div>
+      <div class="plan">
+        <h3>Saint-Valentin</h3>
+        <div class="amt">19 €</div>
+        <div class="per">pour réutiliser votre kit</div>
+        <ul>
+          <li>Nouveaux textes et visuels</li>
+          <li>Même page, même registre</li>
+          <li>Prêt début février</li>
+        </ul>
+        <a class="btn btn-ink" href="mailto:contact@okeysho.com?subject=OFFRO%20%E2%80%94%20Saint-Valentin">Réserver</a>
+      </div>
+    </div>
+    <p class="fine">La commande part par e-mail à contact@okeysho.com : aucun paiement en ligne sur ce site. OFFRO prépare vos supports ; il ne vend pas vos bons à votre place et ne garantit aucun volume de ventes. Les conditions de vos bons (validité, remboursement, cession) restent les vôtres et sont affichées sur chaque bon.</p>
+  </div>
+</section>
+
+<section class="how">
+  <div class="wrap">
+    <h2 class="h2">Questions fréquentes</h2>
+    <details><summary>Comment mes clients paient-ils ?</summary><p>Avec ce que vous avez déjà : lien de paiement, terminal, ou paiement en boutique au retrait du bon. Le bon reçoit son numéro dans le registre ; vous le marquez « payé » quand l'argent est encaissé.</p></details>
+    <details><summary>Et si quelqu'un imprime un faux bon ?</summary><p>Chaque bon a un numéro unique. Au moment de l'utiliser, vous le cherchez dans le registre : s'il n'y est pas, ou s'il est déjà coché « utilisé », vous le voyez tout de suite.</p></details>
+    <details><summary>Quelle durée de validité choisir ?</summary><p>C'est vous qui décidez, et elle est écrite sur chaque bon. Beaucoup de commerces choisissent 12 mois. Le Greffier vous prévient 30 jours avant l'expiration des bons non utilisés pour relancer la personne.</p></details>
+    <details><summary>Je n'ai pas de site internet. Est-ce un problème ?</summary><p>Non. La page « Offrir » est hébergée pour vous. Vous partagez son lien sur Instagram, Google ou par SMS, et l'affiche QR fait le reste au comptoir.</p></details>
+    <details><summary>Le « Bonus janvier » me coûte-t-il de l'argent ?</summary><p>Oui, c'est une remise que vous offrez, à dépenser seulement sur une période creuse que vous choisissez. Si vous préférez ne pas le proposer, on le retire simplement de la page.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="logo" style="color:#fff">OFFRO <span style="font-weight:500;letter-spacing:0;opacity:.7">by OKEYSHO</span></span>
+    <span>Une parcelle d'<a href="/">AGORA</a> · <a href="mailto:contact@okeysho.com">contact@okeysho.com</a></span>
+  </div>
+</footer>
+</body>
+</html>

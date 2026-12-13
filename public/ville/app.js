@@ -637,7 +637,13 @@
     ['GIVRO · Veilleur', 'Liste les activités autour du logement depuis les sources officielles, avec la source et la date de chaque ligne.', '', ['GIVRO · Scripteur']],
     ['GIVRO · Scripteur', 'Écrit les plans neige / sans neige / pluie et le message aux clients, en français, espagnol et catalan.', '', ['GIVRO · Page séjour', 'GIVRO · Atelier affiche']],
     ['GIVRO · Page séjour', 'La page vivante du logement, hébergée par GIVRO et mise à jour pendant la saison.', 'https://agora-world-live.vercel.app/givro/s/?c=exemple-les-angles', []],
-    ['GIVRO · Atelier affiche', 'Visuels d\'annonce et fiche QR à poser dans le logement.', '', ['GIVRO · Page séjour']]
+    ['GIVRO · Atelier affiche', 'Visuels d\'annonce et fiche QR à poser dans le logement.', '', ['GIVRO · Page séjour']],
+    // OFFRO by OKEYSHO : bon cadeau numérique des petits restaurants, salons et ateliers, fait par 5 parcelles reliées
+    ['OFFRO · Accueil commerçant', 'Reçoit le brief (carte ou prestations, prix réels, logo, moyen de paiement, durée de validité) et en fait une fiche.', 'https://agora-world-live.vercel.app/offro/', ['OFFRO · Scripteur']],
+    ['OFFRO · Scripteur', 'Nomme les 3 bons et écrit la page, le bon PDF, les visuels et le message aux clients fidèles, sans prix inventé.', '', ['OFFRO · Page Offrir', 'OFFRO · Atelier affiche']],
+    ['OFFRO · Page Offrir', 'La page mobile où le client choisit, personnalise et imprime son bon numéroté.', 'https://agora-world-live.vercel.app/offro/exemple/', ['OFFRO · Greffier']],
+    ['OFFRO · Greffier', 'Tient le registre des bons (numéro, payé, utilisé) et prévient 30 jours avant l\'expiration des bons non utilisés.', 'https://agora-world-live.vercel.app/offro/exemple/registre.html', []],
+    ['OFFRO · Atelier affiche', 'Affiche A4 du comptoir avec QR code vers la page Offrir, et 4 visuels pour les réseaux.', 'https://agora-world-live.vercel.app/offro/exemple/affiche.html', ['OFFRO · Page Offrir']]
   ];
   function roleFromText(t) {
     t = String(t || '').toLowerCase();

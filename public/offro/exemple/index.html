@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offrir Le Petit Comptoir — exemple OFFRO</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/offro/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/offro/offro.css">
+<style>
+.page{max-width:560px;margin:0 auto;padding:0 18px 64px}
+.top{padding:30px 0 10px;text-align:center}
+.top .mark{width:64px;height:64px;border-radius:50%;background:var(--ink);color:var(--cream);display:grid;place-items:center;margin:0 auto 14px;font-family:'Instrument Serif',serif;font-size:30px}
+.top h1{font-family:'Instrument Serif',serif;font-weight:400;font-size:clamp(38px,9vw,52px);line-height:1;margin:0 0 8px}
+.top p{color:var(--mute);margin:0}
+h2{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:34px 0 12px}
+.choices{display:grid;gap:12px}
+.choice{position:relative;display:block;background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:18px 18px 18px 54px;cursor:pointer}
+.choice input{position:absolute;left:18px;top:21px;width:20px;height:20px;accent-color:var(--brick)}
+.choice b{display:block;font-size:18px}
+.choice span{color:var(--mute);font-size:15px}
+.choice em{position:absolute;right:18px;top:18px;font-style:normal;font-weight:800;font-size:18px}
+.choice:has(input:checked){border-color:var(--brick);box-shadow:0 0 0 3px rgba(180,69,47,.12)}
+.amounts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.amounts button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--cream);font:inherit;font-weight:700;cursor:pointer}
+.amounts button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.amounts input{width:110px;min-height:44px;border-radius:999px;border:1.5px solid var(--line);padding:0 14px;font:inherit;background:var(--cream)}
+label.f{display:block;font-weight:600;margin:14px 0 6px}
+.f+input,.f+textarea,input.t,textarea{width:100%;min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);padding:12px 14px;font:inherit;font-size:16px}
+textarea{min-height:90px;resize:vertical}
+.hint{font-size:14px;color:var(--mute);margin-top:6px}
+.bonus{margin-top:18px;background:var(--brick);color:#fff;border-radius:16px;padding:14px 16px;font-size:15.5px;display:none}
+.bonus.on{display:block}
+.go{width:100%;margin-top:26px}
+.cond{font-size:14px;color:var(--mute);margin-top:16px}
+/* result */
+#result{display:none}
+#result.on{display:block}
+.vchr{position:relative;background:var(--paper);border-radius:18px;box-shadow:0 20px 50px rgba(60,30,10,.16),0 0 0 1px var(--line);padding:26px 110px 24px 26px;overflow:hidden;min-height:240px;display:flex;flex-direction:column;margin-top:24px}
+.vchr::before{content:'';position:absolute;top:0;bottom:0;right:86px;border-left:2px dashed var(--line)}
+.vchr .rb{position:absolute;top:0;bottom:0;right:34px;width:16px;background:var(--brick)}
+.vchr small{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.vchr .t{font-family:'Instrument Serif',serif;font-size:clamp(26px,6vw,36px);line-height:1;margin:10px 0 6px}
+.vchr .for{color:var(--mute);font-size:15px}
+.vchr .msg{font-style:italic;font-family:'Instrument Serif',serif;font-size:19px;margin-top:10px;line-height:1.2}
+.vchr .foot{margin-top:auto;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:12.5px;color:var(--mute)}
+.vchr .foot b{color:var(--ink);font-variant-numeric:tabular-nums}
+.vchr .bn{font-size:12.5px;color:var(--brick);font-weight:700;margin-top:8px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.pay{background:var(--cream-2);border-radius:16px;padding:16px;margin-top:18px;font-size:15.5px}
+.pay b{display:block}
+@media (max-width:420px){.vchr{padding-right:80px}.vchr::before{right:62px}.vchr .rb{right:24px;width:12px}.acts{grid-template-columns:1fr}}
+@media print{
+  @page{size:A5 landscape;margin:0}
+  body{background:#fff}
+  body *{visibility:hidden}
+  .demo,.top,#form,.acts,.pay,#result>p{display:none}
+  .vchr,.vchr *{visibility:visible}
+  .vchr{position:fixed;inset:0;margin:0;border-radius:0;box-shadow:none;aspect-ratio:auto;padding:12mm 40mm 10mm 12mm}
+  .vchr::before{right:30mm}
+  .vchr .rb{right:12mm;width:6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="demo">Exemple OFFRO · restaurant fictif, aucun paiement réel · <a href="/offro/">Retour à OFFRO</a></div>
+<div class="page">
+  <header class="top">
+    <div class="mark" aria-hidden="true">PC</div>
+    <h1>Offrir Le Petit Comptoir</h1>
+    <p>Bistrot de quartier · cuisine du marché</p>
+  </header>
+
+  <form id="form" novalidate>
+    <h2>1. Choisissez le bon</h2>
+    <div class="choices" role="radiogroup">
+      <label class="choice"><input type="radio" name="kind" value="montant" checked><b>Un montant</b><span>À dépenser sur toute la carte.</span>
+        <div class="amounts" id="amounts">
+          <button type="button" data-v="30" aria-pressed="false">30 €</button>
+          <button type="button" data-v="50" aria-pressed="true">50 €</button>
+          <button type="button" data-v="80" aria-pressed="false">80 €</button>
+          <input id="custom" type="number" min="10" max="500" step="5" placeholder="Autre" inputmode="numeric" aria-label="Autre montant en euros">
+        </div>
+      </label>
+      <label class="choice"><input type="radio" name="kind" value="diner"><b>Le dîner du dimanche, pour deux</b><span>Entrée, plat, dessert et un verre de vin chacun.</span><em>62 €</em></label>
+      <label class="choice"><input type="radio" name="kind" value="brunch"><b>Le brunch du samedi</b><span>Pour une personne, boisson chaude et jus pressé compris.</span><em>24 €</em></label>
+    </div>
+    <div class="bonus" id="bonus"><b>Bonus janvier :</b> pour 50 € offerts, nous ajoutons 10 € à dépenser du 7 janvier au 28 février.</div>
+
+    <h2>2. Personnalisez</h2>
+    <label class="f" for="to">Pour</label>
+    <input class="t" id="to" autocomplete="off" placeholder="Prénom de la personne" maxlength="40" required>
+    <label class="f" for="from">De la part de</label>
+    <input class="t" id="from" autocomplete="off" placeholder="Votre prénom" maxlength="40" required>
+    <label class="f" for="msg">Petit mot (facultatif)</label>
+    <textarea id="msg" maxlength="140" placeholder="Joyeux Noël ! On y va ensemble ?"></textarea>
+    <p class="hint">140 caractères maximum.</p>
+
+    <button class="btn btn-brick go" type="submit">Créer le bon</button>
+    <p class="cond">Bon valable 12 mois, utilisable en une ou plusieurs fois, non remboursable. Le restaurant vérifie le numéro dans son registre au moment de l'utiliser.</p>
+  </form>
+
+  <div id="result" aria-live="polite">
+    <div class="vchr" id="vchr">
+      <span class="rb"></span>
+      <small>Bon cadeau · Le Petit Comptoir</small>
+      <div class="t" id="vT"></div>
+      <div class="for" id="vF"></div>
+      <div class="msg" id="vM"></div>
+      <div class="bn" id="vB"></div>
+      <div class="foot"><span>N° <b id="vN"></b></span><span>Valable jusqu'au <b id="vD"></b></span><span>12 rue des Halles (adresse fictive)</span></div>
+    </div>
+    <div class="acts">
+      <button class="btn btn-ink" type="button" id="print">Imprimer ou enregistrer en PDF</button>
+      <button class="btn btn-ghost" type="button" id="again">Créer un autre bon</button>
+    </div>
+    <div class="pay"><b>Et le paiement ?</b>Dans la vraie version, un bouton « Payer » ouvre ici le moyen de paiement du restaurant (lien de paiement, ou « je règle au comptoir »). Le bon apparaît dans le <a href="/offro/exemple/registre.html">registre du restaurant</a> et devient « payé » quand le restaurant encaisse.</div>
+    <p class="hint">Ici, c'est une démonstration : le bon n'est enregistré que dans ce navigateur.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KEY = 'offro-demo-registre';
+  var amount = 50;
+  var form = document.getElementById('form');
+  var amounts = document.getElementById('amounts');
+  var custom = document.getElementById('custom');
+  var bonus = document.getElementById('bonus');
+  function kind() { return form.querySelector('input[name=kind]:checked').value; }
+  function value() { return kind() === 'diner' ? 62 : kind() === 'brunch' ? 24 : amount; }
+  function refresh() { bonus.classList.toggle('on', value() >= 50); }
+  amounts.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    amount = +b.dataset.v; custom.value = '';
+    amounts.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    form.querySelector('input[value=montant]').checked = true; refresh();
+  });
+  custom.addEventListener('input', function () {
+    var v = Math.round(+custom.value);
+    if (v >= 10) { amount = Math.min(v, 500); amounts.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); form.querySelector('input[value=montant]').checked = true; }
+    refresh();
+  });
+  form.addEventListener('change', refresh);
+
+  function code() {
+    var abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', s = '';
+    var r = new Uint32Array(4); (window.crypto || window.msCrypto).getRandomValues(r);
+    for (var i = 0; i < 4; i++) s += abc[r[i] % abc.length];
+    return 'PC-' + s;
+  }
+  function fmt(d) { return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+  function load() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+  function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var to = document.getElementById('to'), from = document.getElementById('from');
+    if (!to.value.trim()) { to.focus(); to.setCustomValidity('Indiquez un prénom.'); to.reportValidity(); to.setCustomValidity(''); return; }
+    if (!from.value.trim()) { from.focus(); from.setCustomValidity('Indiquez votre prénom.'); from.reportValidity(); from.setCustomValidity(''); return; }
+    var k = kind(), v = value(), now = new Date(), exp = new Date(now); exp.setFullYear(exp.getFullYear() + 1);
+    var title = k === 'diner' ? 'Le dîner du dimanche, pour deux' : k === 'brunch' ? 'Le brunch du samedi' : v + ' € à la carte';
+    var bon = { n: code(), titre: title, montant: v, pour: to.value.trim(), de: from.value.trim(), msg: document.getElementById('msg').value.trim(), achat: now.toISOString(), exp: exp.toISOString(), bonus: v >= 50, paye: false, utilise: false };
+    var list = load(); list.unshift(bon); save(list);
+    document.getElementById('vT').textContent = title;
+    document.getElementById('vF').textContent = 'Pour ' + bon.pour + ', de la part de ' + bon.de;
+    document.getElementById('vM').textContent = bon.msg ? '« ' + bon.msg + ' »' : '';
+    document.getElementById('vB').textContent = bon.bonus ? '+ 10 € offerts à dépenser du 7 janvier au 28 février' : '';
+    document.getElementById('vN').textContent = bon.n;
+    document.getElementById('vD').textContent = fmt(exp);
+    form.style.display = 'none';
+    var res = document.getElementById('result'); res.classList.add('on');
+    res.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  document.getElementById('print').addEventListener('click', function () { window.print(); });
+  document.getElementById('again').addEventListener('click', function () {
+    form.reset(); amount = 50; amounts.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.v === '50' ? 'true' : 'false'); });
+    form.style.display = ''; document.getElementById('result').classList.remove('on'); refresh(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  refresh();
+})();
+</script>
+</body>
+</html>

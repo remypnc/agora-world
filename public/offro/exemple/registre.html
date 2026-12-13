@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registre des bons — exemple OFFRO</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/offro/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/offro/offro.css">
+<style>
+.page{max-width:760px;margin:0 auto;padding:0 18px 64px}
+h1{font-family:'Instrument Serif',serif;font-weight:400;font-size:clamp(38px,8vw,54px);line-height:1;margin:30px 0 6px}
+.lead{color:var(--mute);margin:0 0 22px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px}
+.stats div{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stats b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.stats span{color:var(--mute);font-size:14px}
+.find{display:flex;gap:10px;margin-bottom:10px}
+.find .btn{flex:0 0 auto;padding:0 20px}
+.find input{flex:1;min-width:0;min-height:50px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);padding:0 18px;font:inherit;font-size:16px;text-transform:uppercase}
+#found{min-height:24px;font-weight:600;margin:0 0 16px}
+#found.bad{color:var(--brick)}
+.list{display:grid;gap:10px}
+.row{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center}
+.row.hl{box-shadow:0 0 0 3px var(--gold)}
+.row .n{font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.row .d{color:var(--mute);font-size:14.5px}
+.row .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--cream-2)}
+.tag.warn{background:#fbe3c4;color:#6a3d06}
+.tag.done{background:var(--ink);color:#fff}
+.tag.ex{background:transparent;border:1px dashed var(--line);color:var(--mute)}
+.row .btns{display:flex;flex-direction:column;gap:6px}
+.row .btns button{min-height:40px;border-radius:999px;border:1.5px solid var(--line);background:var(--cream);font:inherit;font-weight:700;font-size:14px;padding:0 14px;cursor:pointer}
+.row .btns button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.empty{color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin-top:24px}
+@media (max-width:520px){.row{grid-template-columns:1fr}.row .btns{flex-direction:row}.row .btns button{flex:1}.stats b{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="demo">Exemple OFFRO · restaurant fictif · <a href="/offro/exemple/">Créer un bon</a> · <a href="/offro/">Retour à OFFRO</a></div>
+<div class="page">
+  <h1>Registre des bons</h1>
+  <p class="lead">Le Petit Comptoir · ce que voit le restaurant sur son téléphone.</p>
+  <div class="stats">
+    <div><b id="sOpen">0</b><span>bons en cours</span></div>
+    <div><b id="sSum">0 €</b><span>restant à servir</span></div>
+    <div><b id="sSoon">0</b><span>expirent sous 30 jours</span></div>
+  </div>
+  <form class="find" id="find"><input id="q" placeholder="N° du bon, ex. PC-7K2P" aria-label="Numéro du bon" autocomplete="off"><button class="btn btn-brick" type="submit">Vérifier</button></form>
+  <p id="found" aria-live="polite"></p>
+  <div class="list" id="list"></div>
+  <p class="note">Démonstration : les bons créés sur la page d'exemple sont gardés seulement dans ce navigateur. Les trois bons marqués « exemple » sont fictifs. Dans la vraie version, le registre est privé au commerce et le Greffier envoie un rappel 30 jours avant l'expiration de chaque bon non utilisé.</p>
+</div>
+<script>
+(function () {
+  var KEY = 'offro-demo-registre';
+  var DAY = 864e5, now = Date.now();
+  function iso(d) { return new Date(now + d * DAY).toISOString(); }
+  var SEED = [
+    { n: 'PC-7K2P', titre: 'Le dîner du dimanche, pour deux', montant: 62, pour: 'Camille', de: 'Jules', achat: iso(-340), exp: iso(25), paye: true, utilise: false, ex: true },
+    { n: 'PC-H4WQ', titre: '50 € à la carte', montant: 50, pour: 'Nadia', de: 'Sam', achat: iso(-20), exp: iso(345), bonus: true, paye: true, utilise: false, ex: true },
+    { n: 'PC-3MZR', titre: 'Le brunch du samedi', montant: 24, pour: 'Léo', de: 'Inès', achat: iso(-90), exp: iso(275), paye: true, utilise: true, ex: true }
+  ];
+  function load() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+  function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list.filter(function (b) { return !b.ex; }))); } catch (e) {} }
+  var mine = load();
+  var seedState = {}; try { seedState = JSON.parse(localStorage.getItem(KEY + '-seed') || '{}'); } catch (e) {}
+  SEED.forEach(function (b) { if (seedState[b.n]) { b.paye = seedState[b.n].paye; b.utilise = seedState[b.n].utilise; } });
+  var all = mine.concat(SEED);
+  function persist() {
+    save(all);
+    var s = {}; SEED.forEach(function (b) { s[b.n] = { paye: b.paye, utilise: b.utilise }; });
+    try { localStorage.setItem(KEY + '-seed', JSON.stringify(s)); } catch (e) {}
+  }
+  function fmt(d) { return new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function render(hl) {
+    var list = document.getElementById('list'); list.textContent = '';
+    var open = 0, sum = 0, soon = 0;
+    all.forEach(function (b) {
+      var left = (new Date(b.exp) - now) / DAY, expired = left < 0, warn = !b.utilise && !expired && left <= 30;
+      if (!b.utilise && !expired) { open++; sum += b.montant; if (warn) soon++; }
+      var row = el('div', 'row' + (hl === b.n ? ' hl' : '')); row.id = 'b-' + b.n;
+      var info = el('div');
+      info.appendChild(el('div', 'n', b.n + ' · ' + b.montant + ' €'));
+      info.appendChild(el('div', 'd', b.titre + ' · pour ' + b.pour + ', de ' + b.de));
+      info.appendChild(el('div', 'd', 'Acheté le ' + fmt(b.achat) + ' · valable jusqu\'au ' + fmt(b.exp)));
+      var tags = el('div', 'tags');
+      if (b.utilise) tags.appendChild(el('span', 'tag done', 'Utilisé'));
+      else if (expired) tags.appendChild(el('span', 'tag', 'Expiré'));
+      else if (warn) tags.appendChild(el('span', 'tag warn', 'Expire dans ' + Math.ceil(left) + ' j · relancer ' + b.de));
+      if (!b.paye) tags.appendChild(el('span', 'tag warn', 'Paiement à encaisser'));
+      if (b.bonus) tags.appendChild(el('span', 'tag', '+10 € bonus janvier'));
+      if (b.ex) tags.appendChild(el('span', 'tag ex', 'exemple'));
+      info.appendChild(tags);
+      var btns = el('div', 'btns');
+      [['paye', 'Payé'], ['utilise', 'Utilisé']].forEach(function (p) {
+        var bt = el('button', '', p[1]); bt.type = 'button'; bt.setAttribute('aria-pressed', b[p[0]] ? 'true' : 'false');
+        bt.addEventListener('click', function () { b[p[0]] = !b[p[0]]; persist(); render(b.n); });
+        btns.appendChild(bt);
+      });
+      row.appendChild(info); row.appendChild(btns); list.appendChild(row);
+    });
+    if (!all.length) list.appendChild(el('p', 'empty', 'Aucun bon pour le moment.'));
+    document.getElementById('sOpen').textContent = open;
+    document.getElementById('sSum').textContent = sum + ' €';
+    document.getElementById('sSoon').textContent = soon;
+  }
+  document.getElementById('find').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var q = document.getElementById('q').value.trim().toUpperCase().replace(/\s+/g, ''); if (!q) return;
+    if (q.indexOf('PC-') !== 0) q = 'PC-' + q.replace(/^PC/, '');
+    var f = document.getElementById('found'), b = all.filter(function (x) { return x.n === q; })[0];
+    if (!b) { f.className = 'bad'; f.textContent = q + ' : introuvable dans le registre. Ne l\'acceptez pas sans vérifier.'; render(); return; }
+    var expired = new Date(b.exp) < now;
+    f.className = (b.utilise || expired || !b.paye) ? 'bad' : '';
+    f.textContent = b.utilise ? q + ' : déjà utilisé.' : expired ? q + ' : expiré le ' + fmt(b.exp) + '.' : !b.paye ? q + ' : pas encore payé.' : q + ' : valide, ' + b.montant + ' € pour ' + b.pour + '.';
+    render(b.n); var r = document.getElementById('b-' + b.n); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  render();
+})();
+</script>
+</body>
+</html>
