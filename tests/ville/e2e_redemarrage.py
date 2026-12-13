@@ -6,16 +6,37 @@ Lancer : python3 tests/ville/e2e_redemarrage.py   (Chrome local, 390 px ; serveu
 - l'ancienne session de A est refusée (les sessions sont en mémoire) : il faut se reconnecter par code ;
 - A, depuis un navigateur neuf : même boutique, même brief, même lien, vitrine rendue avec la phrase du brief ;
 - B reste sans accès (même écran qu'un lien inexistant). Aucune IA, aucun service externe.
+- AG-RENDER-01 : le document HTML est réellement servi (réponse réseau du serveur de recette et contenu de la page)
+  et contient deux valeurs propres au brief ; il est absent pour B (réponse 404 sans HTML) et illisible pour un visiteur
+  qui n'a que l'URL (pas de session : écran de connexion, API en 401, page statique sans contenu de la vitrine).
 """
-import json, os, re, socket, sys, time
+import io, json, os, re, socket, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 import e2e_parcours_recette as T
 from e2e_private import serve, BASE, check, results, dock_new  # noqa
 from playwright.sync_api import sync_playwright
 
 SHOP = 'Atelier persistant (recette)'
-PHRASE = 'réparation de vélos le dimanche matin'
-BRIEF = 'Projet inventé pour la recette : ' + PHRASE + '.'
+PHRASE = 'réparation de vélos le dimanche matin'   # valeur propre au brief n° 1
+LIEU = 'cour pavée de la rue des Tilleuls'         # valeur propre au brief n° 2
+BRIEF = 'Projet inventé pour la recette : ' + PHRASE + ', dans la ' + LIEU + '.'
+VALUES = (PHRASE, LIEU)
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'docs', 'recette', 'rendu-local')
+
+def webp(page, name):
+    from PIL import Image
+    os.makedirs(OUT, exist_ok=True)
+    shot = page.screenshot(mask=[page.locator('#accountBtn')], mask_color='#111')
+    Image.open(io.BytesIO(shot)).convert('RGB').save(os.path.join(OUT, name + '.webp'), 'WEBP', quality=82)
+
+def api_get(page, base, vid, with_token):
+    # requête faite depuis la page : avec le jeton de SA session (jamais affiché), ou sans aucun jeton
+    return page.evaluate("""async ([base, vid, withToken]) => {
+      const h = {}; const t = localStorage.getItem('agora-test:recette-jeton');
+      if (withToken && t) h.authorization = 'Bearer ' + t;
+      const r = await fetch(base + '/vitrines/' + vid, { headers: h });
+      return { status: r.status, text: await r.text(), cache: r.headers.get('cache-control') };
+    }""", [base, vid, with_token])
 
 def port_closed(port):
     with socket.socket() as s:
@@ -60,9 +81,21 @@ def main():
             check('[A2] même boutique, même brief', a2.input_value('#pBrief') == BRIEF)
             check('[A2] même lien de vitrine proposé', a2.get_attribute('[data-vitrine-remote-link]', 'href') == link)
             check('[A2] « Reconstruire le site » (vitrine ouvrable depuis ce navigateur)', 'Reconstruire' in a2.inner_text('[data-act="buildSite"]'))
+            served = []
+            a2.on('response', lambda r: served.append(r) if re.search(r'/vitrines/srv-[0-9a-f]{8}$', r.url) and r.request.method == 'GET' else None)
             a2.goto(link); a2.wait_for_selector('iframe', timeout=10000)
             body = a2.frame_locator('iframe').locator('body').inner_text()
             check('[A2] le lien ouvre la vitrine enregistrée, brief rendu', a2.get_attribute('iframe', 'data-html-hash') == h and PHRASE in body and SHOP in body)
+            # AG-RENDER-01 : le HTML est réellement servi par le serveur de recette, puis affiché
+            r0 = served[-1] if served else None
+            payload = r0.json() if r0 and r0.ok else {}
+            html = payload.get('html', '')
+            check('[A2] HTML servi par le serveur (réponse 200, no-store), document complet', r0 is not None and r0.status == 200 and r0.headers.get('cache-control') == 'no-store' and html.lower().startswith('<!doctype html') and '</html>' in html.lower())
+            check('[A2] le HTML servi contient les deux valeurs propres au brief', all(v in html for v in VALUES))
+            check('[A2] le HTML servi s’annonce sans IA (modèle AGORA)', 'sans IA' in html and payload.get('mode') == 'modele')
+            srcdoc = a2.get_attribute('iframe', 'srcdoc') or ''
+            check('[A2] la page affiche ce même HTML (deux valeurs visibles)', srcdoc == html and all(v in body for v in VALUES))
+            webp(a2, '390-A-vitrine-servie')
             a2.reload(); a2.wait_for_selector('iframe')
             check('[A2] toujours la même après rechargement', a2.get_attribute('iframe', 'data-html-hash') == h)
             check('[A2] aucune IA ni service externe', not a2.bad, str(a2.bad))
@@ -75,7 +108,22 @@ def main():
             bp.goto(link); bp.wait_for_selector('.etat'); seen = bp.inner_html('#msg')
             bp.goto(re.sub(r'remote=srv-[0-9a-f]{8}', 'remote=srv-00000000', link)); bp.wait_for_selector('.etat'); none = bp.inner_html('#msg')
             check('[B] vitrine de A introuvable après redémarrage, même écran qu’un lien inexistant', 'data-etat="introuvable"' in seen and seen == none)
+            rb = api_get(bp, R.url, vid, True)
+            check('[B] avec sa propre session : 404, aucun HTML ni valeur du brief de A', rb['status'] == 404 and '<html' not in rb['text'].lower() and not any(v in rb['text'] for v in VALUES), str(rb['status']))
+            check('[B] aucune valeur du brief de A à l’écran', not any(v in bp.inner_text('body') for v in VALUES))
             b3.close()
+
+            # ---------- Visiteur : seulement l'URL, aucune session ----------
+            b4, vp = T.profile(p, 390, 844, True)
+            vp.goto(link); vp.wait_for_selector('.etat', timeout=10000)
+            check('[visiteur] écran « Connectez-vous », aucune vitrine affichée', vp.get_attribute('.etat', 'data-etat') == 'connexion' and vp.locator('iframe').count() == 0)
+            check('[visiteur] aucune valeur du brief à l’écran', not any(v in vp.inner_text('body') for v in VALUES))
+            rv = api_get(vp, R.url, vid, False)
+            check('[visiteur] l’API refuse sans session (401), aucun HTML', rv['status'] == 401 and '<html' not in rv['text'].lower() and not any(v in rv['text'] for v in VALUES), str(rv['status']))
+            raw = vp.request.get(link).text()
+            check('[visiteur] la page de l’URL ne contient pas la vitrine (coquille statique)', not any(v in raw for v in VALUES) and SHOP not in raw)
+            webp(vp, '390-visiteur-refuse')
+            b4.close()
             check('serveur : une seule vitrine pour A, aucune pour B', [k for k, v in R.data()['vitrines'].items() if v['owner'] == A['id']] == [vid] and not any(v['owner'] == B['id'] for v in R.data()['vitrines'].values()))
     finally:
         R.stop(); srv.shutdown()
