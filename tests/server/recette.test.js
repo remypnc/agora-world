@@ -2,7 +2,7 @@
 // Aucun code ni jeton n'est imprimé : les assertions les lisent dans la boîte locale (dossier temporaire).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startServer } from '../../server/recette/server.mjs';
@@ -96,15 +96,15 @@ test('villes et vitrines : chacun la sienne, l’autre compte reçoit 404, persi
   let s = await fresh({ dir });
   const A = await signIn(s, 'proprietaire'), B = await signIn(s, 'second');
   assert.equal((await req(s.url, 'PUT', '/cities/me', { token: A.token, body: { owner: B.user.id, data: { parcels: [] } } })).status, 403);
-  assert.equal((await req(s.url, 'PUT', '/cities/me', { token: A.token, body: { owner: A.user.id, data: { name: 'Ville A', parcels: [] }, title: 'Ville A' } })).status, 200);
+  assert.equal((await req(s.url, 'PUT', '/cities/me', { token: A.token, body: { owner: A.user.id, data: { name: 'Ville A', parcels: [{ id: 1, name: 'Ma boutique' }, { id: 2, cid: 'a', name: 'Boutique A' }] }, title: 'Ville A' } })).status, 200);
   assert.equal((await req(s.url, 'GET', '/cities/' + A.user.id, { token: B.token })).status, 404);
   assert.equal((await req(s.url, 'GET', '/cities/me', { token: B.token })).status, 404);
-  const put = await req(s.url, 'PUT', '/vitrines/by-parcel/1', { token: A.token, body: site });
+  const put = await req(s.url, 'PUT', '/vitrines/by-parcel/2', { token: A.token, body: site }); // parcelle réelle de A
   assert.equal(put.status, 200);
   const other = await req(s.url, 'GET', '/vitrines/' + put.json.id, { token: B.token });
   const none = await req(s.url, 'GET', '/vitrines/srv-00000000', { token: B.token });
   assert.deepEqual([other.status, other.json], [none.status, none.json], 'même réponse qu’une vitrine inexistante');
-  assert.equal((await req(s.url, 'PUT', '/vitrines/by-parcel/1', { token: A.token, body: { ...site, html: site.html + '<script>x</script>', htmlHash: M.hash(site.html + '<script>x</script>') } })).status, 400);
+  assert.equal((await req(s.url, 'PUT', '/vitrines/by-parcel/2', { token: A.token, body: { ...site, html: site.html + '<script>x</script>', htmlHash: M.hash(site.html + '<script>x</script>') } })).status, 400);
   s.server.close();
   s = await fresh({ dir });
   try {
@@ -174,5 +174,41 @@ test('quota : confirmations concurrentes → une seule création acceptée', asy
     const kept = (await req(s.url, 'GET', '/cities/me', { token: A.token })).json.data.parcels.filter((p) => p.id !== 1);
     assert.equal(kept.length, 1, 'une seule parcelle réelle enregistrée');
     assert.equal((await req(s.url, 'GET', '/quota', { token: A.token })).json.restantes, 0);
+  } finally { s.server.close(); }
+});
+
+// ---------- AG-STARTER-01 : vitrines réservées aux parcelles réelles du compte ----------
+test('vitrine : refusée sur le décor de départ, une parcelle inconnue ou celle d’un autre compte ; acceptée sur sa parcelle réelle', async () => {
+  const s = await fresh();
+  try {
+    const A = await signIn(s, 'proprietaire'), B = await signIn(s, 'second');
+    assert.equal((await req(s.url, 'PUT', '/vitrines/by-parcel/2', { token: A.token, body: site })).status, 403, 'aucune ville enregistrée');
+    await req(s.url, 'PUT', '/cities/me', { token: A.token, body: city(A.user.id, [PRESET]) });
+    const decor = await req(s.url, 'PUT', '/vitrines/by-parcel/1', { token: A.token, body: site });
+    assert.deepEqual([decor.status, decor.json.code], [403, 'parcelle'], 'décor de départ');
+    assert.equal((await req(s.url, 'PUT', '/vitrines/by-parcel/7', { token: A.token, body: site })).status, 403, 'parcelle inconnue');
+    await req(s.url, 'PUT', '/cities/me', { token: A.token, body: city(A.user.id, [PRESET, real(2, 'a')]) });
+    assert.equal((await req(s.url, 'PUT', '/vitrines/by-parcel/2', { token: A.token, body: site })).status, 200, 'parcelle réelle de A');
+    await req(s.url, 'PUT', '/cities/me', { token: B.token, body: city(B.user.id, [PRESET]) });
+    assert.equal((await req(s.url, 'PUT', '/vitrines/by-parcel/2', { token: B.token, body: site })).status, 403, 'B n’a pas de parcelle 2 : celle de A ne compte pas');
+    assert.equal(Object.keys(JSON.parse(readFileSync(join(s.dir, 'donnees.json'), 'utf8')).vitrines).length, 1, 'une seule vitrine créée');
+  } finally { s.server.close(); }
+});
+
+test('vitrine historique d’un décor : jamais supprimée, toujours lisible par son propriétaire', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agora-hist-'));
+  let s = await fresh({ dir });
+  const A = await signIn(s, 'proprietaire'); s.server.close();
+  // état laissé par une version antérieure : une vitrine enregistrée sur le décor (parcelle 1)
+  const file = join(dir, 'donnees.json'), d = { cities: { [A.user.id]: { owner: A.user.id, data: { parcels: [PRESET] }, credits: 0 } }, vitrines: {} };
+  d.vitrines['srv-0000abcd'] = { id: 'srv-0000abcd', owner: A.user.id, parcelKey: '1', title: 'Ancienne', html: site.html, htmlHash: site.htmlHash, mode: 'modele' };
+  writeFileSync(file, JSON.stringify(d));
+  s = await fresh({ dir });
+  try {
+    const A2 = await signIn(s, 'proprietaire');
+    const g = await req(s.url, 'GET', '/vitrines/srv-0000abcd', { token: A2.token });
+    assert.deepEqual([g.status, g.json.htmlHash], [200, site.htmlHash], 'toujours lisible');
+    assert.equal((await req(s.url, 'PUT', '/vitrines/by-parcel/1', { token: A2.token, body: site })).status, 403, 'mais plus de nouvelle écriture sur le décor');
+    assert.equal((await req(s.url, 'GET', '/vitrines/srv-0000abcd', { token: A2.token })).json.title, 'Ancienne', 'intacte');
   } finally { s.server.close(); }
 });

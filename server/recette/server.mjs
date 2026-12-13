@@ -149,6 +149,12 @@ export function startServer({ port = 0, origin, dir = mkdtempSync(join(tmpdir(),
       if (typeof html !== 'string' || !html || html.length > MAX_HTML) return send(res, 400, { error: 'Page manquante ou trop grande' });
       if (/<script/i.test(html)) return send(res, 400, { error: 'Une vitrine du modèle ne contient pas de script' });
       if (fnv(html) !== htmlHash) return send(res, 400, { error: 'Empreinte de la page incorrecte' });
+      // Une vitrine se construit seulement sur une parcelle RÉELLE de ce compte, présente dans sa ville enregistrée :
+      // jamais sur le décor de départ (id 1) ni sur une parcelle inconnue. Les vitrines déjà enregistrées restent lisibles.
+      const pid = Number(m[1]), owned = data.cities[u.id] && Array.isArray(data.cities[u.id].data.parcels) ? data.cities[u.id].data.parcels : [];
+      if (!Number.isInteger(pid) || pid === PRESET_ID || !owned.some((p) => p.id === pid)) {
+        return send(res, 403, { code: 'parcelle', error: 'Une vitrine se construit seulement sur une de vos parcelles réelles.' });
+      }
       const id = 'srv-' + fnv(u.id + ':' + m[1]);
       data.vitrines[id] = { id, owner: u.id, parcelKey: m[1], title: String(title || '').slice(0, 120), html, htmlHash, mode: 'modele', savedAt: new Date(now()).toISOString() };
       persist(); return send(res, 200, { id, savedAt: data.vitrines[id].savedAt });

@@ -12,8 +12,8 @@ from e2e_private import serve, BASE, check, results  # noqa
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', '..', 'docs', 'recette', 'retour-vitrine')
-SHOP = 'Ma boutique'
-VALUE = 'Vendre en ligne les premiers produits'  # brief de la boutique de départ
+SHOP = 'Boutique de retour (recette)'
+VALUE = 'ateliers de couture le mercredi soir'  # valeur du brief de la parcelle réelle de A
 
 def webp(page, name):
     from PIL import Image
@@ -37,6 +37,7 @@ def main():
             # A construit une vitrine (préparation)
             b0, a0 = T.profile(p, 390, 844, True)
             a0.goto(app); a0.wait_for_timeout(400); T.sign_in(a0, R, 'proprietaire', 'prep')
+            T.create_real(a0, SHOP, 'Projet inventé pour la recette : ' + VALUE + '.')  # « Ma boutique » n'est qu'un décor
             T.open_shop(a0, SHOP); a0.click('[data-act="buildSite"]'); a0.click('[data-act="buildSiteGo"]')
             a0.wait_for_selector('#bOut [data-vitrine-remote]', timeout=10000)
             link = a0.get_attribute('#bOut [data-vitrine-remote]', 'href'); vid = re.search(r'remote=(srv-[0-9a-f]{8})', link).group(1)

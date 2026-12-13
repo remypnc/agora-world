@@ -76,7 +76,8 @@ def main():
         with sync_playwright() as p:
             b, a = T.profile(p, 390, 844, True)
             a.goto(app); a.wait_for_timeout(400); T.sign_in(a, R, 'proprietaire', 'A')
-            T.open_shop(a, 'Ma boutique'); a.click('[data-act="buildSite"]'); a.click('[data-act="buildSiteGo"]')
+            T.create_real(a, 'Boutique du pied (recette)', 'Projet inventé pour la recette du bandeau.')  # le décor ne reçoit pas de vitrine
+            T.open_shop(a, 'Boutique du pied (recette)'); a.click('[data-act="buildSite"]'); a.click('[data-act="buildSiteGo"]')
             a.wait_for_selector('#bOut [data-vitrine-remote]', timeout=10000)
             link = a.get_attribute('#bOut [data-vitrine-remote]', 'href')
             for w, scale, label in CASES: run_case(a, link, 'A', w, scale, label, {(390, 1): '390-vitrine', (390, 2): '390-vitrine-texte-200'})

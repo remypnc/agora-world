@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(ROOT, 'docs', 'recette', 'vitrine-ailleurs')
-SHOP = 'Ma boutique'
+SHOP = 'Atelier ailleurs (recette)'  # parcelle réelle de A (« Ma boutique » n'est qu'un décor)
 PUT = re.compile(r'127\.0\.0\.1:\d+/vitrines/by-parcel/')
 
 def webp(page, name):
@@ -41,6 +41,7 @@ def main():
             # ---------- A, navigateur 1 : première sauvegarde en échec ----------
             b1, a1 = T.profile(p, 390, 844, True)
             a1.goto(app); a1.wait_for_timeout(400); T.sign_in(a1, R, 'proprietaire', 'A1')
+            T.create_real(a1, SHOP, 'Projet inventé pour la recette : vitrine construite ailleurs.')
             T.open_shop(a1, SHOP)
             def fail(route, request=None):
                 (route.fulfill(status=503, content_type='application/json', body=json.dumps({'error': 'Service temporairement indisponible'}))

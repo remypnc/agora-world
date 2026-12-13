@@ -124,6 +124,18 @@
     if (QUOTA_SRV()) return !!(S.quota && S.quota.restantes > 0);
     return S.admin || S.owner || S.city.parcels.length < FREE + S.credits;
   }
+  /* Recette : « Ma boutique » (id 1, ville de départ) est un décor illustratif. Il ne compte pas, ne reçoit ni site ni
+     commande, et sa fiche propose de créer la vraie parcelle offerte. Une vitrine historique reste ouvrable. */
+  function isDecor(p) { return !!(p && p.id === 1 && QUOTA_SRV()); }
+  function decorCard(sel) {
+    var q = S.quota, hist = sel.vitrine && sel.vitrine.remoteUrl;
+    return '<div class="ctx-head"><h2>' + esc(sel.name) + '</h2><span class="price">Décor de départ</span></div>' +
+      '<p class="ctx-text decor-note">Ce bâtiment illustre la ville : il ne compte pas comme parcelle et ne reçoit ni site ni commande. Votre parcelle offerte se crée avec votre propre brief.</p>' +
+      (!q ? '<button class="btn-primary" type="button" disabled>' + I.build + 'Vérification de la parcelle offerte…</button>'
+        : q.restantes > 0 ? '<button class="btn-primary" type="button" data-act="decorStart">' + I.build + 'Créer ma parcelle offerte</button>'
+        : '<p class="note">Votre parcelle offerte est déjà utilisée : ouvrez-la depuis la liste. Une parcelle de plus demande un droit payé.</p>') +
+      (hist ? '<p class="vitrine-ok"><a href="' + esc(sel.vitrine.remoteUrl) + '" target="_blank" rel="noopener" data-vitrine-remote-link>Ouvrir l’ancienne vitrine</a><small>Vitrine historique de ce décor, conservée telle quelle</small></p>' : '');
+  }
   function loadQuota() {
     if (!QUOTA_SRV()) return Promise.resolve();
     return supa.recetteQuota().then(function (q) {
@@ -159,14 +171,15 @@
     clearTimeout(saveT);
     pendingSave = function () {
       pendingSave = null;
-      supa.from('agora_cities').upsert({ owner: S.user.id, data: data, title: S.city.name, public: vis === 'public', visibility: vis }).then(function (r) {
+      return (lastSave = supa.from('agora_cities').upsert({ owner: S.user.id, data: data, title: S.city.name, public: vis === 'public', visibility: vis }).then(function (r) {
         if (r.error && r.error.code === 'quota') return quotaRefused(r.error.message);
         if (r.error) say('Sauvegarde impossible : ' + r.error.message); else loadQuota();
-      });
+      }));
     };
     saveT = setTimeout(pendingSave, 600);
   }
-  var pendingSave = null;
+  var pendingSave = null, lastSave = Promise.resolve();
+  function flushSave() { if (pendingSave) { clearTimeout(saveT); return pendingSave(); } return lastSave; }
   // Ne pas perdre la dernière modification si la page se ferme pendant le délai d'envoi.
   window.addEventListener('pagehide', function () { if (pendingSave) { clearTimeout(saveT); pendingSave(); } });
   // Brouillon local séparé par compte : « agora-city » (anonyme) et « agora-city:<id> » (connecté).
@@ -301,7 +314,8 @@
     $('cityDesc').textContent = c.description || (S.readOnly ? '' : 'Ajoutez une description pour présenter votre ville.');
     $('cityDesc').classList.toggle('muted', !c.description);
     $('editCity').hidden = S.readOnly;
-    $('stats').textContent = c.parcels.length + (c.parcels.length > 1 ? ' parcelles' : ' parcelle') + ' · ' + c.residents.length + ' Wonqs';
+    var nReal = c.parcels.filter(function (p) { return !isDecor(p); }).length;
+    $('stats').textContent = nReal + (nReal > 1 ? ' parcelles' : ' parcelle') + (c.parcels.length > nReal ? ' + décor' : '') + ' · ' + c.residents.length + ' Wonqs';
     var vis = c.visibility || (c.public ? 'public' : 'private');
     $('visBadge').innerHTML = '<span class="vdot"></span>' + VIS[vis]; $('visBadge').setAttribute('aria-pressed', vis !== 'private'); $('visBadge').hidden = S.readOnly;
     var sel = S.selected && parcelAt(S.selected), res = S.selRes && resById(S.selRes), h = '';
@@ -319,6 +333,8 @@
         '<div class="field">Couleur<div class="swatches">' + PASTEL.map(function (col) { return '<button type="button" class="sw" data-rcolor="' + col + '" aria-label="Couleur" aria-pressed="' + (col === res.color) + '" style="background:' + col + '"></button>'; }).join('') + '</div></div>' +
         (res.loan ? '<p class="note">Prêté par « ' + esc(res.from || 'un ami') + ' » : il travaille avec l’IA de son propriétaire.</p>' :
         '<div class="grid2"><button class="btn-ghost" type="button" data-act="cloneRes">' + I.copy + 'Dupliquer</button><button class="btn-ghost danger" type="button" data-act="delRes">' + I.trash + 'Retirer</button></div>' + lendBox(res)));
+    } else if (sel && isDecor(sel)) {
+      h = decorCard(sel);
     } else if (sel) {
       var links = (sel.links || []).map(function (id) { var o = byId(id); return o ? esc(o.name) : ''; }).filter(Boolean);
       var crew = c.residents.filter(function (r) { return r.parcel === sel.id; });
@@ -346,7 +362,7 @@
       h = '<div class="ctx-head"><h2>Nouveau projet</h2><span class="price">' + (QUOTA_SRV() ? (!S.quota ? 'Vérification…' : need ? 'Droit payé requis' : 'Parcelle offerte') : 'Parcelle ' + k + ' · ' + priceText(k)) + '</span></div>' +
         '<label class="field">Nom du projet<input id="fName" maxlength="60" placeholder="Projet ' + k + '"></label>' +
         '<label class="field">Ce que la parcelle doit faire<textarea id="fBrief" maxlength="600" placeholder="Ex. faire des vidéos courtes pour ma boutique"></textarea></label>' +
-        (c.parcels.length ? '<label class="field">Travaille avec<select id="fLink"><option value="">Aucune parcelle pour l’instant</option>' + c.parcels.map(function (o) { return '<option value="' + o.id + '">' + esc(o.name) + '</option>'; }).join('') + '</select></label>' : '') +
+        (c.parcels.length ? '<label class="field">Travaille avec<select id="fLink"><option value="">Aucune parcelle pour l’instant</option>' + c.parcels.filter(function (o) { return !isDecor(o); }).map(function (o) { return '<option value="' + o.id + '">' + esc(o.name) + '</option>'; }).join('') + '</select></label>' : '') +
         (QUOTA_SRV() ? (!S.quota
           ? '<button class="btn-primary" type="button" data-act="build" disabled>' + I.build + 'Vérification de la parcelle offerte…</button>'
           : need
@@ -365,7 +381,7 @@
 
     $('rows').innerHTML = c.parcels.map(function (p, idx) {
       var fav = c.favs.indexOf(p.id) >= 0;
-      return '<button class="row-btn" type="button" data-row="' + key(p.i, p.j) + '" aria-current="' + (key(p.i, p.j) === S.selected) + '"><span class="swdot" style="background:' + (p.color || '#f2f2ef') + '"></span><span class="row-main"><b>' + esc(p.name) + '</b><span>' + esc(p.brief) + '</span></span>' + (fav ? '<span class="pin">' + I.pin + '</span>' : '') + '<span class="status">' + (idx + 1) + '</span></button>';
+      return '<button class="row-btn" type="button" data-row="' + key(p.i, p.j) + '" aria-current="' + (key(p.i, p.j) === S.selected) + '"><span class="swdot" style="background:' + (p.color || '#f2f2ef') + '"></span><span class="row-main"><b>' + esc(p.name) + '</b><span>' + esc(p.brief) + '</span></span>' + (fav ? '<span class="pin">' + I.pin + '</span>' : '') + '<span class="status">' + (isDecor(p) ? 'décor' : (idx + 1)) + '</span></button>';
     }).join('') + (!S.readOnly && c.parcels.length < 2 && !c.tutoDone ? '<div class="tuto"><b>Pour commencer</b><span>Survolez une case libre de l’île : une parcelle flotte. Cliquez sur le + pour y lancer votre prochain projet.</span><button type="button" class="link" data-act="tuto">J’ai compris</button></div>' : '');
     $('people').innerHTML = c.residents.map(function (r) {
       var at = r.parcel && byId(r.parcel);
@@ -684,7 +700,7 @@
     // Mode recette seulement : copie sur le serveur local, avec le jeton de la session ouverte par code
     var VS = window.AgoraVitrineStore, base = VS && VS.configured();
     if (!base) return;
-    VS.put(String(sel.id), site).then(function (r) {
+    flushSave().then(function () { return VS.put(String(sel.id), site); }).then(function (r) {
       sel.vitrine.remoteId = r.id;
       sel.vitrine.remoteUrl = location.origin + '/ville/site.html?env=test&recette=' + encodeURIComponent(base) + '&remote=' + r.id + '&parcelle=' + encodeURIComponent(sel.id);
       save(); renderPanel();
@@ -1218,6 +1234,7 @@
     var row = e.target.closest('[data-row]');
     if (row) { var k = row.dataset.row, a = k.split(',').map(Number); S.selected = k; S.selRes = null; S.mode = 'idle'; teleport(a[0], a[1]); render(); loadWorks(parcelAt(k).id); return; }
     if (e.target.closest('[data-act="crewOpen"]')) { openCrewPicker(); return; }
+    if (e.target.closest('[data-act="decorStart"]')) { $('dockNew').click(); return; }
     var db = e.target.closest('[data-delres]');
     if (db) { removeResident(resById(db.dataset.delres)); return; }
     var rb = e.target.closest('[data-res]');
