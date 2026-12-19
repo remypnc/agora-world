@@ -84,6 +84,7 @@
   // Ce classement est privé et temporaire. Aucun indice déduit du nom, du brief, de l’URL ou du bâtiment.
   var QUARTIERS=[['apps','Applications'],['sites','Sites web'],['outils','Outils'],['restaurants','Restaurants'],['tech','Tech'],['other','À classer']];
   var quartierView={filter:'all', assigned:new Map()};
+  function searchText(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
   function quartier(p) {
     if(quartierView.assigned.has(p.id))return quartierView.assigned.get(p.id);
     return QUARTIERS.some(function(q){return q[0]===p.projectCategory;})?p.projectCategory:'other';
@@ -108,16 +109,18 @@
     var html='';
     if(enabled){
       var focus=document.activeElement,oldFilter=focus&&focus.dataset&&focus.dataset.quartier;
-      var groups=QUARTIERS.map(function(q){return [q[0],q[1],c.parcels.filter(function(p){return quartier(p)===q[0];})];});
-      filters.innerHTML=[['all','Toutes',c.parcels]].concat(groups).map(function(q){return '<button type="button" data-quartier="'+q[0]+'" aria-pressed="'+(quartierView.filter===q[0])+'">'+q[1]+' <span>'+q[2].length+'</span></button>';}).join('');
+      var qn=searchText($('projectSearch').value.trim());
+      var hits=c.parcels.filter(function(p){return !qn||searchText(p.name+' '+p.brief).includes(qn);});
+      var groups=QUARTIERS.map(function(q){return [q[0],q[1],hits.filter(function(p){return quartier(p)===q[0];})];});
+      filters.innerHTML=[['all','Toutes',hits]].concat(groups).map(function(q){return '<button type="button" data-quartier="'+q[0]+'" aria-pressed="'+(quartierView.filter===q[0])+'">'+q[1]+' <span>'+q[2].length+'</span></button>';}).join('');
       if(oldFilter&&focus!==document.activeElement){var f=filters.querySelector('[data-quartier="'+oldFilter+'"]');if(f)f.focus({preventScroll:true});}
       var shown=0;
       groups.forEach(function(q){if((quartierView.filter==='all'||quartierView.filter===q[0])&&q[2].length){shown+=q[2].length;html+='<h3 class="quartier-section">'+q[1]+' · '+q[2].length+'</h3>'+q[2].map(row).join('');}});
       var sel=S.selected&&parcelAt(S.selected),outside=sel&&quartierView.filter!=='all'&&quartier(sel)!==quartierView.filter;
       $('neighborhoodCount').textContent=shown+' / '+c.parcels.length+' parcelles'+(outside?' · sélection hors filtre':'');
-      if(!shown)html='<p class="note">Aucune parcelle dans ce quartier. Choisissez « Toutes » pour retrouver le reste de la ville.</p>';
+      if(!shown)html='<p class="note">'+(qn?'Aucun projet correspondant.':'Aucune parcelle dans ce quartier. Choisissez « Toutes » pour retrouver le reste de la ville.')+'</p>';
     }else html=c.parcels.map(row).join('');
-    rows.innerHTML=html+(!S.readOnly&&c.parcels.length<2&&!c.tutoDone?'<div class="tuto"><b>Pour commencer</b><span>Survolez une case libre de l’île : une parcelle flotte. Cliquez sur le + pour y lancer votre prochain projet.</span><button type="button" class="link" data-act="tuto">J’ai compris</button></div>':'');
+    rows.innerHTML=html+(!S.readOnly&&c.parcels.length<2&&!c.tutoDone?'<div class="tuto"><b>Pour commencer</b><span>Touchez « Ma boutique » pour décrire votre premier projet. Utilisez « Nouveau » pour en ajouter un autre.</span><button type="button" class="link" data-act="tuto">J’ai compris</button></div>':'');
     quartierHighlight();
   }
 
@@ -362,7 +365,9 @@
         projectTab === 'results' ? projectLinks(sel) + projectWork(sel,true) :
                 '<label class="field">Nom du projet<input id="pName" maxlength="60" value="' + esc(sel.name) + '"></label>' +
         '<label class="field">Ce qu’elle fait<textarea id="pBrief" maxlength="600">' + esc(sel.brief) + '</textarea></label>' +
-        '<label class="field">Lien du site ou de l’appli<input id="pUrl" type="url" maxlength="300" placeholder="https://" value="' + esc(sel.url || '') + '"></label>' + quartierSelect(sel) +
+        '<label class="field">Lien du site ou de l’appli<input id="pUrl" type="url" maxlength="300" placeholder="https://" value="' + esc(sel.url || '') + '"></label>' +
+        '<label class="field">Dépôt GitHub<input id="pGithub" type="url" maxlength="300" placeholder="https://github.com/…" value="' + esc(sel.githubUrl || '') + '"></label>'+
+        '<label class="field">Déploiement Vercel<input id="pVercel" type="url" maxlength="300" placeholder="https://…" value="' + esc(sel.vercelUrl || '') + '"></label>'+ quartierSelect(sel) +
         '<div class="field">Couleur du bâtiment<div class="swatches">' + TINTS.map(function (col) { return '<button type="button" class="sw" data-pcolor="' + (col || '') + '" aria-label="' + (col ? 'Couleur' : 'Argile blanche') + '" aria-pressed="' + ((col || null) === (sel.color || null)) + '" style="background:' + (col || '#f2f2ef') + '"></button>'; }).join('') + '</div></div>' +
         '<div class="grid2"><button class="btn-ghost" type="button" data-act="fav">' + I.pin + (fav ? 'Retirer le point' : 'Ajouter un point') + '</button><button class="btn-ghost" type="button" data-act="move">' + I.move + 'Déplacer</button></div>' +
         linkPicker(sel)) + '</div>';
@@ -945,9 +950,16 @@
   });
   world.addEventListener('pointerover', function (e) { if (dragP) return; var t = e.target.closest('[data-k]'); if (t) { var k = t.getAttribute('data-k'); if (k !== S.hover) { S.hover = k; renderFx(); } } });
 
+  $('projectSearch').addEventListener('input',renderParcelIndex);
   $('panel').addEventListener('change', function (e) {
     var sel = S.selected && parcelAt(S.selected), res = S.selRes && resById(S.selRes), id = e.target.id;
     if (sel && id==='pQuartier' && quartierEnabled() && QUARTIERS.some(function(q){return q[0]===e.target.value;})) {quartierView.assigned.set(sel.id,e.target.value);renderParcelIndex();return;}
+    if (sel && (id === 'pGithub' || id === 'pVercel') && S.user && !S.readOnly) {
+      var value=e.target.value.trim(), field=id==='pGithub'?'githubUrl':'vercelUrl', valid=!value;
+      try{var ref=new URL(value);valid=ref.protocol==='https:' && (id==='pGithub'?ref.hostname==='github.com':(/\.vercel\.app$/.test(ref.hostname)||ref.hostname==='vercel.com'));}catch(_){}
+      if(!valid){say('Entrez un lien '+(id==='pGithub'?'GitHub':'Vercel')+' valide.');e.target.value=sel[field]||'';return;}
+      sel[field]=value;save();return;
+    }
     if (sel && id === 'pName') { sel.name = e.target.value.trim() || sel.name; save(); render(); }
     if (sel && id === 'pBrief') { sel.brief = e.target.value.trim(); save(); renderPanel(); }
     if (sel && id === 'pUrl') { var u = e.target.value.trim(); sel.url = /^https:\/\//.test(u) ? u : ''; save(); renderPanel(); }
