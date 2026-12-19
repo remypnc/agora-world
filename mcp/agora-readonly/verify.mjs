@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {connector} from './server.mjs';
+const id='aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', other='11111111-2222-3333-4444-555555555555';
+let calls=[], forged=false, wrong=false, expired=false;
+const rpc=connector({token:'fixture',key:'sb_publishable_fixture',fetcher:async(url,opts)=>{
+ calls.push([url,opts.method]); assert.equal(opts.redirect,'error'); assert.equal(opts.headers.Authorization,'Bearer fixture');
+ const path=new URL(url).pathname;
+ const body=path==='/auth/v1/user'?{id}:path.endsWith('/agora_cities')?[{owner:forged?other:id,data:{parcels:[{id:2,name:'Demo',brief:'not emitted'}]}}]:[{owner:wrong?other:id,parcel_id:2,role:'Rédaction',created_at:'2026-12-01',output:'not emitted'}];
+ return {ok:!expired,json:async()=>body};
+}});
+const msg=(method,params)=>({jsonrpc:'2.0',id:1,method,params});
+const ask=(name,args)=>rpc(msg('tools/call',{name,arguments:args}));
+const data=r=>JSON.parse(r.result.content[0].text);
+assert.equal((await rpc(msg('initialize',{protocolVersion:'2025-11-25'}))).result.protocolVersion,'2025-11-25');
+assert.equal((await rpc(msg('tools/list'))).result.tools.length,2);
+assert.deepEqual(data(await ask('agora_list_projects',{})),{projects:[{id:2,name:'Demo'}],truncated:false});
+assert.deepEqual(data(await ask('agora_list_recorded_work',{projectId:2})).recordedWork,[{role:'Rédaction',createdAt:'2026-12-01'}]);
+assert.ok(calls.some(c=>c[0].includes('agora_works?')&&c[0].includes('owner=eq.'+id)&&c[0].includes('parcel_id=eq.2')));
+assert.ok((await ask('agora_list_recorded_work',{projectId:3})).result.isError);
+const count=calls.length; assert.ok((await ask('publish',{})).result.isError); assert.ok((await ask('agora_list_projects',{owner:other})).result.isError);assert.equal(calls.length,count);
+forged=true; assert.ok((await ask('agora_list_projects',{})).result.isError);forged=false;
+wrong=true; assert.ok((await ask('agora_list_recorded_work',{projectId:2})).result.isError);
+expired=true; assert.ok((await ask('agora_list_projects',{})).result.isError); assert.ok(calls.every(c=>c[1]==='GET'));
+const child=spawnSync(process.execPath,['server.mjs'],{encoding:'utf8',env:{PATH:process.env.PATH},input:[msg('initialize'),{jsonrpc:'2.0',method:'notifications/initialized'},msg('tools/list'),msg('tools/call',{name:'agora_list_projects'})].map(m=>JSON.stringify(m)).join('\n')+'\n'});
+assert.equal(child.status,0);assert.equal(child.stderr,'');const lines=child.stdout.trim().split('\n').map(JSON.parse);
+assert.equal(lines.length,3);assert.equal(lines[1].result.tools.length,2);assert.ok(lines[2].result.isError);
+console.log('PASS stdio process + fixture: protocol, 2 scoped GETs, no writes, invalid inputs, foreign project/row, expired or missing session, redaction.');
