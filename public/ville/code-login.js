@@ -40,7 +40,7 @@
     busy = false;
     if (unavailable) { put('Connexion indisponible. Réessayez dans un instant.'); render(); return; }
     address = target; stage = 'token'; attempts = 0; token.value = '';
-    put(generic); render(); token.focus();
+    put(generic.replace('un code', 'un code à huit chiffres')); render(); token.focus();
   }
   request.addEventListener('submit', e => { e.preventDefault(); if (stage === 'address' && request.reportValidity()) void issue(email.value.trim()); });
   resend.addEventListener('click', () => { if (stage === 'token' && address) void issue(address); });
@@ -51,7 +51,7 @@
   });
   verify.addEventListener('submit', async e => {
     e.preventDefault();
-    if (stage !== 'token' || !address || busy || attempts >= 5 || !/^[0-9]{6}$/.test(token.value) || !verify.reportValidity()) return;
+    if (stage !== 'token' || !address || busy || attempts >= 5 || !/^[0-9]{8}$/.test(token.value) || !verify.reportValidity()) return;
     busy = true; attempts++; render(); put('Vérification du code…');
     try {
       const { data, error } = await client.auth.verifyOtp({ email: address, token: token.value, type: 'email' });
