@@ -81,6 +81,46 @@
 
   var S = { city: null, user: null, admin: false, credits: 0, readOnly: !!viewerId || placeMode, place: placeMode, friends: [], loans: [], code: '', plazaSold: 0, selected: null, selRes: null, hover: null, mode: 'idle', movingId: null, pan: { x: 0, y: 10 }, zoom: 1, people: [], fresh: {}, providers: [], works: {} };
 
+  // Ce classement est privé et temporaire. Aucun indice déduit du nom, du brief, de l’URL ou du bâtiment.
+  var QUARTIERS=[['apps','Applications'],['sites','Sites web'],['outils','Outils'],['restaurants','Restaurants'],['tech','Tech'],['other','À classer']];
+  var quartierView={filter:'all', assigned:new Map()};
+  function quartier(p) {
+    if(quartierView.assigned.has(p.id))return quartierView.assigned.get(p.id);
+    return QUARTIERS.some(function(q){return q[0]===p.projectCategory;})?p.projectCategory:'other';
+  }
+  function quartierEnabled(){return !S.readOnly;}
+  function quartierSelect(p){
+    if(!quartierEnabled())return '';
+    return '<label class="field quartier-field">Quartier d’affichage<select id="pQuartier">'+QUARTIERS.map(function(q){return '<option value="'+q[0]+'"'+(quartier(p)===q[0]?' selected':'')+'>'+q[1]+'</option>';}).join('')+'</select><small>Classement temporaire de cette vue. La parcelle ne change pas de place.</small></label>';
+  }
+  function quartierHighlight(){
+    var active=quartierEnabled()&&quartierView.filter!=='all';
+    var dim=new Set(S.city.parcels.filter(function(p){return active&&quartier(p)!==quartierView.filter&&key(p.i,p.j)!==S.selected;}).map(function(p){return key(p.i,p.j);}));
+    layer.blds.querySelectorAll('[data-i][data-j]').forEach(function(el){el.classList.toggle('quartier-muted',dim.has(key(el.dataset.i,el.dataset.j)));});
+  }
+  function renderParcelIndex(){
+    var c=S.city,rows=$('rows'),panel=$('neighborhoodPanel'),filters=$('neighborhoodFilters'),enabled=quartierEnabled();
+    panel.hidden=!enabled;
+    var row=function(p){
+      var idx=c.parcels.indexOf(p), fav=c.favs.indexOf(p.id)>=0;
+      return '<button class="row-btn" type="button" data-row="'+key(p.i,p.j)+'" aria-current="'+(key(p.i,p.j)===S.selected)+'"><span class="swdot" style="background:'+(p.color||'#f2f2ef')+'"></span><span class="row-main"><b>'+esc(p.name)+'</b><span>'+esc(p.brief)+'</span></span>'+(fav?'<span class="pin">'+I.pin+'</span>':'')+'<span class="status">'+(idx+1)+'</span></button>';
+    };
+    var html='';
+    if(enabled){
+      var focus=document.activeElement,oldFilter=focus&&focus.dataset&&focus.dataset.quartier;
+      var groups=QUARTIERS.map(function(q){return [q[0],q[1],c.parcels.filter(function(p){return quartier(p)===q[0];})];});
+      filters.innerHTML=[['all','Toutes',c.parcels]].concat(groups).map(function(q){return '<button type="button" data-quartier="'+q[0]+'" aria-pressed="'+(quartierView.filter===q[0])+'">'+q[1]+' <span>'+q[2].length+'</span></button>';}).join('');
+      if(oldFilter&&focus!==document.activeElement){var f=filters.querySelector('[data-quartier="'+oldFilter+'"]');if(f)f.focus({preventScroll:true});}
+      var shown=0;
+      groups.forEach(function(q){if((quartierView.filter==='all'||quartierView.filter===q[0])&&q[2].length){shown+=q[2].length;html+='<h3 class="quartier-section">'+q[1]+' · '+q[2].length+'</h3>'+q[2].map(row).join('');}});
+      var sel=S.selected&&parcelAt(S.selected),outside=sel&&quartierView.filter!=='all'&&quartier(sel)!==quartierView.filter;
+      $('neighborhoodCount').textContent=shown+' / '+c.parcels.length+' parcelles'+(outside?' · sélection hors filtre':'');
+      if(!shown)html='<p class="note">Aucune parcelle dans ce quartier. Choisissez « Toutes » pour retrouver le reste de la ville.</p>';
+    }else html=c.parcels.map(row).join('');
+    rows.innerHTML=html+(!S.readOnly&&c.parcels.length<2&&!c.tutoDone?'<div class="tuto"><b>Pour commencer</b><span>Survolez une case libre de l’île : une parcelle flotte. Cliquez sur le + pour y lancer votre prochain projet.</span><button type="button" class="link" data-act="tuto">J’ai compris</button></div>':'');
+    quartierHighlight();
+  }
+
   /* ---------- data ---------- */
   function newResident(key, n, custom) {
     var t = TPLM[key], col = PASTEL[n % PASTEL.length], id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -248,6 +288,42 @@
     people: '<svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5M15 15.2c2.6-.3 4.8 1 5.6 4"/></svg>'
   };
   function avatar(color) { return '<span class="avatar" style="background:' + color + '"><i></i><b></b></span>'; }
+  var projectTab='project', projectId=null, projectFull=false, projectReturn=null, projectListScroll=0;
+  var projectTabs=[['project','Projet'],['wonks','Wonks'],['tasks','Tâches'],['history','Historique'],['results','Résultats'],['settings','Réglages']];
+  function projectNav(){
+    return '<div class="project-tabs" role="tablist" aria-label="Fiche projet">'+projectTabs.filter(function(t){
+      return !S.readOnly || (t[0]!=='tasks'&&t[0]!=='settings');
+    }).map(function(t){
+      return '<button type="button" role="tab" id="project-tab-'+t[0]+'" aria-controls="projectContent" aria-selected="'+(projectTab===t[0])+'" tabindex="'+(projectTab===t[0]?'0':'-1')+'" data-project-tab="'+t[0]+'">'+t[1]+'</button>';
+    }).join('')+'</div>';
+  }
+  function projectLinks(sel){
+    return '<div class="project-links">'+[['Site',sel.url],['GitHub',sel.githubUrl||sel.github_url||sel.repoUrl],['Vercel',sel.vercelUrl||sel.vercel_url]].map(function(pair){
+      if(!/^https:\/\//i.test(pair[1]||''))return '';
+      return '<a class="btn-ghost" href="'+esc(pair[1])+'" target="_blank" rel="noopener noreferrer">'+I.ext+pair[0]+'</a>';
+    }).join('')+'</div>';
+  }
+  function projectCrew(sel,crew){
+    var html=crew.map(function(r){return '<div class="row-btn">'+avatar(r.color)+'<span class="row-main"><b>'+esc(r.name)+'</b><span><i>'+esc(r.role)+'</i>'+ (r.level!=null?' · Niveau '+esc(r.level):'')+(r.rank!=null?' · Rang '+esc(r.rank):'')+'</span></span></div>';}).join('') || '<p class="note">Aucun Wonk assigné.</p>';
+    var free=S.city.residents.filter(function(r){return !r.loan && !r.parcel;});
+    if(S.user && !S.readOnly && free.length)html+='<label class="field">Choisir un Wonk disponible<select id="sheetWonk">'+free.map(function(r){return '<option value="'+esc(r.id)+'">'+esc(r.name+' · '+r.role)+'</option>';}).join('')+'</select></label><button type="button" class="btn-ghost" data-act="sheetAssign">Assigner</button>';
+    return html;
+  }
+  function projectWork(sel,detail){
+    var works=S.works[sel.id]||[];
+    var busy=S.projectRunning&&S.projectRunning[sel.id];
+    var error=S.taskErrors&&S.taskErrors[sel.id];
+    return (error?'<p class="note" role="alert">'+esc(error)+'</p>':'')+(busy?'<p class="note" role="status">Tâche en cours…</p>':'')+(works.length?'<div class="works">'+works.map(function(x){
+      return '<details><summary>'+esc(x.role||'Wonk')+' · '+esc(String(x.request||'').slice(0,100))+'</summary><div class="out">'+esc(detail?x.output: x.created_at ? new Date(x.created_at).toLocaleString('fr-FR') : 'Date non renseignée')+'</div></details>';
+    }).join('')+'</div>':'<p class="note">'+(S.readOnly?'Aucun historique public.':'Aucune exécution enregistrée.')+'</p>');
+  }
+  function setProjectFull(on){
+    projectFull=!!on;
+    $('panel').classList.toggle('project-full',projectFull);
+    $('projectSize').setAttribute('aria-expanded',String(projectFull));
+    $('projectSize').setAttribute('aria-label',projectFull?'Réduire la fiche':'Agrandir la fiche');
+  }
+
   function renderPanel() {
     var c = S.city, k = rank();
     $('cityTitle').textContent = c.name || 'Ma ville';
@@ -273,19 +349,23 @@
         (res.loan ? '<p class="note">Prêté par « ' + esc(res.from || 'un ami') + ' » : il travaille avec l’IA de son propriétaire.</p>' :
         '<div class="grid2"><button class="btn-ghost" type="button" data-act="cloneRes">' + I.copy + 'Dupliquer</button><button class="btn-ghost danger" type="button" data-act="delRes">' + I.trash + 'Retirer</button></div>' + lendBox(res)));
     } else if (sel) {
+      if (projectId !== sel.id) { projectId=sel.id; projectTab='project'; }
       var links = (sel.links || []).map(function (id) { var o = byId(id); return o ? esc(o.name) : ''; }).filter(Boolean);
       var crew = c.residents.filter(function (r) { return r.parcel === sel.id; });
       var fav = c.favs.indexOf(sel.id) >= 0;
       h = '<div class="ctx-head"><div><h2>' + esc(sel.name) + '</h2><p class="mono muted" style="margin:6px 0 0">Parcelle ' + (c.parcels.indexOf(sel) + 1) + '</p></div><span class="status">' + (sel.status === 'ouvert' ? 'Ouverte' : sel.status === 'pause' ? 'En pause' : 'Chantier') + '</span></div>' +
-        '<div class="kv"><div><small>Ventes</small><b>' + (sel.revenue || 0) + ' $</b></div><div><small>Équipe</small><b>' + crew.length + '</b></div><div><small>Liens</small><b>' + links.length + '</b></div></div>' +
-        (sel.url ? '<a class="btn-ghost" href="' + esc(sel.url) + '" target="_blank" rel="noopener">' + I.ext + 'Voir ce qu’elle propose</a>' : '') +
-        (S.readOnly ? '<p class="ctx-text">' + esc(sel.brief) + '</p><button class="btn-primary" type="button" data-act="copyProj">' + I.copy + 'Recopier dans ma ville</button>' :
-        '<label class="field">Nom du projet<input id="pName" maxlength="60" value="' + esc(sel.name) + '"></label>' +
+        projectNav() + '<div class="project-content" id="projectContent" role="tabpanel" aria-labelledby="project-tab-' + projectTab + '">' +
+        (projectTab === 'project' ? '<p class="ctx-text">' + esc(sel.brief || 'Aucune description.') + '</p>' + projectLinks(sel) + (S.readOnly ? '<button class="btn-primary" type="button" data-act="copyProj">' + I.copy + 'Recopier dans ma ville</button>' : '') :
+        projectTab === 'wonks' ? projectCrew(sel,crew) :
+        projectTab === 'tasks' ? agentBox(sel,crew) :
+        projectTab === 'history' ? projectWork(sel,false) :
+        projectTab === 'results' ? projectLinks(sel) + projectWork(sel,true) :
+                '<label class="field">Nom du projet<input id="pName" maxlength="60" value="' + esc(sel.name) + '"></label>' +
         '<label class="field">Ce qu’elle fait<textarea id="pBrief" maxlength="600">' + esc(sel.brief) + '</textarea></label>' +
-        '<label class="field">Lien du site ou de l’appli<input id="pUrl" type="url" maxlength="300" placeholder="https://" value="' + esc(sel.url || '') + '"></label>' +
+        '<label class="field">Lien du site ou de l’appli<input id="pUrl" type="url" maxlength="300" placeholder="https://" value="' + esc(sel.url || '') + '"></label>' + quartierSelect(sel) +
         '<div class="field">Couleur du bâtiment<div class="swatches">' + TINTS.map(function (col) { return '<button type="button" class="sw" data-pcolor="' + (col || '') + '" aria-label="' + (col ? 'Couleur' : 'Argile blanche') + '" aria-pressed="' + ((col || null) === (sel.color || null)) + '" style="background:' + (col || '#f2f2ef') + '"></button>'; }).join('') + '</div></div>' +
         '<div class="grid2"><button class="btn-ghost" type="button" data-act="fav">' + I.pin + (fav ? 'Retirer le point' : 'Ajouter un point') + '</button><button class="btn-ghost" type="button" data-act="move">' + I.move + 'Déplacer</button></div>' +
-        linkPicker(sel) + agentBox(sel, crew));
+        linkPicker(sel)) + '</div>';
     } else if (S.selected && S.place) {
       var pp = plazaPrice(S.plazaSold);
       h = '<div class="ctx-head"><h2>Exposer sur la Grande Place</h2><span class="price">' + (S.admin ? 'admin' : pp + ' $') + '</span></div>' +
@@ -307,10 +387,11 @@
     }
     $('context').innerHTML = h; $('context').hidden = !h;
 
-    $('rows').innerHTML = c.parcels.map(function (p, idx) {
-      var fav = c.favs.indexOf(p.id) >= 0;
-      return '<button class="row-btn" type="button" data-row="' + key(p.i, p.j) + '" aria-current="' + (key(p.i, p.j) === S.selected) + '"><span class="swdot" style="background:' + (p.color || '#f2f2ef') + '"></span><span class="row-main"><b>' + esc(p.name) + '</b><span>' + esc(p.brief) + '</span></span>' + (fav ? '<span class="pin">' + I.pin + '</span>' : '') + '<span class="status">' + (idx + 1) + '</span></button>';
-    }).join('') + (!S.readOnly && c.parcels.length < 2 && !c.tutoDone ? '<div class="tuto"><b>Pour commencer</b><span>Touchez « Ma boutique » pour décrire votre premier projet. Utilisez « Nouveau » pour en ajouter un autre.</span><button type="button" class="link" data-act="tuto">J’ai compris</button></div>' : '');
+    var showingProject=!!sel && S.mode!=='move';
+    $('panel').classList.toggle('project-open',showingProject);
+    $('projectBar').hidden=!showingProject;
+    if(!showingProject) setProjectFull(false);
+    renderParcelIndex();
     $('people').innerHTML = c.residents.map(function (r) {
       var at = r.parcel && byId(r.parcel);
       return '<div class="row-wrap"><button class="row-btn" type="button" data-res="' + r.id + '" aria-current="' + (r.id === S.selRes) + '">' + avatar(r.color) + '<span class="row-main"><b>' + esc(r.name) + '</b><span>' + esc(r.role) + (at ? ' · ' + esc(at.name) : ' · libre') + '</span></span></button>' +
@@ -380,41 +461,44 @@
   }
   function agentBox(sel, crew) {
     if (!crew.length) return buildBox(sel) + '<p class="note">Glissez un Wonq sur ce bâtiment pour lui confier une tâche.</p>';
-    var w = S.works[sel.id] || [];
     var prov = S.providers.length ? '<select id="aProv">' + S.providers.map(function (p) { return '<option value="' + p.provider + '">' + esc((PROVIDERS.find(function (x) { return x[0] === p.provider; }) || [0, p.provider])[1]) + '</option>'; }).join('') + '</select>' : '';
     return '<h2 class="sec-title" style="margin-top:6px">' + I.send + 'Demander à l’équipe</h2>' +
       '<label class="field">Wonq<select id="aRes">' + crew.map(function (r) { return '<option value="' + r.id + '">' + esc(r.name + ' · ' + r.role) + '</option>'; }).join('') + '</select></label>' +
-      (prov ? '<label class="field">Avec mon IA' + prov + '</label>' : '<p class="note">' + (S.user ? 'Connectez votre IA plus bas, dans « Mes IA ».' : 'Connectez-vous puis votre IA pour faire travailler l’équipe.') + '</p>') +
+      (prov ? '<label class="field">Avec mon IA' + prov + '</label>' : '<p class="note">' + (S.user ? 'Connectez votre IA dans « Mes IA », depuis la ville.' : 'Connectez-vous puis votre IA pour faire travailler l’équipe.') + '</p>') +
       '<label class="field">Demande<textarea id="aReq" maxlength="4000" placeholder="Ex. écris 5 accroches pour la pub de lancement"></textarea></label>' +
-      '<button class="btn-primary" type="button" data-act="ask"' + (prov || crew.some(function (r) { return r.loan; }) ? '' : ' disabled') + '><span class="spin"></span>' + I.send + '<span>Envoyer</span></button>' +
-      '<div id="aOut"></div>' +
-      buildBox(sel) +
-      (w.length ? '<div class="works">' + w.map(function (x) { return '<details><summary>' + esc(x.role || '') + ' — ' + esc(String(x.request).slice(0, 60)) + '</summary><p>' + esc(x.output) + '</p></details>'; }).join('') + '</div>' : '');
+      '<button class="btn-primary" type="button" data-act="ask"' + ((prov || crew.some(function (r) { return r.loan; })) && !(S.projectRunning&&S.projectRunning[sel.id]) ? '' : ' disabled') + '><span class="spin"></span>' + I.send + '<span>Envoyer</span></button>' +
+      '<div id="aOut" role="status">'+(S.projectRunning&&S.projectRunning[sel.id]?'Le Wonk travaille…':'')+'</div>' +
+      buildBox(sel);
   }
   function buildBox(sel) {
     if (S.readOnly) return '';
     var can = S.user && S.providers.length;
     return '<h2 class="sec-title" style="margin-top:6px">' + I.send + 'Construire le site</h2>' +
-      '<p class="note">' + (can ? 'Votre IA fabrique le site de ce projet à partir du brief et du travail des parcelles reliées, puis le publie. Le lien s’ajoute au bâtiment.' : (S.user ? 'Connectez votre IA plus bas, dans « Mes IA », pour construire le site.' : 'Connectez-vous puis votre IA pour construire le site.')) + '</p>' +
-      '<button class="btn-primary" type="button" data-act="build"' + (can ? '' : ' disabled') + '><span class="spin"></span>' + I.send + '<span>' + (sel.url && sel.url.indexOf('/ville/site.html') >= 0 ? 'Reconstruire le site' : 'Construire le site') + '</span></button>' +
+      '<p class="note">' + (can ? 'Votre IA fabrique le site de ce projet à partir du brief et du travail des parcelles reliées, puis le publie. Le lien s’ajoute au bâtiment.' : (S.user ? 'Connectez votre IA dans « Mes IA », depuis la ville.' : 'Connectez-vous puis votre IA pour construire le site.')) + '</p>' +
+      '<button class="btn-primary" type="button" data-act="buildSite"' + (can ? '' : ' disabled') + '><span class="spin"></span>' + I.send + '<span>' + (sel.url && sel.url.indexOf('/ville/site.html') >= 0 ? 'Reconstruire le site' : 'Construire le site') + '</span></button>' +
       '<div id="bOut"></div>';
   }
-  function build(btn) {
+  function buildSite(btn) {
     var sel = parcelAt(S.selected); if (!sel || !S.user) return;
     btn.classList.add('busy'); btn.disabled = true;
-    $('bOut').innerHTML = '<p class="note">Le Wonq Développeur construit le site… (30 s à 2 min)</p>';
+    var buildOut=$('bOut'); if(!buildOut) return;
+    buildOut.innerHTML = '<p class="note">Le Wonq Développeur construit le site… (30 s à 2 min)</p>';
     var vis = S.city.visibility || (S.city.public ? 'public' : 'private');
     var data = Object.assign({}, S.city, { residents: S.city.residents.filter(function (r) { return !r.loan; }) });
     clearTimeout(saveT);
-    supa.from('agora_cities').upsert({ owner: S.user.id, data: data, title: S.city.name, public: vis === 'public', visibility: vis }).then(function () {
+    supa.from('agora_cities').upsert({ owner: S.user.id, data: data, title: S.city.name, public: vis === 'public', visibility: vis }).then(function (saved) {
+      if(saved.error) throw saved.error;
       return supa.functions.invoke('agora-build', { body: { parcelId: sel.id, provider: $('aProv') ? $('aProv').value : '', request: $('aReq') ? $('aReq').value.trim() : '' } });
     }).then(function (r) {
       btn.classList.remove('busy'); btn.disabled = false;
       var id = r.data && r.data.siteId, err = (r.data && r.data.error) || (r.error && r.error.message);
-      if (!id) { $('bOut').innerHTML = '<p class="note" role="alert">' + esc(err || 'Construction impossible.') + '</p>'; return; }
+      if (!id) { if(buildOut.isConnected) buildOut.innerHTML = '<p class="note" role="alert">' + esc(err || 'Construction impossible.') + '</p>'; return; }
       sel.url = location.origin + '/ville/site.html?s=' + id; save(); renderPanel();
-      var out = $('bOut'); if (out) out.innerHTML = '<p class="note">Site publié. <a href="' + esc(sel.url) + '" target="_blank" rel="noopener">Ouvrir le site</a></p>';
+      var out = $('bOut'); if (out && projectId===sel.id) out.innerHTML = '<p class="note">Site publié. <a href="' + esc(sel.url) + '" target="_blank" rel="noopener">Ouvrir le site</a></p>';
       loadWorks(sel.id);
+    }).catch(function () {
+      btn.classList.remove('busy'); btn.disabled = false;
+      if(buildOut.isConnected) buildOut.textContent='Impossible de terminer la construction. Vérifiez la connexion.';
     });
   }
   function renderAi() {
@@ -531,7 +615,7 @@
       save(); render(); say(p.name + ' déplacée.'); return;
     }
     S.selected = k; S.selRes = null; openPanel(true); render();
-    var sel = parcelAt(k); if (sel) loadWorks(sel.id);
+    var sel = parcelAt(k); if (sel) { $('panel').scrollTop=0; loadWorks(sel.id); }
   }
   function build() {
     var k = rank(), pr = priceOf(k), a = S.selected.split(',').map(Number);
@@ -571,21 +655,32 @@
   function loadWorks(pid) {
     if (!S.user || !supa) return;
     supa.from('agora_works').select('role,request,output,created_at').eq('parcel_id', pid).order('created_at', { ascending: false }).limit(5).then(function (r) {
-      if (!r.error) { S.works[pid] = r.data || []; if (S.selected && parcelAt(S.selected) && parcelAt(S.selected).id === pid) renderPanel(); }
+      if (!r.error) { S.works[pid] = r.data || []; if (S.selected && parcelAt(S.selected) && parcelAt(S.selected).id === pid && (projectTab === 'history' || projectTab === 'results')) renderPanel(); }
     });
   }
   function ask(btn) {
-    var sel = parcelAt(S.selected), req = $('aReq').value.trim();
-    if (!req) { $('aOut').innerHTML = '<p class="note" role="alert">Écrivez d’abord une demande.</p>'; return; }
-    btn.classList.add('busy'); btn.disabled = true; $('aOut').innerHTML = '<p class="note">L’Wonq travaille…</p>';
-    var rres = resById($('aRes').value), full = req + (rres && rres.hint ? '\n\n' + rres.hint : '');
-    var body = rres && rres.loan ? { parcelId: sel.id, loanId: rres.loan, request: full } : { parcelId: sel.id, residentId: $('aRes').value, request: full, provider: $('aProv') ? $('aProv').value : '' };
-    supa.functions.invoke('agora-agent', { body: body }).then(function (r) {
-      btn.classList.remove('busy'); btn.disabled = false;
-      var out = r.data && r.data.output, err = (r.data && r.data.error) || (r.error && r.error.message);
-      if (err && !out) { $('aOut').innerHTML = '<p class="note" role="alert">' + esc(err) + '</p>'; return; }
-      $('aOut').innerHTML = '<div class="out">' + esc(out) + '</div><div class="grid2" style="margin-top:10px"><button class="btn-ghost" type="button" data-act="ask-again">Recommencer</button><button class="btn-ghost" type="button" data-act="ask-clear">Effacer</button></div>';
+    var sel=parcelAt(S.selected), input=$('aReq'), host=$('aOut'), choice=$('aRes');
+    if(!sel || !input || !host || !choice || !S.user || S.readOnly)return;
+    var req=input.value.trim();
+    if(!req){host.textContent='Écrivez d’abord une demande.';return;}
+    S.projectRunning=S.projectRunning||{};
+    S.taskErrors=S.taskErrors||{};
+    if(S.projectRunning[sel.id])return;
+    S.projectRunning[sel.id]=true; delete S.taskErrors[sel.id];
+    btn.classList.add('busy');btn.disabled=true;host.textContent='Le Wonk travaille…';
+    var wonk=resById(choice.value), full=req+(wonk&&wonk.hint?'\n\n'+wonk.hint:'');
+    var body=wonk&&wonk.loan?{parcelId:sel.id,loanId:wonk.loan,request:full}:{parcelId:sel.id,residentId:choice.value,request:full,provider:$('aProv')?$('aProv').value:''};
+    supa.functions.invoke('agora-agent',{body:body}).then(function(r){
+      if(!r.data || !r.data.output)throw Error((r.data&&r.data.error)||(r.error&&r.error.message)||'Aucun résultat reçu.');
+      delete S.projectRunning[sel.id];
+      if (host.isConnected) host.textContent='Tâche terminée. Consultez « Résultats ».';
+      if (btn.isConnected) {btn.classList.remove('busy');btn.disabled=false;}
       loadWorks(sel.id);
+    }).catch(function(error){
+      delete S.projectRunning[sel.id];S.taskErrors[sel.id]=error.message||'L’exécution a échoué.';
+      if(host.isConnected)host.textContent=S.taskErrors[sel.id];
+      if(btn.isConnected){btn.classList.remove('busy');btn.disabled=false;}
+      if(projectId===sel.id&&(projectTab==='history'||projectTab==='results'))renderPanel();
     });
   }
 
@@ -683,6 +778,39 @@
   function openPanel(v) { $('app').classList.toggle('closed', !v); $('panelOpen').hidden = v; }
   $('panelClose').addEventListener('click', function () { openPanel(false); });
   $('panelOpen').addEventListener('click', function () { openPanel(true); });
+  function backFromProject(close){
+    var focus=projectReturn;
+    S.selected=null; S.selRes=null; S.mode='idle'; projectId=null; projectTab='project';
+    setProjectFull(false); render();
+    if(close) {openPanel(false);$('panelOpen').focus({preventScroll:true});}
+    else {
+      openPanel(true); $('panel').scrollTop=projectListScroll;
+      var row=focus && $('rows').querySelector('[data-row="'+focus+'"]');
+      (row || $('cityTitle')).focus({preventScroll:true});
+    }
+    projectReturn=null;projectListScroll=0;
+  }
+  $('projectBack').addEventListener('click',function(){backFromProject(false);});
+  $('projectClose').addEventListener('click',function(){backFromProject(true);});
+  var sizeButton=$('projectSize'), swipeY=null, skipClick=false;
+  sizeButton.addEventListener('click',function(){
+    if(skipClick){skipClick=false;return;}
+    setProjectFull(!projectFull);
+  });
+  sizeButton.addEventListener('pointerdown',function(e){swipeY=e.clientY;skipClick=false;sizeButton.setPointerCapture(e.pointerId);});
+  sizeButton.addEventListener('pointerup',function(e){
+    if(swipeY!==null && Math.abs(e.clientY-swipeY)>28){
+      skipClick=true; setProjectFull(e.clientY<swipeY); setTimeout(function(){skipClick=false;},350);
+    } swipeY=null;
+  });
+  sizeButton.addEventListener('pointercancel',function(){swipeY=null;});
+  $('panel').addEventListener('keydown',function(e){
+    var current=e.target.closest('[data-project-tab]');if(!current)return;
+    var tabs=Array.from($('context').querySelectorAll('[data-project-tab]')), idx=tabs.indexOf(current);
+    var next=e.key==='ArrowRight'?tabs[(idx+1)%tabs.length]:e.key==='ArrowLeft'?tabs[(idx+tabs.length-1)%tabs.length]:e.key==='Home'?tabs[0]:e.key==='End'?tabs[tabs.length-1]:null;
+    if(next){e.preventDefault();next.click();}
+  });
+
   $('zoomIn').addEventListener('click', function () { S.zoom = Math.min(1.8, S.zoom * 1.2); applyView(true); });
   $('zoomOut').addEventListener('click', function () { S.zoom = Math.max(0.3, S.zoom / 1.2); applyView(true); });
   function closePops() { $('pointsPop').hidden = true; $('hirePop').hidden = true; $('dockPoints').setAttribute('aria-expanded', false); $('dockHire').setAttribute('aria-expanded', false); }
@@ -819,6 +947,7 @@
 
   $('panel').addEventListener('change', function (e) {
     var sel = S.selected && parcelAt(S.selected), res = S.selRes && resById(S.selRes), id = e.target.id;
+    if (sel && id==='pQuartier' && quartierEnabled() && QUARTIERS.some(function(q){return q[0]===e.target.value;})) {quartierView.assigned.set(sel.id,e.target.value);renderParcelIndex();return;}
     if (sel && id === 'pName') { sel.name = e.target.value.trim() || sel.name; save(); render(); }
     if (sel && id === 'pBrief') { sel.brief = e.target.value.trim(); save(); renderPanel(); }
     if (sel && id === 'pUrl') { var u = e.target.value.trim(); sel.url = /^https:\/\//.test(u) ? u : ''; save(); renderPanel(); }
@@ -827,8 +956,11 @@
     if (res && id === 'rParcel') { res.parcel = Number(e.target.value) || null; if (res.loan) supa.rpc('agora_loan_place', { p_loan: res.loan, p_parcel: res.parcel }); var p = S.people.find(function (x) { return x.r === res; }); var c = corners(res.parcel)[0]; if (p && c) plan(p, c[0], c[1]); save(); renderPanel(); }
   });
   $('panel').addEventListener('click', function (e) {
+    var tab=e.target.closest('[data-project-tab]');
+    if(tab && projectTab!==tab.dataset.projectTab) { projectTab=tab.dataset.projectTab; renderPanel(); $('project-tab-'+projectTab)?.focus({preventScroll:true}); return; }
+    var filter=e.target.closest('[data-quartier]'); if(filter && quartierEnabled()){quartierView.filter=filter.dataset.quartier;renderParcelIndex();return;}
     var row = e.target.closest('[data-row]');
-    if (row) { var k = row.dataset.row, a = k.split(',').map(Number); S.selected = k; S.selRes = null; S.mode = 'idle'; teleport(a[0], a[1]); render(); loadWorks(parcelAt(k).id); return; }
+    if (row) { projectReturn = row.dataset.row; projectListScroll = $('panel').scrollTop; var k = row.dataset.row, a = k.split(',').map(Number); S.selected = k; S.selRes = null; S.mode = 'idle'; teleport(a[0], a[1]); render(); $('panel').scrollTop=0; $('projectBack').focus({preventScroll:true}); loadWorks(parcelAt(k).id); return; }
     var db = e.target.closest('[data-delres]');
     if (db) { removeResident(resById(db.dataset.delres)); return; }
     var rb = e.target.closest('[data-res]');
@@ -843,7 +975,11 @@
     var act = b.dataset.act, sel = S.selected && parcelAt(S.selected), res = S.selRes && resById(S.selRes);
     if (act === 'build') build();
     else if (act === 'ask') ask(b);
-    else if (act === 'build') build(b);
+    else if (act === 'sheetAssign' && sel && !S.readOnly && S.user && $('sheetWonk')) {
+      var hire=resById($('sheetWonk').value);
+      if(hire && !hire.loan && !hire.parcel) {hire.parcel=sel.id;save();spawnPeople();renderPanel();}
+    }
+    else if (act === 'buildSite') buildSite(b);
     else if (act === 'ask-again') ask(document.querySelector('[data-act="ask"]'));
     else if (act === 'ask-clear') { $('aOut').innerHTML = ''; }
     else if (act === 'cancelMove') { S.mode = 'idle'; S.movingId = null; render(); }
@@ -980,4 +1116,3 @@
   boot();
   if (!viewerId && !placeMode) setTimeout(resumeCopy, 900);
 })();
-
