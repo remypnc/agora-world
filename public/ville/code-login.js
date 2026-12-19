@@ -4,7 +4,7 @@
   const request = el('request'), verify = el('verify'), email = el('email'), token = el('token');
   const send = el('send'), check = el('check'), resend = el('resend'), change = el('changeEmail');
   const put = msg => { el('status').textContent = msg; };
-  const generic = 'Si un compte correspond à cette adresse, un code lui sera envoyé. Vérifiez aussi vos courriers indésirables.';
+  const generic = 'Vérifiez votre boîte de réception et vos courriers indésirables. Utilisez uniquement le dernier code reçu.';
   const cfg = window.AGORA_RECOVERY_CONFIG;
   let expected, client;
   try {
@@ -34,20 +34,20 @@
     last = Date.now(); try { sessionStorage.setItem(key, String(last)); } catch {}
     let unavailable = false;
     try {
-      const { error } = await client.auth.signInWithOtp({ email: target, options: { shouldCreateUser: false, emailRedirectTo: expected.href } });
+      const { error } = await client.auth.signInWithOtp({ email: target, options: { shouldCreateUser: true, emailRedirectTo: expected.href } });
       unavailable = error?.name === 'AuthRetryableFetchError';
     } catch { unavailable = true; }
     busy = false;
     if (unavailable) { put('Connexion indisponible. Réessayez dans un instant.'); render(); return; }
     address = target; stage = 'token'; attempts = 0; token.value = '';
-    put(generic.replace('un code', 'un code à huit chiffres')); render(); token.focus();
+    put(generic); render(); token.focus();
   }
   request.addEventListener('submit', e => { e.preventDefault(); if (stage === 'address' && request.reportValidity()) void issue(email.value.trim()); });
   resend.addEventListener('click', () => { if (stage === 'token' && address) void issue(address); });
   change.addEventListener('click', () => {
     if (busy) return;
     address = ''; token.value = ''; stage = 'address'; attempts = 0;
-    put('Saisissez l’adresse liée à votre compte.'); render(); email.focus();
+    put('Saisissez votre adresse e-mail. Aucun mot de passe nécessaire.'); render(); email.focus();
   });
   verify.addEventListener('submit', async e => {
     e.preventDefault();
@@ -61,5 +61,5 @@
     put(attempts >= 5 ? 'Trop de tentatives sur cette page. Demandez un nouveau code.' : 'Code invalide ou expiré. Réessayez ou demandez un nouveau code.');
     render(); if (attempts < 5) token.focus();
   });
-  put('Saisissez l’adresse liée à votre compte.'); render();
+  put('Saisissez votre adresse e-mail. Aucun mot de passe nécessaire.'); render();
 })();

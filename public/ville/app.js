@@ -122,15 +122,17 @@
     if (S.readOnly) return;
     var vis = S.city.visibility || (S.city.public ? 'public' : 'private');
     S.city.public = vis === 'public';
+    var owner = S.user && S.user.id;
     var data = Object.assign({}, S.city, { residents: S.city.residents.filter(function (r) { return !r.loan; }) });
-    try { localStorage.setItem('agora-city', JSON.stringify(data)); } catch (e) {}
+    if (!S.user) try { localStorage.setItem('agora-guest-city-v2', JSON.stringify(data)); } catch (e) {}
     if (!S.user || !supa) return;
     clearTimeout(saveT);
     saveT = setTimeout(function () {
-      supa.from('agora_cities').upsert({ owner: S.user.id, data: data, title: S.city.name, public: vis === 'public', visibility: vis }).then(function (r) { if (r.error) say('Sauvegarde impossible : ' + r.error.message); });
+      if (!S.user || S.user.id !== owner) return;
+      supa.from('agora_cities').upsert({ owner: owner, data: data, title: data.name, public: vis === 'public', visibility: vis }).then(function (r) { if (r.error) say('Sauvegarde impossible : ' + r.error.message); });
     }, 600);
   }
-  function loadLocal() { try { var c = JSON.parse(localStorage.getItem('agora-city')); if (c && c.parcels && c.parcels.length) return migrate(c); } catch (e) {} return null; }
+  function loadLocal() { try { var c = JSON.parse(localStorage.getItem('agora-guest-city-v2')); if (c && c.parcels && c.parcels.length) return migrate(c); } catch (e) {} return null; }
 
   /* ---------- geometry ---------- */
   function grow(island, i, j) { for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) island.add(key(i + a, j + b)); }
@@ -308,7 +310,7 @@
     $('rows').innerHTML = c.parcels.map(function (p, idx) {
       var fav = c.favs.indexOf(p.id) >= 0;
       return '<button class="row-btn" type="button" data-row="' + key(p.i, p.j) + '" aria-current="' + (key(p.i, p.j) === S.selected) + '"><span class="swdot" style="background:' + (p.color || '#f2f2ef') + '"></span><span class="row-main"><b>' + esc(p.name) + '</b><span>' + esc(p.brief) + '</span></span>' + (fav ? '<span class="pin">' + I.pin + '</span>' : '') + '<span class="status">' + (idx + 1) + '</span></button>';
-    }).join('') + (!S.readOnly && c.parcels.length < 2 && !c.tutoDone ? '<div class="tuto"><b>Pour commencer</b><span>Survolez une case libre de l’île : une parcelle flotte. Cliquez sur le + pour y lancer votre prochain projet.</span><button type="button" class="link" data-act="tuto">J’ai compris</button></div>' : '');
+    }).join('') + (!S.readOnly && c.parcels.length < 2 && !c.tutoDone ? '<div class="tuto"><b>Pour commencer</b><span>Touchez « Ma boutique » pour décrire votre premier projet. Utilisez « Nouveau » pour en ajouter un autre.</span><button type="button" class="link" data-act="tuto">J’ai compris</button></div>' : '');
     $('people').innerHTML = c.residents.map(function (r) {
       var at = r.parcel && byId(r.parcel);
       return '<div class="row-wrap"><button class="row-btn" type="button" data-res="' + r.id + '" aria-current="' + (r.id === S.selRes) + '">' + avatar(r.color) + '<span class="row-main"><b>' + esc(r.name) + '</b><span>' + esc(r.role) + (at ? ' · ' + esc(at.name) : ' · libre') + '</span></span></button>' +
@@ -895,20 +897,40 @@
       });
       return;
     }
-    supa.auth.getUser().then(function (r) {
-      S.user = r.data && r.data.user || null;
-      if (!S.user) { renderPanel(); return; }
-      return Promise.all([supa.rpc('agora_is_admin'), supa.from('agora_cities').select('data,credits,public,visibility').eq('owner', S.user.id).maybeSingle()]).then(function (res) {
-        S.admin = !!res[0].data;
-        var row = res[1].data; S.credits = row ? row.credits : 0;
-        if (row && row.data && row.data.parcels && row.data.parcels.length) { S.city = migrate(row.data); S.city.public = !!row.public; S.city.visibility = row.visibility || (row.public ? 'public' : 'private'); fitZoom(); render(); spawnPeople(); }
-        else if (S.admin) { return importAgora(); }
-        else save();
-      }).then(function () {
-        loadProviders(); loadSocial();
-        if (location.hash === '#nouveau') $('dockNew').click();
-        if (/[?&]paid=/.test(location.search)) { history.replaceState(null, '', location.pathname); resumePending(); }
-      });
+    supa.auth.getUser().then(async function (r) {
+      var identity = r.data && r.data.user;
+      if (!identity) { renderPanel(); return; }
+      var queryCity = function () { return supa.from('agora_cities').select('data,credits,public,visibility').eq('owner', identity.id).maybeSingle(); };
+      var res = await Promise.all([supa.rpc('agora_is_admin'), queryCity()]);
+      if (res[0].error || res[1].error) throw Error('Impossible de charger la ville');
+      var admin = res[0].data === true;
+      var row = res[1].data, initial = null;
+      if (!row && !admin) {
+        initial = starter();
+        initial.parcels[0].brief = 'Décrivez votre premier projet pour commencer.';
+        initial.visibility = 'private';
+        var created = await supa.from('agora_cities').upsert({
+          owner: identity.id, data: initial, title: initial.name, public: false, visibility: 'private'
+        }, { onConflict: 'owner', ignoreDuplicates: true });
+        if (created.error) throw Error('Impossible de créer la ville');
+        var current = await queryCity();
+        if (current.error || !current.data) throw Error('Impossible de retrouver la ville');
+        row = current.data;
+      }
+      if (row && !(row.data && Array.isArray(row.data.parcels) && row.data.parcels.length)) throw Error('Ville indisponible');
+      S.user = identity; S.admin = admin; S.credits = row ? row.credits : 0;
+      if (row) {
+        S.city = migrate(row.data); S.city.public = !!row.public;
+        S.city.visibility = row.visibility || (row.public ? 'public' : 'private');
+        if (initial && !S.city.tutoDone) openPanel(true);
+        fitZoom(); render(); spawnPeople();
+      } else if (admin) { await importAgora(); }
+      loadProviders(); loadSocial();
+      if (location.hash === '#nouveau') $('dockNew').click();
+      if (/[?&]paid=/.test(location.search)) { history.replaceState(null, '', location.pathname); resumePending(); }
+    }).catch(function () {
+      $('viewerNote').hidden = false;
+      $('viewerNote').textContent = 'La ville n’a pas pu être chargée. Rechargez la page pour réessayer.';
     });
   }
   function loadPlaza() {

@@ -76,6 +76,8 @@
   <dialog id="authDlg" class="dlg">
     <form id="authForm">
       <h2>Mon compte AGORA</h2>
+      <a id="authWithCode" class="btn-primary wide" href="connexion-code.html">Continuer avec un code e-mail</a>
+      <details><summary>Autres modes de connexion</summary>
       <div class="seg" role="tablist" aria-label="Type de compte">
         <button id="tabLogin" type="button" role="tab" aria-selected="true">J’ai déjà un compte</button>
         <button id="tabSignup" type="button" role="tab" aria-selected="false">Je m’inscris</button>
@@ -86,6 +88,7 @@
       <a id="authForgot" href="reinitialiser.html">Mot de passe oublié ?</a>
       <p id="authMsg" class="msg" role="alert"></p>
       <button id="authSubmit" class="btn-primary wide" type="submit"><span class="spin" aria-hidden="true"></span><span class="lbl">Se connecter</span></button>
+      </details>
       <button class="link" type="button" id="authCancel">Plus tard</button>
     </form>
   </dialog>
@@ -121,6 +124,6 @@
   </dialog>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=code-onboarding"></script>
 </body>
 </html>
