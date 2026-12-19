@@ -590,6 +590,7 @@
   /* ---------- auth ---------- */
   var authMode = 'login';
   function setAuthMode(m) {
+    $('authForgot').hidden = m !== 'login';
     authMode = m;
     $('tabLogin').setAttribute('aria-selected', m === 'login'); $('tabSignup').setAttribute('aria-selected', m === 'signup');
     $('authLead').textContent = m === 'login' ? 'Connectez-vous pour retrouver votre ville.' : 'Créez votre compte : votre ville et vos 3 parcelles gratuites sont sauvegardées.';

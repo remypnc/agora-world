@@ -1,0 +1,1 @@
+window.AGORA_RECOVERY_CONFIG=Object.freeze({"supabaseUrl": "https://kkcbmbfxuwzpptsgqjin.supabase.co", "publishableKey": "sb_publishable_mhRZm1xU_qgXjvEZfKuPJA_Y5svfBsX", "callbackUrl": "https://agora-world-live.vercel.app/ville/reinitialiser.html"});
